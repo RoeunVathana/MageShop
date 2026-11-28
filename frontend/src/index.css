@@ -1403,9 +1403,9 @@ html[lang="km"] .bilingual-badge {
   :root {
     --font-ui: 'Plus Jakarta Sans', 'Segoe UI Variable', 'Segoe UI', 'Inter',
       system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-    --font-khmer: 'Plus Jakarta Sans', 'Khmer OS Siemreap',
-      'KhmerOSSiemreap', 'Siemreap', 'Kantumruy Pro', 'Khmer OS Battambang',
-      'Battambang', var(--font-ui);
+    --font-khmer: 'Kantumruy Pro', 'Plus Jakarta Sans', 'Khmer OS Siemreap',
+      'KhmerOSSiemreap', 'Siemreap', 'Khmer OS Battambang', 'Battambang',
+      var(--font-ui);
   }
 
   html {
@@ -1548,8 +1548,8 @@ html.khmer-mode :where(p, li, dt, dd, label, figcaption) {
   }
 }
 
-/* Final Khmer font selection. Keep Latin glyphs on the product font while
-   letting Khmer glyphs resolve to Khmer OS Siemreap on Windows. */
+/* Final Khmer font selection. Kantumruy Pro gives the storefront a cleaner,
+   more modern UI rhythm; Siemreap remains available as a local fallback. */
 html[lang='km'] :where(body, button, input, select, textarea, h1, h2, h3, h4, h5, h6, p, li, label, a, span, div),
 html.khmer-mode :where(body, button, input, select, textarea, h1, h2, h3, h4, h5, h6, p, li, label, a, span, div) {
   font-family: var(--font-khmer) !important;
