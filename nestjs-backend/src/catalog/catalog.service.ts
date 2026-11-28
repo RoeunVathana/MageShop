@@ -210,19 +210,57 @@ export class CatalogService {
     this.addNumericFilter(filters, values, query.min_price, 'p.selling_price', '>=');
     this.addNumericFilter(filters, values, query.max_price, 'p.selling_price', '<=');
 
-    const categoryId = this.numberValue(query.category_id);
+    // The storefront uses category_id for both numeric IDs and canonical
+    // slugs. Resolve either form here and include every descendant department
+    // so parent-category filters work the same way as the category tree UI.
+    const requestedCategory = query.category_id !== undefined
+      ? query.category_id
+      : query.category
+    const categoryId = this.numberValue(requestedCategory)
+    const categorySlug = this.stringValue(requestedCategory).trim()
+
     if (categoryId !== null) {
-      values.push(categoryId);
-      filters.push(`(p.category_id = $${values.length} OR EXISTS (SELECT 1 FROM product_categories pc_filter WHERE pc_filter.product_id = p.id AND pc_filter.category_id = $${values.length}))`);
-    } else if (query.category !== undefined) {
-      values.push(this.stringValue(query.category));
-      filters.push(`(c.slug = $${values.length} OR c.name = $${values.length} OR EXISTS (
+      values.push(categoryId)
+      const categoryParameter = `$${values.length}`
+      filters.push(`EXISTS (
+        WITH RECURSIVE category_tree AS (
+          SELECT id FROM categories WHERE id = ${categoryParameter}
+          UNION ALL
+          SELECT child.id
+          FROM categories child
+          INNER JOIN category_tree parent ON child.parent_id = parent.id
+        )
         SELECT 1
-        FROM product_categories pc_filter
-        JOIN categories c_filter ON c_filter.id = pc_filter.category_id
-        WHERE pc_filter.product_id = p.id
-          AND (c_filter.slug = $${values.length} OR c_filter.name = $${values.length})
-      ))`);
+        FROM category_tree selected_category
+        WHERE selected_category.id = p.category_id
+          OR EXISTS (
+            SELECT 1
+            FROM product_categories pc_filter
+            WHERE pc_filter.product_id = p.id
+              AND pc_filter.category_id = selected_category.id
+          )
+      )`)
+    } else if (categorySlug) {
+      values.push(categorySlug)
+      const categoryParameter = `$${values.length}`
+      filters.push(`EXISTS (
+        WITH RECURSIVE category_tree AS (
+          SELECT id FROM categories WHERE slug = ${categoryParameter} OR name = ${categoryParameter}
+          UNION ALL
+          SELECT child.id
+          FROM categories child
+          INNER JOIN category_tree parent ON child.parent_id = parent.id
+        )
+        SELECT 1
+        FROM category_tree selected_category
+        WHERE selected_category.id = p.category_id
+          OR EXISTS (
+            SELECT 1
+            FROM product_categories pc_filter
+            WHERE pc_filter.product_id = p.id
+              AND pc_filter.category_id = selected_category.id
+          )
+      )`)
     }
 
     if (this.numberValue(query.brand_id) !== null) {

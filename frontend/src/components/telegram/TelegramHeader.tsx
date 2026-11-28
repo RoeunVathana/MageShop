@@ -30,16 +30,29 @@ export const TelegramHeader: React.FC<TelegramHeaderProps> = ({
   onToggleSellerMode,
   onOpenProfile,
 }) => {
-  const { setTheme, isDark } = useTheme();
+  const { toggleTheme, isDark } = useTheme();
   const { language, setLanguage, t } = useShopEngagement();
   const [failedPhoto, setFailedPhoto] = React.useState<string | null>(null);
   const showPhoto = Boolean(userPhoto && failedPhoto !== userPhoto);
 
+  React.useEffect(() => {
+    const tgApp = window.Telegram?.WebApp;
+    if (!tgApp) return;
+
+    const colors = isDark
+      ? { header: '#0f172a', background: '#020617', bottomBar: '#020617' }
+      : { header: '#ffffff', background: '#f8fafc', bottomBar: '#ffffff' };
+
+    tgApp.setHeaderColor?.(colors.header);
+    tgApp.setBackgroundColor?.(colors.background);
+    tgApp.setBottomBarColor?.(colors.bottomBar);
+  }, [isDark]);
+
   return (
     <header className="sticky top-0 z-30 bg-background/95 backdrop-blur-md border-b border-border px-4 py-2.5 transition-colors">
-      <div className="flex items-center justify-between">
+      <div className="flex min-w-0 items-center justify-between gap-2">
         {/* Brand & Store Name */}
-        <div className="flex items-center space-x-2.5">
+        <div className="flex min-w-0 flex-1 items-center space-x-2.5 overflow-hidden">
           <div className="w-9 h-9 rounded-xl overflow-hidden shadow-sm ring-1 ring-primary/30 shrink-0 bg-background flex items-center justify-center">
             <img
               src="/logo.jpg"
@@ -53,9 +66,9 @@ export const TelegramHeader: React.FC<TelegramHeaderProps> = ({
               }}
             />
           </div>
-          <div>
+          <div className="min-w-0 overflow-hidden">
             <div className="flex items-center space-x-1.5">
-              <h1 className="font-bold text-sm tracking-tight leading-none text-foreground">
+              <h1 className="truncate font-bold text-sm tracking-tight leading-none text-foreground">
                 {localizeStoreName(storeSettings?.store_name, language)}
               </h1>
               <ShieldCheck className="w-3.5 h-3.5 text-indigo-500 flex-shrink-0" />
@@ -67,7 +80,7 @@ export const TelegramHeader: React.FC<TelegramHeaderProps> = ({
         </div>
 
         {/* Action Controls */}
-        <div className="flex items-center space-x-1.5">
+        <div className="flex shrink-0 items-center space-x-1">
           {/* Admin Mode Switcher if user is staff */}
           {isAdmin && (
             <button
@@ -111,7 +124,7 @@ export const TelegramHeader: React.FC<TelegramHeaderProps> = ({
           </button>
 
           <button
-            onClick={() => setTheme(isDark ? 'light' : 'dark')}
+            onClick={toggleTheme}
             className="p-2 rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors"
             title={t('Toggle Theme', 'ប្តូររូបរាង')}
           >

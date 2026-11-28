@@ -180,6 +180,13 @@ export const sellerService = {
   },
 
   /**
+   * Admin: Create and activate a seller account and store directly.
+   */
+  async createSeller(payload: SellerApplyPayload): Promise<{ data: SellerApplicationData; message: string }> {
+    return api.post('/admin/sellers', payload)
+  },
+
+  /**
    * Admin: Approve seller application
    */
   async approveSeller(id: number): Promise<{ data: SellerApplicationData; message: string }> {

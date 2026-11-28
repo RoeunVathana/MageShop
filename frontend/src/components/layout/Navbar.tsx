@@ -92,8 +92,7 @@ export function Navbar() {
 
   const featuredCategories = [
     // These slugs match the canonical category tree returned by the API.
-    // The old short aliases did not resolve on the backend, so ProductService
-    // correctly fell back to an unfiltered catalog and showed every product.
+    // The API resolves them to the selected department and its subcategories.
     { name: t('Electronics & Gadgets', 'គ្រឿងអេឡិចត្រូនិក'), icon: Laptop, count: t('1,420 items', '១,៤២០ មុខ'), slug: 'electronics-computers' },
     { name: t('Fashion & Apparel', 'សម្លៀកបំពាក់ និងម៉ូដ'), icon: Shirt, count: t('3,850 items', '៣,៨៥០ មុខ'), slug: 'fashion-clothing' },
     { name: t('Home & Kitchen Appliances', 'សម្ភារៈផ្ទះបាយ និងគេហដ្ឋាន'), icon: Home, count: t('890 items', '៨៩០ មុខ'), slug: 'home-living' },

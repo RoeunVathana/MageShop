@@ -188,6 +188,14 @@ export const UNIVERSAL_CATEGORIES: SeedCategory[] = [
   ['Musical Instruments', 'musical-instruments', 'Music', 'Acoustic guitars, digital pianos, violins, drums, and DJ audio controllers.', 24],
   ['Travel Accessories', 'travel-accessories', 'Luggage', 'Hard-shell suitcases, passport covers, neck pillows, and universal travel adapters.', 25],
   ['Other Products', 'other-products', 'Package', 'General merchandise, seasonal seasonal items, and novelties.', 26],
+  ['Gaming & Consoles', 'gaming-consoles', 'Gamepad2', 'Gaming consoles, mechanical keyboards, controllers, and immersive gaming accessories.', 27],
+  ['Cameras & Photography', 'cameras-photography', 'Camera', 'Mirrorless cameras, action cameras, drones, lenses, and photography accessories.', 28],
+  ['Smart Home', 'smart-home', 'House', 'Connected lighting, security cameras, smart speakers, and home automation devices.', 29],
+  ['Home Appliances', 'home-appliances', 'Refrigerator', 'Reliable appliances for cooking, cleaning, cooling, and everyday home comfort.', 30],
+  ['Cleaning & Household', 'cleaning-household', 'Sparkles', 'Cleaning tools, laundry essentials, storage solutions, and household supplies.', 31],
+  ['Travel & Luggage', 'travel-luggage', 'Luggage', 'Travel bags, organizers, luggage sets, adapters, and everyday commuter accessories.', 32],
+  ['Pet Care', 'pet-care', 'Dog', 'Quality food, grooming products, beds, toys, and accessories for beloved pets.', 33],
+  ['Automotive', 'automotive', 'Car', 'Vehicle electronics, maintenance tools, safety equipment, and driving accessories.', 34],
 ].map(([name, slug, icon, description, sortOrder]) => ({ name: String(name), slug: String(slug), icon: String(icon), description: String(description), sortOrder: Number(sortOrder) })) as SeedCategory[];
 
 export const UNIVERSAL_SUBCATEGORIES: SeedCategory[] = [
@@ -250,9 +258,284 @@ export const SEED_BRANDS: SeedBrand[] = [
   brand('Terra Living', 'terra-living', 'Cambodia', 'https://tyushop.blog/brands/terra-living', 'Solid teak and Scandinavian inspired furniture, ergonomic desk setups, and sustainable home decor.', 13),
   brand('Botanica Care', 'botanica-care', 'France', 'https://botanicacare.fr', 'Organic botanical skincare, clean cosmetics, and rejuvenating mineral sunscreens.', 14),
   brand('KhmerCraft Heritage', 'khmercraft-heritage', 'Cambodia', 'https://tyushop.blog/brands/khmercraft', 'Authentic handmade Cambodian crafts, traditional krama scarves, and hand-carved stone art.', 15),
+  brand('Lenovo', 'lenovo', 'China', 'https://www.lenovo.com', 'Business ThinkPad laptops, Yoga convertibles, and dependable productivity hardware.', 16),
+  brand('Dell', 'dell', 'United States', 'https://www.dell.com', 'Precision workstations, XPS laptops, and dependable business computing.', 17),
+  brand('HP', 'hp', 'United States', 'https://www.hp.com', 'Everyday laptops, premium Spectre devices, and trusted home-office technology.', 18),
+  brand('ASUS', 'asus', 'Taiwan', 'https://www.asus.com', 'Creator laptops, gaming hardware, and innovative everyday computing products.', 19),
+  brand('Acer', 'acer', 'Taiwan', 'https://www.acer.com', 'Lightweight laptops, gaming monitors, and practical technology for work and study.', 20),
+  brand('Microsoft', 'microsoft', 'United States', 'https://www.microsoft.com', 'Surface laptops, productivity software, and modern workplace technology.', 21),
+  brand('Razer', 'razer', 'Singapore', 'https://www.razer.com', 'High-performance gaming laptops, mice, keyboards, and immersive gaming gear.', 22),
+  brand('Google', 'google', 'United States', 'https://store.google.com', 'Pixel smartphones, intelligent cameras, and helpful Google hardware experiences.', 23),
+  brand('OnePlus', 'oneplus', 'China', 'https://www.oneplus.com', 'Fast, fluid smartphones with premium displays, cameras, and performance.', 24),
+  brand('OPPO', 'oppo', 'China', 'https://www.oppo.com', 'Camera-focused smartphones, fast charging, and sleek modern mobile design.', 25),
+  brand('Honor', 'honor', 'China', 'https://www.honor.com', 'Innovative smartphones with vivid displays, durable design, and intelligent features.', 26),
+  brand('Nothing', 'nothing', 'United Kingdom', 'https://nothing.tech', 'Distinctive smartphones and audio products with transparent, thoughtful design.', 27),
+  brand('Motorola', 'motorola', 'United States', 'https://www.motorola.com', 'Reliable Android smartphones with clean software and long-lasting battery life.', 28),
+  brand('Huawei', 'huawei', 'China', 'https://consumer.huawei.com', 'Smartphones, wearables, and connected devices with elegant industrial design.', 29),
+  brand('Bose', 'bose', 'United States', 'https://www.bose.com', 'Premium headphones and speakers engineered for immersive everyday listening.', 30),
+  brand('Sennheiser', 'sennheiser', 'Germany', 'https://www.sennheiser-hearing.com', 'Precision audio engineering for music lovers, creators, and professionals.', 31),
+  brand('Marshall', 'marshall', 'United Kingdom', 'https://www.marshall.com', 'Iconic rock-and-roll styling with powerful portable and home audio.', 32),
+  brand('Sonos', 'sonos', 'United States', 'https://www.sonos.com', 'Multi-room speakers and home audio built for rich, connected listening.', 33),
+  brand('Audio-Technica', 'audio-technica', 'Japan', 'https://www.audio-technica.com', 'Professional headphones, microphones, turntables, and trusted studio audio.', 34),
+  brand('Beats', 'beats', 'United States', 'https://www.beatsbydre.com', 'Expressive wireless headphones and earbuds with energetic sound and style.', 35),
+  brand('Logitech', 'logitech', 'Switzerland', 'https://www.logitech.com', 'Reliable mice, keyboards, webcams, and gaming peripherals for every desk.', 36),
+  brand('Garmin', 'garmin', 'United States', 'https://www.garmin.com', 'GPS smartwatches and fitness technology for active lifestyles and adventure.', 37),
+  brand('Fitbit', 'fitbit', 'United States', 'https://www.fitbit.com', 'Simple, friendly health and activity tracking for everyday wellness.', 38),
+  brand('Amazfit', 'amazfit', 'China', 'https://www.amazfit.com', 'Affordable GPS smartwatches with health tracking and long battery life.', 39),
+  brand('DJI', 'dji', 'China', 'https://www.dji.com', 'Advanced drones, gimbals, and aerial imaging tools for creators and explorers.', 40),
+  brand('GoPro', 'gopro', 'United States', 'https://gopro.com', 'Rugged action cameras and accessories for capturing life on the move.', 41),
+  brand('Insta360', 'insta360', 'China', 'https://www.insta360.com', 'Creative 360-degree cameras and intelligent action imaging tools.', 42),
+  brand('Canon', 'canon', 'Japan', 'https://www.canon.com', 'Cameras, lenses, and imaging solutions for creators and professionals.', 43),
+  brand('Fujifilm', 'fujifilm', 'Japan', 'https://fujifilm.com', 'Beautiful mirrorless cameras, lenses, and instant photography products.', 44),
+  brand('Adidas', 'adidas', 'Germany', 'https://www.adidas.com', 'Performance footwear, sportswear, and iconic everyday athletic style.', 45),
+  brand('New Balance', 'new-balance', 'United States', 'https://www.newbalance.com', 'Comfortable performance shoes and timeless lifestyle footwear.', 46),
+  brand("Levi's", 'levis', 'United States', 'https://www.levi.com', 'Original denim, timeless jeans, and durable everyday clothing.', 47),
+  brand('Uniqlo', 'uniqlo', 'Japan', 'https://www.uniqlo.com', 'Simple, high-quality LifeWear designed for everyday comfort.', 48),
+  brand('The North Face', 'the-north-face', 'United States', 'https://www.thenorthface.com', 'Outdoor apparel, insulated jackets, and gear built for exploration.', 49),
+  brand('Puma', 'puma', 'Germany', 'https://www.puma.com', 'Sport-inspired footwear, apparel, and performance lifestyle products.', 50),
+  brand('Zara', 'zara', 'Spain', 'https://www.zara.com', 'Contemporary fashion with versatile silhouettes and seasonal collections.', 51),
 ];
 
 const gallery = (ids: string[]): string[] => ids.map((id) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=1200&q=80`);
+
+interface AdditionalProductSeed {
+  name: string;
+  slug: string;
+  sku: string;
+  legacyCategorySlug: string;
+  universalCategorySlug: string;
+  brand: string;
+  description: string;
+  price: number;
+  discountPrice?: number | null;
+  stockQuantity: number;
+  rating: number;
+  reviewsCount: number;
+  photoIds: string[];
+  specifications: Record<string, string>;
+  isFeatured?: boolean;
+  isBestSeller?: boolean;
+  isFlashSale?: boolean;
+  isNewArrival?: boolean;
+}
+
+const additionalProduct = (product: AdditionalProductSeed): SeedProduct => {
+  const galleryUrls = gallery(product.photoIds);
+  return {
+    ...product,
+    discountPrice: product.discountPrice ?? null,
+    lowStockThreshold: Math.max(2, Math.ceil(product.stockQuantity / 10)),
+    imageUrl: galleryUrls[0],
+    galleryUrls,
+    isFeatured: product.isFeatured ?? false,
+    isBestSeller: product.isBestSeller ?? false,
+    isFlashSale: product.isFlashSale ?? false,
+    isNewArrival: product.isNewArrival ?? true,
+  };
+};
+
+const ADDITIONAL_SEED_PRODUCTS: AdditionalProductSeed[] = [
+  {
+    name: 'Lenovo ThinkPad X1 Carbon Gen 12', slug: 'lenovo-thinkpad-x1-carbon-gen-12', sku: 'LAP-LEN-X1C12', legacyCategorySlug: 'laptops', universalCategorySlug: 'laptops-ultrabooks', brand: 'Lenovo',
+    description: 'A lightweight business laptop with a bright 14-inch display, long battery life, and durable carbon-fiber construction.', price: 1699, discountPrice: 1549, stockQuantity: 18, rating: 4.8, reviewsCount: 76, photoIds: ['1496181133206-80ce9b88a853'],
+    specifications: { Processor: 'Intel Core Ultra 7', RAM: '32GB', Storage: '1TB SSD', Display: '14-inch 2.8K OLED' }, isFeatured: true, isBestSeller: true,
+  },
+  {
+    name: 'Dell XPS 15 Creator Laptop', slug: 'dell-xps-15-creator-laptop', sku: 'LAP-DEL-XPS15', legacyCategorySlug: 'laptops', universalCategorySlug: 'laptops-ultrabooks', brand: 'Dell',
+    description: 'Premium aluminum laptop for creative work with a color-accurate display and dedicated graphics.', price: 1899, discountPrice: 1749, stockQuantity: 12, rating: 4.7, reviewsCount: 54, photoIds: ['1517336714731-489689fd1ca8'],
+    specifications: { Processor: 'Intel Core Ultra 7', RAM: '32GB', Storage: '1TB SSD', Graphics: 'NVIDIA RTX 4060' }, isFeatured: true,
+  },
+  {
+    name: 'HP Spectre x360 14 Convertible', slug: 'hp-spectre-x360-14', sku: 'LAP-HP-SPX360', legacyCategorySlug: 'laptops', universalCategorySlug: 'laptops-ultrabooks', brand: 'HP',
+    description: 'A flexible 2-in-1 laptop with a vivid touch display, precision stylus support, and premium metal finish.', price: 1399, discountPrice: 1249, stockQuantity: 16, rating: 4.7, reviewsCount: 49, photoIds: ['1541807084-5c52b6b3adef'],
+    specifications: { Processor: 'Intel Core Ultra 7', RAM: '16GB', Storage: '1TB SSD', Display: '14-inch 3K OLED Touch' },
+  },
+  {
+    name: 'ASUS ROG Zephyrus G14 Gaming Laptop', slug: 'asus-rog-zephyrus-g14', sku: 'LAP-ASU-G14-2025', legacyCategorySlug: 'laptops', universalCategorySlug: 'laptops-ultrabooks', brand: 'ASUS',
+    description: 'Compact gaming power with a high-refresh display, modern graphics, and a portable performance-first design.', price: 1799, discountPrice: 1649, stockQuantity: 10, rating: 4.9, reviewsCount: 83, photoIds: ['1603302576837-37561b2e2302'], isBestSeller: true,
+    specifications: { Processor: 'AMD Ryzen 9', RAM: '32GB', Storage: '1TB SSD', Graphics: 'NVIDIA RTX 4070', Display: '14-inch 165Hz' },
+  },
+  {
+    name: 'Acer Swift Go 14 OLED Laptop', slug: 'acer-swift-go-14-oled', sku: 'LAP-ACE-SGO14', legacyCategorySlug: 'laptops', universalCategorySlug: 'laptops-ultrabooks', brand: 'Acer',
+    description: 'A slim everyday laptop for study and work with an OLED display, fast charging, and all-day portability.', price: 899, discountPrice: 799, stockQuantity: 25, rating: 4.6, reviewsCount: 61, photoIds: ['1496181133206-80ce9b88a853'],
+    specifications: { Processor: 'Intel Core Ultra 5', RAM: '16GB', Storage: '512GB SSD', Display: '14-inch 2.8K OLED' },
+  },
+  {
+    name: 'Microsoft Surface Laptop 6', slug: 'microsoft-surface-laptop-6', sku: 'LAP-MIC-SL6', legacyCategorySlug: 'laptops', universalCategorySlug: 'laptops-ultrabooks', brand: 'Microsoft',
+    description: 'Clean Windows productivity in a refined aluminum body with a comfortable keyboard and sharp PixelSense display.', price: 1299, discountPrice: 1149, stockQuantity: 14, rating: 4.6, reviewsCount: 42, photoIds: ['1593642702821-c8da6771f0c6'],
+    specifications: { Processor: 'Snapdragon X Elite', RAM: '16GB', Storage: '512GB SSD', Display: '13.8-inch Touch' },
+  },
+  {
+    name: 'Razer Blade 15 Gaming Laptop', slug: 'razer-blade-15-gaming-laptop', sku: 'LAP-RAZ-BLADE15', legacyCategorySlug: 'laptops', universalCategorySlug: 'laptops-ultrabooks', brand: 'Razer',
+    description: 'A powerful gaming notebook with a fast display, premium chassis, and graphics performance for demanding titles.', price: 2199, discountPrice: 1999, stockQuantity: 8, rating: 4.8, reviewsCount: 37, photoIds: ['1517336714731-489689fd1ca8'], isFlashSale: true,
+    specifications: { Processor: 'Intel Core i9', RAM: '32GB', Storage: '1TB SSD', Graphics: 'NVIDIA RTX 4080', Display: '15.6-inch QHD 240Hz' },
+  },
+  {
+    name: 'Google Pixel 9 Pro 5G Smartphone', slug: 'google-pixel-9-pro-5g', sku: 'PHN-GOO-P9PRO', legacyCategorySlug: 'smartphones', universalCategorySlug: 'smartphones', brand: 'Google',
+    description: 'A smart Android phone with a polished camera system, bright display, and helpful on-device Google AI features.', price: 999, discountPrice: 899, stockQuantity: 21, rating: 4.8, reviewsCount: 97, photoIds: ['1511707171634-5f897ff02aa9'], isFeatured: true, isBestSeller: true,
+    specifications: { Processor: 'Google Tensor G4', RAM: '16GB', Storage: '256GB', Camera: '50MP Triple Camera', Display: '6.3-inch LTPO OLED' },
+  },
+  {
+    name: 'OnePlus 12 5G Performance Phone', slug: 'oneplus-12-5g-performance-phone', sku: 'PHN-ONE-12-256', legacyCategorySlug: 'smartphones', universalCategorySlug: 'smartphones', brand: 'OnePlus',
+    description: 'Fast flagship performance, smooth AMOLED scrolling, and super-fast charging for work, play, and photography.', price: 799, discountPrice: 699, stockQuantity: 23, rating: 4.7, reviewsCount: 68, photoIds: ['1598327105666-5b89351aff97'], isBestSeller: true,
+    specifications: { Processor: 'Snapdragon 8 Gen 3', RAM: '16GB', Storage: '256GB', Camera: '50MP Hasselblad Camera', Battery: '5400mAh' },
+  },
+  {
+    name: 'OPPO Find X8 Pro Camera Phone', slug: 'oppo-find-x8-pro-camera-phone', sku: 'PHN-OPP-X8PRO', legacyCategorySlug: 'smartphones', universalCategorySlug: 'smartphones', brand: 'OPPO',
+    description: 'A premium camera phone with a vivid display, long battery life, and fast wired and wireless charging.', price: 1099, discountPrice: 999, stockQuantity: 15, rating: 4.7, reviewsCount: 43, photoIds: ['1556656793-08538906a9f8'], isFeatured: true,
+    specifications: { Processor: 'MediaTek Dimensity 9400', RAM: '16GB', Storage: '512GB', Camera: 'Hasselblad Quad Camera', Battery: '5910mAh' },
+  },
+  {
+    name: 'HONOR Magic6 Pro AI Smartphone', slug: 'honor-magic6-pro-ai-smartphone', sku: 'PHN-HON-M6PRO', legacyCategorySlug: 'smartphones', universalCategorySlug: 'smartphones', brand: 'Honor',
+    description: 'Premium curved-screen smartphone with advanced eye comfort, powerful cameras, and dependable battery endurance.', price: 899, discountPrice: 799, stockQuantity: 17, rating: 4.6, reviewsCount: 39, photoIds: ['1605236453806-3f33b8a2c9f1'],
+    specifications: { Processor: 'Snapdragon 8 Gen 3', RAM: '12GB', Storage: '512GB', Camera: '180MP Periscope Telephoto', Display: '6.8-inch OLED' },
+  },
+  {
+    name: 'Nothing Phone 2a Dual SIM', slug: 'nothing-phone-2a-dual-sim', sku: 'PHN-NOT-2A', legacyCategorySlug: 'smartphones', universalCategorySlug: 'smartphones', brand: 'Nothing',
+    description: 'A distinctive everyday phone with a clean interface, smooth display, and dependable dual-camera experience.', price: 399, discountPrice: 349, stockQuantity: 30, rating: 4.5, reviewsCount: 74, photoIds: ['1511707171634-5f897ff02aa9'], isFlashSale: true,
+    specifications: { Processor: 'MediaTek Dimensity 7200 Pro', RAM: '12GB', Storage: '256GB', Display: '6.7-inch AMOLED 120Hz' },
+  },
+  {
+    name: 'Motorola Edge 50 Ultra', slug: 'motorola-edge-50-ultra', sku: 'PHN-MOT-E50U', legacyCategorySlug: 'smartphones', universalCategorySlug: 'smartphones', brand: 'Motorola',
+    description: 'Elegant curved smartphone with a high-resolution camera, wireless charging, and a smooth near-stock Android experience.', price: 749, discountPrice: 649, stockQuantity: 18, rating: 4.6, reviewsCount: 48, photoIds: ['1592899677977-9c10ca588bbd'],
+    specifications: { Processor: 'Snapdragon 8s Gen 3', RAM: '16GB', Storage: '512GB', Camera: '50MP Triple Camera', Charging: '125W TurboPower' },
+  },
+  {
+    name: 'Huawei Pura 70 Pro Smartphone', slug: 'huawei-pura-70-pro-smartphone', sku: 'PHN-HUA-P70PRO', legacyCategorySlug: 'smartphones', universalCategorySlug: 'smartphones', brand: 'Huawei',
+    description: 'Stylish flagship with a strong low-light camera, premium build, and a bright edge-to-edge display.', price: 899, discountPrice: 829, stockQuantity: 11, rating: 4.5, reviewsCount: 31, photoIds: ['1565849904461-04a58ad377e0'],
+    specifications: { Processor: 'Kirin 9010', RAM: '12GB', Storage: '512GB', Camera: '50MP Ultra Lighting Camera', Battery: '5050mAh' },
+  },
+  {
+    name: 'Bose QuietComfort Ultra Headphones', slug: 'bose-quietcomfort-ultra-headphones', sku: 'AUD-BOS-QCU', legacyCategorySlug: 'audio', universalCategorySlug: 'audio-headphones', brand: 'Bose',
+    description: 'Immersive spatial audio and excellent noise cancellation in a comfortable over-ear design for long listening sessions.', price: 429, discountPrice: 379, stockQuantity: 20, rating: 4.8, reviewsCount: 102, photoIds: ['1505740420928-5e560c06d30e'], isFeatured: true, isBestSeller: true,
+    specifications: { Connectivity: 'Bluetooth 5.1', Battery: '24 hours', Audio: 'Immersive Spatial Audio', Microphones: 'Adaptive noise cancellation' },
+  },
+  {
+    name: 'Sennheiser Momentum 4 Wireless', slug: 'sennheiser-momentum-4-wireless', sku: 'AUD-SEN-M4', legacyCategorySlug: 'audio', universalCategorySlug: 'audio-headphones', brand: 'Sennheiser',
+    description: 'Detailed audiophile sound, adaptive noise cancellation, and an exceptional battery for frequent travelers.', price: 379, discountPrice: 329, stockQuantity: 17, rating: 4.8, reviewsCount: 88, photoIds: ['1484704849700-f032a568e944'], isBestSeller: true,
+    specifications: { Connectivity: 'Bluetooth 5.2', Battery: 'Up to 60 hours', Drivers: '42mm dynamic', Codec: 'aptX Adaptive' },
+  },
+  {
+    name: 'Marshall Emberton III Portable Speaker', slug: 'marshall-emberton-iii-portable-speaker', sku: 'AUD-MAR-EMB3', legacyCategorySlug: 'audio', universalCategorySlug: 'audio-headphones', brand: 'Marshall',
+    description: 'Iconic compact speaker with powerful room-filling sound, rugged construction, and all-day playtime.', price: 179, discountPrice: 159, stockQuantity: 26, rating: 4.7, reviewsCount: 63, photoIds: ['1524678606370-a47ad25cb82a'], isFlashSale: true,
+    specifications: { Waterproof: 'IP67', Battery: '32+ hours', Connectivity: 'Bluetooth 5.3', Output: 'Stereo sound' },
+  },
+  {
+    name: 'Sonos Era 100 Smart Speaker', slug: 'sonos-era-100-smart-speaker', sku: 'AUD-SNS-ERA100', legacyCategorySlug: 'audio', universalCategorySlug: 'audio-headphones', brand: 'Sonos',
+    description: 'Versatile smart speaker with rich stereo sound, voice control, and seamless multi-room listening.', price: 249, discountPrice: 219, stockQuantity: 19, rating: 4.6, reviewsCount: 51, photoIds: ['1545454675-3531b543be5d'],
+    specifications: { Connectivity: 'Wi-Fi 6 / Bluetooth', Audio: 'Stereo pair capable', Voice: 'Voice control ready', Controls: 'Touch controls' },
+  },
+  {
+    name: 'Audio-Technica ATH-M50xBT2 Headphones', slug: 'audio-technica-ath-m50xbt2', sku: 'AUD-AT-M50BT2', legacyCategorySlug: 'audio', universalCategorySlug: 'audio-headphones', brand: 'Audio-Technica',
+    description: 'Studio-inspired wireless headphones with accurate sound, foldable design, and reliable battery life.', price: 199, discountPrice: 169, stockQuantity: 24, rating: 4.7, reviewsCount: 72, photoIds: ['1487215078519-e21cc028cb29'],
+    specifications: { Connectivity: 'Bluetooth 5.0', Battery: '50 hours', Drivers: '45mm large-aperture', Microphone: 'Beamforming mic' },
+  },
+  {
+    name: 'Beats Studio Pro Wireless Headphones', slug: 'beats-studio-pro-wireless', sku: 'AUD-BEA-STUDIOPRO', legacyCategorySlug: 'audio', universalCategorySlug: 'audio-headphones', brand: 'Beats',
+    description: 'Stylish wireless headphones with immersive listening modes, clear calls, and comfortable everyday fit.', price: 349, discountPrice: 299, stockQuantity: 22, rating: 4.5, reviewsCount: 67, photoIds: ['1505740420928-5e560c06d30e'], isFlashSale: true,
+    specifications: { Connectivity: 'Bluetooth Class 1', Battery: 'Up to 40 hours', Audio: 'Personalized Spatial Audio', Charging: 'USB-C Fast Fuel' },
+  },
+  {
+    name: 'Logitech G Pro X 2 Lightspeed Headset', slug: 'logitech-g-pro-x-2-lightspeed-headset', sku: 'AUD-LOG-GPROX2', legacyCategorySlug: 'audio', universalCategorySlug: 'audio-headphones', brand: 'Logitech',
+    description: 'Wireless gaming headset with low-latency audio, a detachable microphone, and comfortable memory foam cushions.', price: 249, discountPrice: 219, stockQuantity: 13, rating: 4.7, reviewsCount: 46, photoIds: ['1484704849700-f032a568e944'], isBestSeller: true,
+    specifications: { Connectivity: 'LIGHTSPEED Wireless', Battery: '50 hours', Drivers: '50mm Graphene', Microphone: 'Detachable 6mm' },
+  },
+  {
+    name: 'Garmin Venu 3 GPS Smartwatch', slug: 'garmin-venu-3-gps-smartwatch', sku: 'WAT-GAR-VENU3', legacyCategorySlug: 'wearables', universalCategorySlug: 'smartwatches-bands', brand: 'Garmin',
+    description: 'Health and fitness smartwatch with GPS, sleep coaching, heart-rate insights, and a bright AMOLED display.', price: 449, discountPrice: 399, stockQuantity: 16, rating: 4.8, reviewsCount: 59, photoIds: ['1523275335684-37898b6baf30'], isFeatured: true,
+    specifications: { GPS: 'Multi-band GPS', Battery: 'Up to 14 days', Display: '1.4-inch AMOLED', Water: '5 ATM' },
+  },
+  {
+    name: 'Fitbit Charge 6 Fitness Tracker', slug: 'fitbit-charge-6-fitness-tracker', sku: 'WAT-FIT-CHG6', legacyCategorySlug: 'wearables', universalCategorySlug: 'smartwatches-bands', brand: 'Fitbit',
+    description: 'Slim activity tracker with continuous heart-rate monitoring, exercise modes, and smart notifications.', price: 159, discountPrice: 129, stockQuantity: 32, rating: 4.5, reviewsCount: 91, photoIds: ['1508685096489-7aacd43bd3b1'], isBestSeller: true,
+    specifications: { Tracking: 'Heart rate and SpO2', Battery: 'Up to 7 days', GPS: 'Built-in GPS', Water: '50 meters' },
+  },
+  {
+    name: 'Huawei Watch GT 5 Pro', slug: 'huawei-watch-gt-5-pro', sku: 'WAT-HUA-GT5PRO', legacyCategorySlug: 'wearables', universalCategorySlug: 'smartwatches-bands', brand: 'Huawei',
+    description: 'Premium titanium smartwatch with advanced sports tracking, health monitoring, and a long-lasting battery.', price: 399, discountPrice: 349, stockQuantity: 13, rating: 4.7, reviewsCount: 36, photoIds: ['1434493789847-2f02dc6ca35d'],
+    specifications: { Case: 'Titanium alloy', Battery: 'Up to 14 days', GPS: 'Dual-band GNSS', Water: '5 ATM' },
+  },
+  {
+    name: 'Amazfit Balance Smartwatch', slug: 'amazfit-balance-smartwatch', sku: 'WAT-AMA-BALANCE', legacyCategorySlug: 'wearables', universalCategorySlug: 'smartwatches-bands', brand: 'Amazfit',
+    description: 'Balanced everyday smartwatch with sleep guidance, GPS sports modes, and a lightweight comfortable body.', price: 229, discountPrice: 199, stockQuantity: 20, rating: 4.6, reviewsCount: 44, photoIds: ['1523275335684-37898b6baf30'],
+    specifications: { Display: '1.5-inch AMOLED', Battery: 'Up to 14 days', GPS: 'Circular polarized GPS', Health: 'Heart rate and sleep tracking' },
+  },
+  {
+    name: 'Samsung Galaxy Watch7 Bluetooth', slug: 'samsung-galaxy-watch7-bluetooth', sku: 'WAT-SAM-W7', legacyCategorySlug: 'wearables', universalCategorySlug: 'smartwatches-bands', brand: 'Samsung',
+    description: 'Connected Android smartwatch with sleep coaching, fitness tracking, and a bright sapphire-inspired display.', price: 329, discountPrice: 279, stockQuantity: 18, rating: 4.7, reviewsCount: 52, photoIds: ['1508685096489-7aacd43bd3b1'], isNewArrival: true,
+    specifications: { Processor: 'Exynos W1000', Display: '1.5-inch Super AMOLED', Battery: 'Up to 40 hours', Water: '5 ATM' },
+  },
+  {
+    name: 'Xiaomi Smart Band 9', slug: 'xiaomi-smart-band-9', sku: 'WAT-XIA-BAND9', legacyCategorySlug: 'wearables', universalCategorySlug: 'smartwatches-bands', brand: 'Xiaomi',
+    description: 'Affordable fitness band with a vivid display, all-day health monitoring, and a lightweight comfortable strap.', price: 69, discountPrice: 59, stockQuantity: 45, rating: 4.5, reviewsCount: 109, photoIds: ['1434493789847-2f02dc6ca35d'], isBestSeller: true, isFlashSale: true,
+    specifications: { Display: '1.62-inch AMOLED', Battery: 'Up to 21 days', Water: '5 ATM', Tracking: '150+ sports modes' },
+  },
+  {
+    name: 'DJI Air 3S Dual-Camera Drone', slug: 'dji-air-3s-dual-camera-drone', sku: 'DRN-DJI-AIR3S', legacyCategorySlug: 'drones', universalCategorySlug: 'cameras-photography', brand: 'DJI',
+    description: 'Long-range camera drone with dual imaging, obstacle sensing, and stable 4K aerial footage for creators.', price: 1399, discountPrice: 1299, stockQuantity: 6, rating: 4.9, reviewsCount: 34, photoIds: ['1473968512647-3e447244af8f'], isFeatured: true, isBestSeller: true,
+    specifications: { Camera: 'Dual wide and tele cameras', Video: '4K HDR', Flight: '45 minutes', Transmission: '20 km HD video' },
+  },
+  {
+    name: 'GoPro HERO13 Black Action Camera', slug: 'gopro-hero13-black-action-camera', sku: 'CAM-GOP-H13', legacyCategorySlug: 'drones', universalCategorySlug: 'cameras-photography', brand: 'GoPro',
+    description: 'Rugged action camera for travel and sports with high-resolution video, stabilization, and waterproof protection.', price: 499, discountPrice: 449, stockQuantity: 14, rating: 4.8, reviewsCount: 57, photoIds: ['1516035069371-29a1b244cc32'], isBestSeller: true,
+    specifications: { Video: '5.3K60', Stabilization: 'HyperSmooth', Water: '10 meters', Screen: 'Front and rear displays' },
+  },
+  {
+    name: 'Insta360 X4 8K 360 Camera', slug: 'insta360-x4-8k-360-camera', sku: 'CAM-INS-X4', legacyCategorySlug: 'drones', universalCategorySlug: 'cameras-photography', brand: 'Insta360',
+    description: 'Creative 360 camera that captures everything around you in sharp 8K video with invisible selfie-stick support.', price: 599, discountPrice: 549, stockQuantity: 9, rating: 4.7, reviewsCount: 41, photoIds: ['1508614589041-895b88991e3e'], isFeatured: true,
+    specifications: { Video: '8K 360 video', Stabilization: 'FlowState', Battery: 'Up to 135 minutes', Water: '10 meters' },
+  },
+  {
+    name: 'Canon EOS R10 Mirrorless Camera Kit', slug: 'canon-eos-r10-mirrorless-camera-kit', sku: 'CAM-CAN-R10KIT', legacyCategorySlug: 'drones', universalCategorySlug: 'cameras-photography', brand: 'Canon',
+    description: 'Versatile mirrorless camera kit with fast autofocus, crisp 4K video, and a compact body for everyday creators.', price: 999, discountPrice: 899, stockQuantity: 7, rating: 4.8, reviewsCount: 29, photoIds: ['1512790182412-b19e6d62bc39'],
+    specifications: { Sensor: '24.2MP APS-C', Video: '4K 30p', Autofocus: 'Dual Pixel CMOS AF II', Lens: '18-45mm kit lens' },
+  },
+  {
+    name: 'Sony Alpha a6700 Mirrorless Body', slug: 'sony-alpha-a6700-mirrorless-body', sku: 'CAM-SON-A6700', legacyCategorySlug: 'drones', universalCategorySlug: 'cameras-photography', brand: 'Sony',
+    description: 'Compact interchangeable-lens camera with excellent autofocus, detailed stills, and cinematic 4K recording.', price: 1399, discountPrice: 1249, stockQuantity: 5, rating: 4.9, reviewsCount: 38, photoIds: ['1510127034890-ba27508e9f5c'], isFeatured: true,
+    specifications: { Sensor: '26MP APS-C', Video: '4K 120p', Autofocus: 'AI subject recognition', Stabilization: '5-axis optical' },
+  },
+  {
+    name: 'Fujifilm X-S20 Creator Camera', slug: 'fujifilm-x-s20-creator-camera', sku: 'CAM-FUJ-XS20', legacyCategorySlug: 'drones', universalCategorySlug: 'cameras-photography', brand: 'Fujifilm',
+    description: 'Creator-friendly mirrorless camera with beautiful color profiles, reliable stabilization, and a comfortable grip.', price: 1299, discountPrice: 1149, stockQuantity: 6, rating: 4.8, reviewsCount: 26, photoIds: ['1516035069371-29a1b244cc32'],
+    specifications: { Sensor: '26.1MP APS-C', Video: '6.2K 30p', Stabilization: '7 stops IBIS', Display: '3-inch vari-angle' },
+  },
+  {
+    name: 'Adidas Ultraboost 5 Running Shoes', slug: 'adidas-ultraboost-5-running-shoes', sku: 'FSH-ADI-UB5', legacyCategorySlug: 'fashion', universalCategorySlug: 'shoes-bags', brand: 'Adidas',
+    description: 'Responsive daily running shoes with soft cushioning, breathable knit upper, and dependable road traction.', price: 180, discountPrice: 149, stockQuantity: 35, rating: 4.7, reviewsCount: 112, photoIds: ['1542291026-7eec264c27ff'], isBestSeller: true,
+    specifications: { Type: 'Daily road running', Cushioning: 'Light BOOST', Upper: 'Breathable knit', Sizes: 'EU 39–46' },
+  },
+  {
+    name: 'New Balance 990v6 Lifestyle Sneakers', slug: 'new-balance-990v6-lifestyle-sneakers', sku: 'FSH-NB-990V6', legacyCategorySlug: 'fashion', universalCategorySlug: 'shoes-bags', brand: 'New Balance',
+    description: 'Classic made-for-comfort sneakers with premium materials and supportive cushioning for everyday wear.', price: 199, discountPrice: 179, stockQuantity: 22, rating: 4.8, reviewsCount: 84, photoIds: ['1608231387042-66d1773070a5'], isBestSeller: true,
+    specifications: { Type: 'Lifestyle sneaker', Upper: 'Suede and mesh', Midsole: 'FuelCell foam', Sizes: 'EU 39–46' },
+  },
+  {
+    name: "Levi's 501 Original Fit Jeans", slug: 'levis-501-original-fit-jeans', sku: 'FSH-LEV-501', legacyCategorySlug: 'fashion', universalCategorySlug: 'mens-fashion', brand: "Levi's",
+    description: 'The original straight-fit denim with a button fly, timeless five-pocket design, and durable everyday fabric.', price: 89, discountPrice: 75, stockQuantity: 40, rating: 4.6, reviewsCount: 93, photoIds: ['1529139574466-a303027c1d8b'],
+    specifications: { Fit: 'Original straight', Material: '100% cotton denim', Closure: 'Button fly', Sizes: '28–40 waist' },
+  },
+  {
+    name: 'Uniqlo AIRism Cotton T-Shirt', slug: 'uniqlo-airism-cotton-t-shirt', sku: 'FSH-UNQ-AIRISM', legacyCategorySlug: 'fashion', universalCategorySlug: 'mens-fashion', brand: 'Uniqlo',
+    description: 'Soft everyday T-shirt combining breathable AIRism comfort with a clean cotton look and relaxed silhouette.', price: 29, discountPrice: 24, stockQuantity: 65, rating: 4.5, reviewsCount: 141, photoIds: ['1521572163474-6864f9cf17ab'], isBestSeller: true, isFlashSale: true,
+    specifications: { Fit: 'Relaxed fit', Material: 'Cotton blend AIRism', Care: 'Machine washable', Sizes: 'S–XXL' },
+  },
+  {
+    name: 'The North Face 1996 Nuptse Jacket', slug: 'the-north-face-1996-nuptse-jacket', sku: 'FSH-TNF-NUPTSE', legacyCategorySlug: 'fashion', universalCategorySlug: 'mens-fashion', brand: 'The North Face',
+    description: 'Iconic insulated jacket with warm down fill, durable ripstop fabric, and a packable everyday outdoor design.', price: 299, discountPrice: 269, stockQuantity: 18, rating: 4.8, reviewsCount: 57, photoIds: ['1496747611176-843222e1e57c'], isFeatured: true,
+    specifications: { Insulation: '700-fill recycled down', Shell: 'Water-repellent ripstop', Hood: 'Packable hood', Sizes: 'S–XXL' },
+  },
+  {
+    name: 'Puma Velocity Nitro 3 Trainers', slug: 'puma-velocity-nitro-3-trainers', sku: 'FSH-PUM-VN3', legacyCategorySlug: 'fashion', universalCategorySlug: 'shoes-bags', brand: 'Puma',
+    description: 'Comfortable running trainers with responsive foam, secure heel support, and durable all-weather outsole grip.', price: 130, discountPrice: 109, stockQuantity: 29, rating: 4.6, reviewsCount: 63, photoIds: ['1548883354-94bcfe321c7'],
+    specifications: { Type: 'Daily training', Cushioning: 'NITROFOAM', Upper: 'Engineered mesh', Sizes: 'EU 39–46' },
+  },
+  {
+    name: 'Zara Linen Blend Summer Dress', slug: 'zara-linen-blend-summer-dress', sku: 'FSH-ZAR-LINEN', legacyCategorySlug: 'fashion', universalCategorySlug: 'womens-fashion', brand: 'Zara',
+    description: 'Lightweight linen-blend dress with an easy summer silhouette for casual days, holidays, and warm evenings.', price: 79, discountPrice: 65, stockQuantity: 27, rating: 4.5, reviewsCount: 48, photoIds: ['1460353581641-37b9add8a0fc'], isNewArrival: true,
+    specifications: { Fit: 'Relaxed fit', Material: 'Linen and viscose blend', Closure: 'Back zip', Sizes: 'XS–XL' },
+  },
+];
 
 export const SEED_PRODUCTS: SeedProduct[] = [
   {
@@ -292,29 +575,30 @@ export const SEED_PRODUCTS: SeedProduct[] = [
     specifications: { Type: 'Marathon Road Racing', Cushioning: 'ZoomX Foam + Dual Air Pods', Plate: 'Full-length Carbon Fiber Flyplate' },
   },
   {
-    name: 'Anker PowerLine III USB-C Fast Charging Cable (100W)', slug: 'anker-powerline-iii-usbc-cable', sku: 'RWD-ANK-015', legacyCategorySlug: 'smartphones', brand: 'Anker',
+    name: 'Anker PowerLine III USB-C Fast Charging Cable (100W)', slug: 'anker-powerline-iii-usbc-cable', sku: 'RWD-ANK-015', legacyCategorySlug: 'smartphones', universalCategorySlug: 'mobile-phones-accessories', brand: 'Anker',
     description: 'Ultra-durable 100W USB-C PD fast charging cable. Redeemable for FREE with 100 Loyalty Points (under $20-$30 reward item)!', price: 18, discountPrice: 14.5, stockQuantity: 50, lowStockThreshold: 5, rating: 4.9, reviewsCount: 84,
     imageUrl: 'https://images.unsplash.com/photo-1583863788434-e58a36330cf0?auto=format&fit=crop&w=600&q=80', galleryUrls: gallery(['1583863788434-e58a36330cf0', '1609592807908-1e434850fa91']), isFeatured: true, isBestSeller: true, isFlashSale: true, isNewArrival: true,
     specifications: { Output: '100W Power Delivery', 'Reward Program': '100 Points Free Item Eligible' },
   },
   {
-    name: 'JBL GO 3 Portable Waterproof Bluetooth Speaker', slug: 'jbl-go-3-portable-bluetooth-speaker', sku: 'RWD-JBL-029', legacyCategorySlug: 'audio', brand: 'JBL',
+    name: 'JBL GO 3 Portable Waterproof Bluetooth Speaker', slug: 'jbl-go-3-portable-bluetooth-speaker', sku: 'RWD-JBL-029', legacyCategorySlug: 'audio', universalCategorySlug: 'audio-headphones', brand: 'JBL',
     description: 'Rich JBL Pro Sound with IP67 waterproof rating. Eligible for 100 Points Free Exchange (under $30)!', price: 29, discountPrice: 24.99, stockQuantity: 35, lowStockThreshold: 5, rating: 4.9, reviewsCount: 140,
     imageUrl: 'https://images.unsplash.com/photo-1608043152269-423dbba4e7e1?auto=format&fit=crop&w=600&q=80', galleryUrls: gallery(['1608043152269-423dbba4e7e1', '1545454675-3531b543be5d']), isFeatured: true, isBestSeller: true, isFlashSale: true, isNewArrival: true,
     specifications: { Waterproof: 'IP67 Rated', 'Reward Program': '100 Points Free Item Eligible' },
   },
   {
-    name: 'Xiaomi Mi Dual-Mode Silent Wireless Mouse', slug: 'xiaomi-mi-wireless-silent-mouse', sku: 'RWD-XIA-022', legacyCategorySlug: 'laptops', brand: 'Xiaomi',
+    name: 'Xiaomi Mi Dual-Mode Silent Wireless Mouse', slug: 'xiaomi-mi-wireless-silent-mouse', sku: 'RWD-XIA-022', legacyCategorySlug: 'laptops', universalCategorySlug: 'electronics-computers', brand: 'Xiaomi',
     description: 'Ergonomic Bluetooth & 2.4GHz wireless silent mouse. Eligible for 100 Loyalty Points Free Redemption!', price: 22, discountPrice: 19, stockQuantity: 40, lowStockThreshold: 5, rating: 4.8, reviewsCount: 62,
     imageUrl: 'https://images.unsplash.com/photo-1527864550417-7fd91fc51a46?auto=format&fit=crop&w=600&q=80', galleryUrls: gallery(['1527864550417-7fd91fc51a46', '1615663245857-ac93bb7c39e7']), isFeatured: false, isBestSeller: true, isFlashSale: true, isNewArrival: true,
     specifications: { Connectivity: 'Bluetooth + 2.4GHz USB', 'Reward Program': '100 Points Free Item Eligible' },
   },
   {
-    name: 'MegaBasics Insulated Stainless Steel Travel Tumbler (750ml)', slug: 'megabasics-stainless-travel-tumbler', sku: 'RWD-MGB-019', legacyCategorySlug: 'laptops', brand: 'MegaBasics',
+    name: 'MegaBasics Insulated Stainless Steel Travel Tumbler (750ml)', slug: 'megabasics-stainless-travel-tumbler', sku: 'RWD-MGB-019', legacyCategorySlug: 'laptops', universalCategorySlug: 'travel-accessories', brand: 'MegaBasics',
     description: 'Double-wall vacuum insulated tumbler keeping drinks icy cold for 24 hours. Free with 100 Loyalty Points!', price: 19.5, discountPrice: 16, stockQuantity: 60, lowStockThreshold: 5, rating: 4.7, reviewsCount: 51,
     imageUrl: 'https://images.unsplash.com/photo-1602143407151-7111542de6e8?auto=format&fit=crop&w=600&q=80', galleryUrls: gallery(['1602143407151-7111542de6e8', '1517256064527-09c73fc73e38', '1577705998148-6da4f3963bc8']), isFeatured: false, isBestSeller: false, isFlashSale: true, isNewArrival: true,
     specifications: { Capacity: '750ml', Insulation: 'Double-wall vacuum', 'Reward Program': '100 Points Free Item Eligible' },
   },
+  ...ADDITIONAL_SEED_PRODUCTS.map(additionalProduct),
 ];
 
 export const DEFAULT_STORE_SETTINGS: Record<string, string> = {

@@ -7,6 +7,8 @@ import {
   Award,
   RefreshCw,
   ShoppingBag,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import {
   telegramApi,
@@ -43,6 +45,8 @@ export const TelegramApp: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [sectionTab, setSectionTab] = useState<string>('all'); // all, featured, new, best_sellers, flash_sales
   const [searchQuery, setSearchQuery] = useState('');
+  const [catalogPage, setCatalogPage] = useState(1);
+  const [catalogMeta, setCatalogMeta] = useState({ current_page: 1, last_page: 1, per_page: 8, total: 0 });
 
   // Modals & Panels
   const [isAiChatOpen, setIsAiChatOpen] = useState(false);
@@ -58,9 +62,6 @@ export const TelegramApp: React.FC = () => {
     if (tgApp) {
       tgApp.ready();
       tgApp.expand();
-      if (tgApp.colorScheme === 'dark') {
-        document.documentElement.classList.add('dark');
-      }
     }
 
     const initAuth = async () => {
@@ -100,23 +101,42 @@ export const TelegramApp: React.FC = () => {
     initAuth();
   }, []);
 
-  // Fetch Products on filter changes
+  // Reset pagination whenever the active catalog filter changes.
   useEffect(() => {
+    setCatalogPage(1);
+  }, [selectedCategory, sectionTab, searchQuery]);
+
+  // Fetch one page of products on filter or page changes.
+  useEffect(() => {
+    let cancelled = false;
     const fetchCatalog = async () => {
+      setLoading(true);
       try {
         const res = await telegramApi.getProducts({
           category: selectedCategory !== 'all' ? selectedCategory : undefined,
           tab: sectionTab,
           search: searchQuery || undefined,
+          page: catalogPage,
+          limit: 8,
         });
+        if (cancelled) return;
         setProducts(res.data || []);
+        setCatalogMeta(res.meta || { current_page: catalogPage, last_page: 1, per_page: 8, total: res.data?.length || 0 });
       } catch (err) {
+        if (cancelled) return;
         console.error('Failed to load products', err);
+        setProducts([]);
+        setCatalogMeta({ current_page: 1, last_page: 1, per_page: 8, total: 0 });
+      } finally {
+        if (!cancelled) setLoading(false);
       }
     };
 
     fetchCatalog();
-  }, [selectedCategory, sectionTab, searchQuery]);
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedCategory, sectionTab, searchQuery, catalogPage]);
 
   const handleSwitchDemoRole = async (role: string) => {
     try {
@@ -197,6 +217,15 @@ export const TelegramApp: React.FC = () => {
     { id: 'best_sellers', label: t('Top Rated', 'ពេញនិយមបំផុត'), icon: Award },
     { id: 'new', label: t('New Arrivals', 'ទំនិញថ្មី') },
   ];
+
+  const paginationStart = Math.min(
+    Math.max(1, catalogPage - 2),
+    Math.max(1, catalogMeta.last_page - 4),
+  );
+  const paginationPages = Array.from(
+    { length: Math.min(5, catalogMeta.last_page) },
+    (_, index) => paginationStart + index,
+  );
 
   return (
     <div className="min-h-screen bg-muted/20 text-foreground flex justify-center selection:bg-indigo-500 selection:text-white">
@@ -298,11 +327,55 @@ export const TelegramApp: React.FC = () => {
                     <p className="text-xs text-muted-foreground">{t('Try clearing filters or search query.', 'សូមសម្អាតតម្រង ឬសាកល្បងពាក្យស្វែងរកផ្សេង។')}</p>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-2 gap-3">
-                    {products.map((product) => (
-                      <TelegramProductCard key={product.id} product={product} onSelect={handleProductSelect} />
-                    ))}
-                  </div>
+                  <>
+                    <div className="grid grid-cols-2 gap-3">
+                      {products.map((product) => (
+                        <TelegramProductCard key={product.id} product={product} onSelect={handleProductSelect} />
+                      ))}
+                    </div>
+                    {catalogMeta.last_page > 1 && (
+                      <nav className="mt-4 flex items-center justify-between gap-2 rounded-2xl border border-border bg-card p-2" aria-label={t('Product pagination', 'ការបែងចែកទំព័រទំនិញ')}>
+                      <button
+                        type="button"
+                        onClick={() => setCatalogPage((page) => Math.max(1, page - 1))}
+                        disabled={catalogPage <= 1 || loading}
+                        className="inline-flex h-9 items-center gap-1 rounded-xl px-2.5 text-[11px] font-semibold text-muted-foreground transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-40"
+                      >
+                        <ChevronLeft className="h-3.5 w-3.5" />
+                        {t('Prev', 'មុន')}
+                      </button>
+
+                      <div className="flex items-center gap-1">
+                        {paginationPages.map((page) => (
+                          <button
+                            key={page}
+                            type="button"
+                            onClick={() => setCatalogPage(page)}
+                            disabled={loading}
+                            aria-current={catalogPage === page ? 'page' : undefined}
+                            className={`h-8 min-w-8 rounded-lg px-2 text-[11px] font-bold transition-colors ${
+                              catalogPage === page
+                                ? 'bg-indigo-600 text-white shadow-sm'
+                                : 'text-muted-foreground hover:bg-muted'
+                            }`}
+                          >
+                            {page}
+                          </button>
+                        ))}
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => setCatalogPage((page) => Math.min(catalogMeta.last_page, page + 1))}
+                        disabled={catalogPage >= catalogMeta.last_page || loading}
+                        className="inline-flex h-9 items-center gap-1 rounded-xl px-2.5 text-[11px] font-semibold text-muted-foreground transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-40"
+                      >
+                        {t('Next', 'បន្ទាប់')}
+                        <ChevronRight className="h-3.5 w-3.5" />
+                      </button>
+                      </nav>
+                    )}
+                  </>
                 )}
               </div>
             </div>

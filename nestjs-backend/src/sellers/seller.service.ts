@@ -304,6 +304,53 @@ export class SellerService implements OnModuleInit {
     return { status: 'ok', data: rows.rows.map((row) => this.application(row)), stats: { total, pending: statMap.get('pending') ?? 0, approved: statMap.get('approved') ?? 0, rejected: statMap.get('rejected') ?? 0 }, meta: { total, current_page: page, last_page: Math.max(1, Math.ceil(total / perPage)) } };
   }
 
+  async adminCreate(body: Record<string, unknown>, userId: number): Promise<Record<string, unknown>> {
+    await this.authorizeAdmin(userId);
+
+    const name = this.limitRequired(body.name, 'name', 255);
+    const email = this.email(body.email);
+    const password = this.limitRequired(body.password, 'password', 255);
+    if (password.length < 6) throw new UnprocessableEntityException({ status: 'error', message: 'The password must be at least 6 characters.' });
+    const input = this.applicationInput(body);
+
+    const createdUserId = await this.database.transaction(async (client) => {
+      const existing = await client.query<{ id: number; password: string | null }>('SELECT id, password FROM users WHERE LOWER(email)=LOWER($1) LIMIT 1', [email]);
+      let sellerUserId = existing.rows[0]?.id;
+
+      if (sellerUserId) {
+        const existingRoles = await client.query<{ name: string; slug: string }>(`
+          SELECT r.name, r.slug FROM role_user ru JOIN roles r ON r.id=ru.role_id WHERE ru.user_id=$1
+        `, [sellerUserId]);
+        if (existingRoles.rows.some((role) => ['ADMIN', 'SUPER_ADMIN'].includes(String(role.name).toUpperCase()) || ['admin', 'super_admin'].includes(String(role.slug).toLowerCase()))) {
+          throw new UnprocessableEntityException({ status: 'error', message: 'This email belongs to an administrator account and cannot be converted into a seller.' });
+        }
+
+        const existingApplication = await client.query<{ id: number }>('SELECT id FROM seller_applications WHERE user_id=$1 LIMIT 1', [sellerUserId]);
+        if (existingApplication.rows[0]) throw new UnprocessableEntityException({ status: 'error', message: 'This account already has a seller store or application.' });
+        await client.query('UPDATE users SET name=$1, status=\'active\', updated_at=NOW() WHERE id=$2', [name, sellerUserId]);
+      } else {
+        const inserted = await client.query<{ id: number }>(`
+          INSERT INTO users (name, email, password, status, loyalty_points, email_verified_at, created_at, updated_at)
+          VALUES ($1, LOWER($2), $3, 'active', 0, NOW(), NOW(), NOW()) RETURNING id
+        `, [name, email, await bcrypt.hash(password, 12)]);
+        sellerUserId = inserted.rows[0]?.id;
+        if (!sellerUserId) throw new Error('Seller account was not created.');
+      }
+
+      await client.query(`
+        INSERT INTO seller_applications (user_id, store_name, slug, category, description, phone, telegram_username, city, address, bank_name, bakong_account_id, logo_url, banner_url, status, rejection_reason, approved_at, rejected_at, created_at, updated_at)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,'approved',NULL,NOW(),NULL,NOW(),NOW())
+      `, [sellerUserId, input.store_name, await this.uniqueSlug(input.store_name ?? '', sellerUserId), input.category ?? 'General Merchandise', input.description, input.phone, input.telegram_username, input.city ?? 'Phnom Penh', input.address, input.bank_name ?? 'Bakong KHQR', input.bakong_account_id, input.logo_url, input.banner_url]);
+
+      await this.assignSellerRole(client, sellerUserId);
+      return sellerUserId;
+    });
+
+    const application = await this.database.query<SellerApplicationRow>(`SELECT sa.*, u.name AS user_name, u.email AS user_email, u.created_at AS user_created_at FROM seller_applications sa JOIN users u ON u.id=sa.user_id WHERE sa.user_id=$1 LIMIT 1`, [createdUserId]);
+    if (!application.rows[0]) throw new Error('Seller store was not created.');
+    return { status: 'success', message: `Seller '${application.rows[0].store_name}' created and activated successfully.`, data: this.application(application.rows[0]) };
+  }
+
   async approve(id: number, userId: number): Promise<Record<string, unknown>> {
     await this.authorizeAdmin(userId);
     const application = await this.find(id);

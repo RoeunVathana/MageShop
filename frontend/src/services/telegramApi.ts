@@ -129,6 +129,22 @@ export interface CategoryItem {
   products_count: number;
 }
 
+export interface TelegramProductsResponse {
+  data: ProductItem[];
+  meta?: {
+    current_page: number;
+    last_page: number;
+    per_page: number;
+    total: number;
+  };
+  links?: {
+    first?: string | null;
+    last?: string | null;
+    prev?: string | null;
+    next?: string | null;
+  };
+}
+
 export interface TelegramCheckoutPayload {
   items: Array<{ product_id: number; quantity: number; slug?: string; sku?: string }>;
   customer_name: string;
@@ -185,7 +201,7 @@ export const telegramApi = {
   },
 
   // Products
-  getProducts: async (params?: { category?: string; tab?: string; search?: string; limit?: number }) => {
+  getProducts: async (params?: { category?: string; tab?: string; search?: string; page?: number; limit?: number }): Promise<TelegramProductsResponse> => {
     const res = await api.get('/telegram/products', { params });
     return res.data;
   },

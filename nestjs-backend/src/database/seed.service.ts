@@ -198,13 +198,11 @@ export class SeedService {
     await this.seedCategories(client, UNIVERSAL_SUBCATEGORIES, ids);
     await this.seedAttributes(client);
 
-    const productCategoryMap: Record<string, string> = {
-      'LAP-MBP-016': 'laptops-ultrabooks',
-      'AUD-SNY-XM5': 'audio-headphones',
-      'PHN-SMS-S24': 'smartphones',
-      'WAT-APL-ULT2': 'smartwatches-bands',
-      'FSH-NKE-ALP2': 'shoes-bags',
-    };
+    const productCategoryMap: Record<string, string> = Object.fromEntries(
+      SEED_PRODUCTS
+        .filter((product) => Boolean(product.universalCategorySlug))
+        .map((product) => [product.sku, product.universalCategorySlug as string]),
+    );
     for (const [sku, categorySlug] of Object.entries(productCategoryMap)) {
       const product = await client.query<{ id: number }>('SELECT id FROM products WHERE sku=$1 LIMIT 1', [sku]);
       const category = await client.query<{ id: number }>('SELECT id FROM categories WHERE slug=$1 LIMIT 1', [categorySlug]);

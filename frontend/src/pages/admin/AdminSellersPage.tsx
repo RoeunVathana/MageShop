@@ -24,6 +24,7 @@ import {
   AlertTriangle,
   Pencil,
   Trash2,
+  UserPlus,
 } from 'lucide-react'
 import { DashboardLayout } from '@/components/dashboard/DashboardLayout'
 import { adminNavItems } from '@/components/admin/adminNav'
@@ -62,6 +63,24 @@ export function AdminSellersPage() {
   const [editingApp, setEditingApp] = useState(false)
   const [savingEdit, setSavingEdit] = useState(false)
   const [deletingApp, setDeletingApp] = useState<SellerApplicationData | null>(null)
+  const [creatingSeller, setCreatingSeller] = useState(false)
+  const [savingCreate, setSavingCreate] = useState(false)
+  const [createForm, setCreateForm] = useState({
+    name: '',
+    email: '',
+    password: '',
+    store_name: '',
+    category: '',
+    description: '',
+    phone: '',
+    telegram_username: '',
+    city: '',
+    address: '',
+    bank_name: '',
+    bakong_account_id: '',
+    logo_url: '',
+    banner_url: '',
+  })
   const [editForm, setEditForm] = useState({
     store_name: '',
     category: '',
@@ -225,6 +244,49 @@ export function AdminSellersPage() {
     }
   }
 
+  const openCreateSeller = () => {
+    setCreateForm({
+      name: '',
+      email: '',
+      password: '',
+      store_name: '',
+      category: '',
+      description: '',
+      phone: '',
+      telegram_username: '',
+      city: 'Phnom Penh',
+      address: '',
+      bank_name: 'Bakong KHQR',
+      bakong_account_id: '',
+      logo_url: '',
+      banner_url: '',
+    })
+    setCreatingSeller(true)
+  }
+
+  const handleSellerCreate = async () => {
+    if (!createForm.name.trim() || !createForm.email.trim() || !createForm.password.trim() || !createForm.store_name.trim() || !createForm.phone.trim()) {
+      toast({ title: t('Owner name, email, password, store name, and phone are required', 'ត្រូវការឈ្មោះ អ៊ីមែល ពាក្យសម្ងាត់ ឈ្មោះហាង និងលេខទូរស័ព្ទ'), type: 'error' })
+      return
+    }
+    if (createForm.password.trim().length < 6) {
+      toast({ title: t('Password must be at least 6 characters', 'ពាក្យសម្ងាត់ត្រូវមានយ៉ាងហោចណាស់ ៦ តួអក្សរ'), type: 'error' })
+      return
+    }
+
+    setSavingCreate(true)
+    try {
+      const res = await sellerService.createSeller(createForm)
+      setCreatingSeller(false)
+      toast({ title: res.message || t('Seller created successfully', 'បានបង្កើតអ្នកលក់ដោយជោគជ័យ'), type: 'success' })
+      await loadData()
+    } catch (err: any) {
+      toast({ title: err?.message || t('Failed to create seller', 'មិនអាចបង្កើតអ្នកលក់បានទេ'), type: 'error' })
+    } finally {
+      setSavingCreate(false)
+    }
+  }
+
   return (
     <DashboardLayout
       roleTitle={t('Super Administrator', 'អ្នកគ្រប់គ្រងជាន់ខ្ពស់')}
@@ -233,7 +295,7 @@ export function AdminSellersPage() {
     >
       <div className="space-y-6">
         {/* Page Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
               <Store className="h-6 w-6 text-primary" />
@@ -246,6 +308,10 @@ export function AdminSellersPage() {
               )}
             </p>
           </div>
+          <Button onClick={openCreateSeller} className="shrink-0 gap-2 rounded-xl font-semibold">
+            <UserPlus className="h-4 w-4" />
+            {t('New Seller', 'អ្នកលក់ថ្មី')}
+          </Button>
         </div>
         {/* Top Metric Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -915,6 +981,110 @@ export function AdminSellersPage() {
                     </Button>
                   )}
                 </div>
+              </div>
+            </div>
+          </DashboardModal>
+        )}
+
+        {/* Create Seller Modal */}
+        {creatingSeller && (
+          <DashboardModal onClose={() => !savingCreate && setCreatingSeller(false)}>
+            <div className="dashboard-modal-panel bg-card border rounded-2xl max-w-3xl w-full shadow-2xl overflow-hidden animate-in fade-in-0 zoom-in-95 duration-200">
+              <div className="px-6 py-4 border-b flex items-center justify-between bg-primary/5">
+                <div className="flex items-center gap-2">
+                  <UserPlus className="h-5 w-5 text-primary" />
+                  <div>
+                    <h3 className="font-bold text-base text-foreground">
+                      {t('Create New Seller', 'បង្កើតអ្នកលក់ថ្មី')}
+                    </h3>
+                    <p className="text-xs text-muted-foreground">
+                      {t('Creates an active seller account immediately.', 'បង្កើតគណនីអ្នកលក់ និងបើកដំណើរការភ្លាមៗ។')}
+                    </p>
+                  </div>
+                </div>
+                <Button variant="ghost" size="icon" onClick={() => setCreatingSeller(false)} disabled={savingCreate} className="h-8 w-8 rounded-full">
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
+
+              <div className="p-6 space-y-5 max-h-[72vh] overflow-y-auto">
+                <div>
+                  <h4 className="text-xs font-semibold uppercase tracking-wider text-primary mb-3">
+                    {t('Account details', 'ព័ត៌មានគណនី')}
+                  </h4>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {[
+                      ['name', t('Owner name', 'ឈ្មោះម្ចាស់')],
+                      ['email', t('Email address', 'អ៊ីមែល')],
+                      ['password', t('Temporary password', 'ពាក្យសម្ងាត់បណ្តោះអាសន្ន')],
+                      ['phone', t('Phone number', 'លេខទូរស័ព្ទ')],
+                    ].map(([field, label]) => (
+                      <label key={field} className="space-y-1">
+                        <span className="text-xs font-medium text-muted-foreground">{label}</span>
+                        <Input
+                          type={field === 'password' ? 'password' : field === 'email' ? 'email' : 'text'}
+                          value={createForm[field as keyof typeof createForm]}
+                          onChange={(e) => setCreateForm((current) => ({ ...current, [field]: e.target.value }))}
+                          className="h-9 text-xs rounded-lg"
+                        />
+                      </label>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <h4 className="text-xs font-semibold uppercase tracking-wider text-primary mb-3">
+                    {t('Store details', 'ព័ត៌មានហាង')}
+                  </h4>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {[
+                      ['store_name', t('Store name', 'ឈ្មោះហាង')],
+                      ['category', t('Category', 'ប្រភេទ')],
+                      ['telegram_username', t('Telegram username', 'Telegram')],
+                      ['city', t('City', 'ក្រុង/ខេត្ត')],
+                      ['bank_name', t('Bank name', 'ឈ្មោះធនាគារ')],
+                      ['bakong_account_id', t('Bakong account ID', 'លេខគណនី Bakong')],
+                      ['logo_url', 'Logo URL'],
+                      ['banner_url', 'Banner URL'],
+                    ].map(([field, label]) => (
+                      <label key={field} className="space-y-1">
+                        <span className="text-xs font-medium text-muted-foreground">{label}</span>
+                        <Input
+                          value={createForm[field as keyof typeof createForm]}
+                          onChange={(e) => setCreateForm((current) => ({ ...current, [field]: e.target.value }))}
+                          className="h-9 text-xs rounded-lg"
+                        />
+                      </label>
+                    ))}
+                    <label className="space-y-1 sm:col-span-2">
+                      <span className="text-xs font-medium text-muted-foreground">{t('Address', 'អាសយដ្ឋាន')}</span>
+                      <Input
+                        value={createForm.address}
+                        onChange={(e) => setCreateForm((current) => ({ ...current, address: e.target.value }))}
+                        className="h-9 text-xs rounded-lg"
+                      />
+                    </label>
+                    <label className="space-y-1 sm:col-span-2">
+                      <span className="text-xs font-medium text-muted-foreground">{t('Description', 'ការពិពណ៌នា')}</span>
+                      <textarea
+                        value={createForm.description}
+                        onChange={(e) => setCreateForm((current) => ({ ...current, description: e.target.value }))}
+                        rows={3}
+                        className="w-full text-xs rounded-lg border bg-background p-2.5 focus:outline-none focus:ring-2 focus:ring-primary/40"
+                      />
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <div className="px-6 py-4 border-t bg-muted/30 flex items-center justify-end gap-2">
+                <Button variant="outline" size="sm" onClick={() => setCreatingSeller(false)} disabled={savingCreate} className="text-xs">
+                  {t('Cancel', 'បោះបង់')}
+                </Button>
+                <Button size="sm" onClick={handleSellerCreate} disabled={savingCreate} className="text-xs font-semibold gap-1.5">
+                  <UserPlus className="h-3.5 w-3.5" />
+                  {savingCreate ? t('Creating...', 'កំពុងបង្កើត...') : t('Create Seller', 'បង្កើតអ្នកលក់')}
+                </Button>
               </div>
             </div>
           </DashboardModal>

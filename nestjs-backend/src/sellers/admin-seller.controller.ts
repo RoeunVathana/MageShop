@@ -12,6 +12,9 @@ export class AdminSellerController {
   @Get()
   async index(@Query() query: Record<string, unknown>, @Req() request: AuthenticatedRequest): Promise<Record<string, unknown>> { return this.sellers.adminList(query, request.authUserId as number); }
 
+  @Post()
+  async create(@Body() body: Record<string, unknown>, @Req() request: AuthenticatedRequest): Promise<Record<string, unknown>> { return this.sellers.adminCreate(body, request.authUserId as number); }
+
   @Patch(':id')
   async update(@Param('id') id: string, @Body() body: Record<string, unknown>, @Req() request: AuthenticatedRequest): Promise<Record<string, unknown>> { return this.sellers.update(this.resourceId(id), body, request.authUserId as number); }
 
