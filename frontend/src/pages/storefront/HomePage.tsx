@@ -81,7 +81,7 @@ export function HomePage() {
   }, [featuredPage])
 
   return (
-    <div className="space-y-12 pb-16">
+    <div className="home-page-shell space-y-14 pb-16 sm:space-y-16">
       <SeoHead
         title="TYUSHOP | Cambodia Online Marketplace"
         description="Shop authentic electronics, fashion, beauty, home goods and groceries in Cambodia. Pay with Bakong KHQR or cash on delivery and track your order with live GPS delivery."
@@ -91,11 +91,11 @@ export function HomePage() {
       <HeroBannerSlider />
 
       {/* Customer Experience Highlights: Loyalty, Coupons, Live GPS Delivery Tracking, Favorites & 24/7 Supporter */}
-      <section className="container mx-auto px-4 py-1">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <section className="container mx-auto px-4 pt-0">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Link
             to="/track-order"
-            className="feature-highlight-card flex items-start gap-3 p-[18px] rounded-2xl border bg-card hover:border-primary/50 hover:shadow-md transition-all group"
+            className="feature-highlight-card group flex min-h-[8.25rem] items-start gap-3 rounded-2xl border border-border/70 bg-card/90 p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-lg sm:p-[18px]"
           >
               <div className="p-2.5 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 group-hover:scale-110 transition-transform shrink-0">
               <MapPin className="w-5 h-5" />
@@ -118,7 +118,7 @@ export function HomePage() {
 
           <Link
             to="/cart"
-            className="feature-highlight-card flex items-start gap-3 p-[18px] rounded-2xl border bg-card hover:border-amber-500/50 hover:shadow-md transition-all group"
+            className="feature-highlight-card group flex min-h-[8.25rem] items-start gap-3 rounded-2xl border border-border/70 bg-card/90 p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:border-amber-500/50 hover:shadow-lg sm:p-[18px]"
           >
             <div className="p-2.5 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 group-hover:scale-110 transition-transform shrink-0">
               <Gift className="w-5 h-5" />
@@ -141,7 +141,7 @@ export function HomePage() {
 
           <Link
             to="/wishlist"
-            className="feature-highlight-card flex items-start gap-3 p-[18px] rounded-2xl border bg-card hover:border-rose-500/50 hover:shadow-md transition-all group"
+            className="feature-highlight-card group flex min-h-[8.25rem] items-start gap-3 rounded-2xl border border-border/70 bg-card/90 p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:border-rose-500/50 hover:shadow-lg sm:p-[18px]"
           >
             <div className="p-2.5 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 group-hover:scale-110 transition-transform shrink-0">
               <Heart className="w-5 h-5" />
@@ -164,7 +164,7 @@ export function HomePage() {
 
           <Link
             to="/contact"
-            className="feature-highlight-card flex items-start gap-3 p-[18px] rounded-2xl border bg-card hover:border-purple-500/50 hover:shadow-md transition-all group"
+            className="feature-highlight-card group flex min-h-[8.25rem] items-start gap-3 rounded-2xl border border-border/70 bg-card/90 p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:border-purple-500/50 hover:shadow-lg sm:p-[18px]"
           >
             <div className="p-2.5 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 group-hover:scale-110 transition-transform shrink-0">
               <Headphones className="w-5 h-5" />
@@ -188,9 +188,12 @@ export function HomePage() {
       </section>
 
       {/* Quick Departments Carousel / Grid */}
-      <section className="container mx-auto px-4 space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-xl font-bold tracking-tight">{t('Popular Departments', 'ផ្នែកទំនិញពេញនិយម')}</h2>
+      <section className="container mx-auto space-y-5 px-4">
+        <div className="section-heading flex items-end justify-between gap-4">
+          <div>
+            <p className="section-kicker">{t('Shop by department', 'ជ្រើសរើសតាមផ្នែកទំនិញ')}</p>
+            <h2 className="mt-1 text-xl font-bold tracking-tight sm:text-2xl">{t('Popular Departments', 'ផ្នែកទំនិញពេញនិយម')}</h2>
+          </div>
           <Link to="/categories" className="text-xs font-semibold text-primary hover:underline flex items-center gap-1">
             {t('All 26 Departments', 'មើលប្រភេទទាំងអស់')} <ArrowRight className="w-3.5 h-3.5" />
           </Link>
@@ -203,7 +206,7 @@ export function HomePage() {
               <Link
                 key={dept.slug}
                 to={`/categories`}
-                className="flex flex-col items-center justify-center p-4 rounded-xl bg-card border hover:border-primary/50 hover:shadow-md transition-all text-center group"
+                className="quick-department-card group flex min-h-[8.25rem] flex-col items-center justify-center rounded-2xl border border-border/70 bg-card/85 p-4 text-center shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/50 hover:bg-card hover:shadow-lg"
               >
                 <div className={`p-3 rounded-full bg-muted group-hover:scale-110 transition-transform ${dept.color}`}>
                   <Icon className="w-5 h-5" />
@@ -217,11 +220,12 @@ export function HomePage() {
       </section>
 
       {/* Live Featured Products from Database */}
-      <section id="live-catalog" className="container mx-auto px-4 space-y-6">
-        <div className="flex items-center justify-between">
+      <section id="live-catalog" className="container mx-auto space-y-6 px-4">
+        <div className="section-heading flex items-end justify-between gap-4">
           <div>
-            <h2 className="text-2xl font-bold tracking-tight">{t('Live Marketplace Catalog', 'បញ្ជីផលិតផលផ្ទាល់ពីស្តុក')}</h2>
-            <p className="text-xs text-muted-foreground mt-0.5">
+            <p className="section-kicker">{t('Fresh from the marketplace', 'ផលិតផលថ្មីពីផ្សារអនឡាញ')}</p>
+            <h2 className="mt-1 text-2xl font-bold tracking-tight">{t('Live Marketplace Catalog', 'បញ្ជីផលិតផលផ្ទាល់ពីស្តុក')}</h2>
+            <p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted-foreground sm:text-sm">
               {t(
                 'Real catalog items synchronized with PostgreSQL — click the heart to save favorites or add directly to cart.',
                 'ផលិតផលក្នុងស្តុកជាក់ស្តែង — ចុចរូបបេះដូងដើម្បីរក្សាទុក ឬដាក់ចូលកន្ត្រកទិញទំនិញផ្ទាល់។'
@@ -248,7 +252,7 @@ export function HomePage() {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-2 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
             {featuredProducts.map((p) => (
               <ProductCard key={p.id} product={p} />
             ))}

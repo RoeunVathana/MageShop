@@ -152,16 +152,16 @@ export function HeroBannerSlider() {
 
   return (
     <section
-      className={`relative overflow-hidden bg-gradient-to-b ${getGradientClass(
+      className={`hero-banner relative overflow-hidden border-b border-border/60 bg-gradient-to-b ${getGradientClass(
         currentBanner.background_style
-      )} pt-2 pb-6 sm:pt-4 sm:pb-10 md:pt-6 md:pb-16 border-b transition-colors duration-1000`}
+      )} py-5 sm:py-8 md:py-10 transition-colors duration-1000`}
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
     >
       <div className="container mx-auto px-4 relative z-10">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-12 items-center min-h-0 lg:min-h-[440px]">
+        <div className="grid grid-cols-1 items-center gap-7 sm:gap-9 lg:grid-cols-12 lg:gap-12">
           {/* Left Content Column */}
-          <div className="lg:col-span-7 space-y-4 sm:space-y-6">
+          <div className="hero-banner-copy max-w-2xl space-y-4 sm:space-y-5 lg:col-span-7">
             {currentBanner.badge_text && (
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-primary/15 text-primary text-xs font-semibold border border-primary/20 backdrop-blur-sm animate-in fade-in slide-in-from-left duration-500">
                 <img
@@ -174,37 +174,37 @@ export function HeroBannerSlider() {
               </div>
             )}
 
-            <h1 className="text-2xl sm:text-4xl md:text-5xl font-black tracking-tight leading-tight text-foreground">
+            <h1 className="text-3xl font-black leading-[1.12] tracking-tight text-foreground sm:text-4xl md:text-5xl">
               <span className="bg-gradient-to-r from-primary via-purple-600 to-indigo-600 bg-clip-text text-transparent">
                 {tb(currentBanner.title)}
               </span>
             </h1>
 
             {currentBanner.subtitle && (
-              <p className="text-sm sm:text-base md:text-lg text-muted-foreground leading-relaxed max-w-2xl">
+              <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base md:text-lg">
                 {tb(currentBanner.subtitle)}
               </p>
             )}
 
             {/* CTA Buttons */}
-            <div className="flex flex-wrap items-center gap-3 pt-1">
+            <div className="flex flex-wrap items-center gap-2.5 pt-1 sm:gap-3">
               <Link
                 to={currentBanner.link_url || '/products'}
                 onClick={() => bannerService.trackClick(currentBanner.id)}
               >
-                <Button size="lg" className="rounded-full shadow-lg shadow-primary/20 gap-2 font-semibold">
+                <Button size="lg" className="rounded-xl shadow-lg shadow-primary/20 gap-2 font-semibold sm:rounded-full">
                   <ShoppingBag className="w-4 h-4" /> {currentBanner.button_text ? tb(currentBanner.button_text) : t('Explore Catalog', 'មើលទំនិញទាំងអស់')}
                 </Button>
               </Link>
               <Link to="/categories">
-                <Button variant="outline" size="lg" className="rounded-full gap-2">
+                <Button variant="outline" size="lg" className="rounded-xl gap-2 sm:rounded-full">
                   <Layers className="w-4 h-4" /> {t('Browse 26 Departments', 'មើល ២៦ ផ្នែកទំនិញ')}
                 </Button>
               </Link>
             </div>
 
             {/* Trust Badges */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4 border-t border-border/60">
+            <div className="grid grid-cols-1 gap-2.5 border-t border-border/60 pt-4 sm:grid-cols-3 sm:gap-3">
               <div className="flex items-center gap-2.5 p-2 rounded-xl bg-card/60 border border-border/50">
                 <div className="w-9 h-9 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
                   <CheckCircle className="w-4 h-4" />
@@ -236,9 +236,9 @@ export function HeroBannerSlider() {
           </div>
 
           {/* Right Visual Showcase Column */}
-          <div className="lg:col-span-5 relative">
-            <div className="relative mx-auto max-w-md lg:max-w-none rounded-3xl p-2 bg-gradient-to-tr from-primary/30 via-purple-500/20 to-indigo-500/30 shadow-2xl backdrop-blur-xl border border-white/20 dark:border-slate-800">
-              <div className="relative rounded-2xl overflow-hidden bg-slate-950 aspect-video lg:aspect-[4/3] group">
+          <div className="hero-banner-visual relative lg:col-span-5">
+            <div className="relative mx-auto max-w-xl rounded-[1.75rem] border border-white/50 bg-gradient-to-tr from-primary/25 via-purple-500/15 to-indigo-500/25 p-1.5 shadow-2xl shadow-primary/10 backdrop-blur-xl dark:border-slate-800">
+              <div className="group relative aspect-[16/11] overflow-hidden rounded-[1.35rem] bg-slate-950 lg:aspect-[4/3]">
                 {currentBanner.video_url && currentVideoKey !== failedVideoKey ? (
                   <video
                     key={`${currentBanner.id}-${currentBanner.video_url}`}
@@ -299,7 +299,7 @@ export function HeroBannerSlider() {
 
         {/* Carousel Navigation Controls */}
         {banners.length > 1 && (
-          <div className="flex items-center justify-between pt-6 border-t border-border/40 mt-6">
+          <div className="mt-6 flex items-center justify-between border-t border-border/40 pt-4 sm:pt-5">
             {/* Slide Indicator Dots */}
             <div className="flex items-center gap-2">
               {banners.map((_, idx) => (

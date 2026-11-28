@@ -1188,6 +1188,40 @@ html[lang="km"] .bilingual-badge {
       linear-gradient(180deg, hsl(var(--background)), hsl(var(--muted) / 0.22));
   }
 
+  .home-page-shell {
+    isolation: isolate;
+  }
+
+  .hero-banner {
+    background-image:
+      radial-gradient(circle at 14% 12%, hsl(var(--primary) / 0.11), transparent 24rem),
+      radial-gradient(circle at 86% 50%, hsl(263 83% 58% / 0.08), transparent 28rem);
+  }
+
+  .hero-banner-copy,
+  .hero-banner-visual {
+    animation: storefront-rise-in 560ms ease-out both;
+  }
+
+  .hero-banner-visual {
+    animation-delay: 90ms;
+  }
+
+  .section-kicker {
+    color: hsl(var(--primary));
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    line-height: 1.2;
+    text-transform: uppercase;
+  }
+
+  .quick-department-card,
+  .feature-highlight-card,
+  .product-card {
+    box-shadow: 0 10px 26px hsl(222 47% 11% / 0.05);
+  }
+
   .storefront-main > .page-enter {
     position: relative;
     z-index: 0;
@@ -1223,6 +1257,36 @@ html[lang="km"] .bilingual-badge {
 
   .dashboard-content :where(tbody tr:hover) {
     background: hsl(var(--primary) / 0.035);
+  }
+}
+
+@keyframes storefront-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-banner-copy,
+  .hero-banner-visual {
+    animation: none;
+  }
+}
+
+@media (max-width: 639px) {
+  .hero-banner .container {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+
+  .section-heading > a {
+    flex-shrink: 0;
+    font-size: 0.7rem;
   }
 }
 
