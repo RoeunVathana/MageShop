@@ -17,11 +17,11 @@ export function Footer() {
   const { t } = useShopEngagement()
 
   return (
-    <footer className="border-t bg-card text-card-foreground">
+    <footer className="border-t border-border/70 bg-card/85 text-card-foreground backdrop-blur-xl">
       {/* Value propositions banner */}
-      <div className="border-b bg-muted/40 py-8">
-        <div className="container mx-auto px-4 grid grid-cols-2 md:grid-cols-4 gap-6">
-          <div className="flex items-center gap-3">
+      <div className="border-b border-border/70 bg-gradient-to-b from-muted/35 to-background py-8 sm:py-10">
+        <div className="container mx-auto grid grid-cols-1 gap-3 px-4 sm:grid-cols-2 md:grid-cols-4 sm:gap-4">
+          <div className="flex items-center gap-3 rounded-2xl border border-border/60 bg-background/75 p-4 shadow-sm">
             <div className="p-2.5 rounded-xl bg-primary/10 text-primary shrink-0">
               <Truck className="w-5 h-5" />
             </div>
@@ -33,7 +33,7 @@ export function Footer() {
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 rounded-2xl border border-border/60 bg-background/75 p-4 shadow-sm">
             <div className="p-2.5 rounded-xl bg-primary/10 text-primary shrink-0">
               <ShieldCheck className="w-5 h-5" />
             </div>
@@ -45,7 +45,7 @@ export function Footer() {
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 rounded-2xl border border-border/60 bg-background/75 p-4 shadow-sm">
             <div className="p-2.5 rounded-xl bg-primary/10 text-primary shrink-0">
               <RotateCcw className="w-5 h-5" />
             </div>
@@ -57,7 +57,7 @@ export function Footer() {
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 rounded-2xl border border-border/60 bg-background/75 p-4 shadow-sm">
             <div className="p-2.5 rounded-xl bg-primary/10 text-primary shrink-0">
               <Headphones className="w-5 h-5" />
             </div>
@@ -72,7 +72,7 @@ export function Footer() {
       </div>
 
       {/* Main Footer Links */}
-      <div className="container mx-auto px-4 py-12 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-8">
+      <div className="container mx-auto grid grid-cols-1 gap-10 px-4 py-14 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 lg:gap-8">
         {/* Brand & Mission */}
         <div className="sm:col-span-2 lg:col-span-2 space-y-4">
           <Link to="/" aria-label="TYUSHOP Home">
@@ -147,7 +147,7 @@ export function Footer() {
       </div>
 
       {/* Bottom Legal bar */}
-      <div className="border-t py-6 bg-muted/20">
+      <div className="border-t border-border/70 bg-muted/20 py-6">
         <div className="container mx-auto px-4 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-muted-foreground">
           <p>{t('© 2026 TYUSHOP Platform. All rights reserved.', '© ២០២៦ TYUSHOP រក្សាសិទ្ធិគ្រប់យ៉ាង។')}</p>
           <div className="flex items-center gap-4">

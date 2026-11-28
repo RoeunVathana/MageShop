@@ -79,7 +79,7 @@ export function StorefrontLayout() {
   }, [])
 
   return (
-    <div className="min-h-screen flex flex-col bg-background text-foreground pb-16 md:pb-0 overflow-x-clip">
+    <div className="storefront-shell flex min-h-screen flex-col overflow-x-clip bg-background text-foreground pb-16 md:pb-0">
       {/* Pinned Top Navigation Bar with Smooth Scroll Glassmorphism Transition */}
       <div
         className={cn(
@@ -114,7 +114,7 @@ export function StorefrontLayout() {
       />
 
       {/* Main Content Area */}
-      <main className="flex-1 w-full">
+      <main className="storefront-main w-full flex-1">
         <div key={location.pathname} className="page-enter min-w-0">
           <Outlet />
         </div>

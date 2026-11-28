@@ -154,9 +154,9 @@ export function DashboardLayout({
   }
 
   return (
-    <div className="dashboard-shell min-h-screen flex bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100">
+    <div className="dashboard-shell flex min-h-screen bg-[radial-gradient(circle_at_top_right,hsl(221_83%_53%_/_0.06),transparent_34rem),hsl(210_40%_98%)] text-slate-800 dark:bg-[radial-gradient(circle_at_top_right,hsl(217_91%_60%_/_0.12),transparent_34rem),hsl(222_47%_7%)] dark:text-slate-100">
       {/* Desktop Sticky Sidebar - Permanently pinned to viewport when scrolling page */}
-      <aside className="dashboard-sidebar hidden lg:flex flex-col w-64 2xl:w-72 border-r border-slate-200/80 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 z-30 shrink-0 sticky top-0 h-screen shadow-[8px_0_30px_-28px_rgba(15,23,42,0.45)]">
+      <aside className="dashboard-sidebar sticky top-0 z-30 hidden h-screen shrink-0 flex-col border-r border-slate-200/80 bg-white/90 shadow-[8px_0_30px_-28px_rgba(15,23,42,0.45)] backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/90 lg:flex lg:w-64 2xl:w-72">
         {/* Brand */}
         <div className="h-16 flex items-center justify-between px-4 border-b border-slate-200/80 dark:border-slate-800 shrink-0">
           <Link to="/" aria-label="TYUSHOP Home">
@@ -192,9 +192,9 @@ export function DashboardLayout({
                 key={item.label}
                 to={item.href}
                 className={cn(
-                  'dashboard-nav-link flex items-center justify-between gap-2 min-h-10 px-2.5 py-2 rounded-xl text-sm font-medium leading-6 transition-all',
+                  'dashboard-nav-link flex min-h-10 items-center justify-between gap-2 rounded-xl border border-transparent px-2.5 py-2 text-sm font-medium leading-6 transition-all',
                   isActive
-                    ? 'bg-indigo-600 text-white font-semibold shadow-sm shadow-indigo-600/20'
+                    ? 'border-indigo-500/20 bg-indigo-600 font-semibold text-white shadow-md shadow-indigo-600/20'
                     : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100'
                 )}
               >
@@ -305,7 +305,7 @@ export function DashboardLayout({
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Navbar */}
-        <header className="dashboard-topbar min-h-14 border-b border-slate-200/80 bg-white/92 shadow-[0_4px_18px_hsl(222_47%_11%_/_0.04)] backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/92 sticky top-0 z-20 flex items-center justify-between gap-3 px-3 py-2 sm:h-14 sm:px-5 sm:py-0 lg:px-6">
+        <header className="dashboard-topbar sticky top-0 z-20 flex min-h-16 items-center justify-between gap-3 border-b border-slate-200/80 bg-white/85 px-3 py-2 shadow-[0_4px_18px_hsl(222_47%_11%_/_0.04)] backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/85 sm:px-5 sm:py-0 lg:px-7">
           <div className="flex min-w-0 items-center gap-3">
             <Button
               variant="ghost"
@@ -420,7 +420,7 @@ export function DashboardLayout({
         </header>
 
         {/* Page Content Area with Generous Whitespace (Full Width) */}
-        <main className="dashboard-content page-enter flex-1 min-w-0 w-full overflow-x-hidden overflow-y-auto p-3.5 sm:p-5 lg:p-6">
+        <main className="dashboard-content page-enter min-w-0 w-full flex-1 overflow-x-hidden overflow-y-auto p-4 sm:p-6 lg:p-8">
           <div key={location.pathname} className="min-w-0">
             {children}
           </div>

@@ -85,7 +85,7 @@ export function Pagination({
 
   return (
     <div
-      className={`px-4 py-3.5 border-t bg-card/60 backdrop-blur-xs flex flex-col sm:flex-row items-center justify-between gap-3 text-xs ${className}`}
+      className={`flex flex-col items-center justify-between gap-3 rounded-2xl border border-border/70 bg-card/80 px-4 py-3.5 text-xs shadow-sm backdrop-blur-sm sm:flex-row ${className}`}
     >
       {/* Left: Summary and per-page selector */}
       <div className="flex flex-wrap items-center gap-3 text-muted-foreground w-full sm:w-auto justify-between sm:justify-start">
@@ -121,7 +121,7 @@ export function Pagination({
           size="sm"
           disabled={currentPage <= 1}
           onClick={() => onPageChange(1)}
-          className="h-8 w-8 p-0 hidden md:inline-flex rounded-lg"
+          className="hidden h-9 w-9 rounded-xl p-0 md:inline-flex"
           title={firstPage}
         >
           <ChevronsLeft className="w-3.5 h-3.5" />
@@ -133,7 +133,7 @@ export function Pagination({
           size="sm"
           disabled={currentPage <= 1}
           onClick={() => onPageChange(Math.max(1, currentPage - 1))}
-          className="h-8 px-2.5 rounded-lg text-xs font-semibold gap-1"
+          className="h-9 gap-1 rounded-xl px-2.5 text-xs font-semibold"
         >
           <ChevronLeft className="w-3.5 h-3.5" />
           <span className="hidden sm:inline">{previous}</span>
@@ -159,7 +159,7 @@ export function Pagination({
                 variant={isActive ? 'default' : 'ghost'}
                 size="sm"
                 onClick={() => onPageChange(pageNum)}
-                className={`h-8 min-w-[32px] px-2 rounded-lg text-xs font-bold transition-all ${
+                className={`h-9 min-w-[36px] rounded-xl px-2 text-xs font-bold transition-all ${
                   isActive
                     ? 'bg-primary text-primary-foreground shadow-xs'
                     : 'text-muted-foreground hover:text-foreground hover:bg-muted'
@@ -177,7 +177,7 @@ export function Pagination({
           size="sm"
           disabled={currentPage >= totalPages}
           onClick={() => onPageChange(Math.min(totalPages, currentPage + 1))}
-          className="h-8 px-2.5 rounded-lg text-xs font-semibold gap-1"
+          className="h-9 gap-1 rounded-xl px-2.5 text-xs font-semibold"
         >
           <span className="hidden sm:inline">{next}</span>
           <ChevronRight className="w-3.5 h-3.5" />
@@ -189,7 +189,7 @@ export function Pagination({
           size="sm"
           disabled={currentPage >= totalPages}
           onClick={() => onPageChange(totalPages)}
-          className="h-8 w-8 p-0 hidden md:inline-flex rounded-lg"
+          className="hidden h-9 w-9 rounded-xl p-0 md:inline-flex"
           title={lastPage}
         >
           <ChevronsRight className="w-3.5 h-3.5" />

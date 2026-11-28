@@ -1169,7 +1169,7 @@ html[lang="km"] .bilingual-badge {
 
 @layer components {
   .surface-card {
-    @apply rounded-3xl border border-slate-200/80 bg-white/85 shadow-sm backdrop-blur-sm dark:border-slate-800/80 dark:bg-slate-900/80;
+    @apply rounded-3xl border border-slate-200/80 bg-white/85 shadow-sm backdrop-blur-sm transition-[border-color,box-shadow,transform] duration-200 dark:border-slate-800/80 dark:bg-slate-900/80;
   }
 
   .eyebrow {
@@ -1178,6 +1178,51 @@ html[lang="km"] .bilingual-badge {
 
   .page-title {
     @apply text-3xl font-black tracking-[-0.03em] text-foreground sm:text-4xl;
+  }
+
+  .storefront-main {
+    position: relative;
+    isolation: isolate;
+    background:
+      radial-gradient(circle at 12% 0%, hsl(var(--primary) / 0.055), transparent 28rem),
+      linear-gradient(180deg, hsl(var(--background)), hsl(var(--muted) / 0.22));
+  }
+
+  .storefront-main > .page-enter {
+    position: relative;
+    z-index: 0;
+  }
+
+  .dashboard-content {
+    background:
+      radial-gradient(circle at 94% 0%, hsl(221 83% 53% / 0.045), transparent 24rem),
+      linear-gradient(180deg, transparent, hsl(210 40% 96% / 0.35));
+  }
+
+  .dashboard-content :where(input, select, textarea) {
+    border-radius: 0.8rem;
+  }
+
+  .dashboard-content :where(table) {
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+
+  .dashboard-content :where(thead th) {
+    background: hsl(var(--muted) / 0.55);
+    color: hsl(var(--muted-foreground));
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+
+  .dashboard-content :where(tbody tr) {
+    transition: background-color 160ms ease;
+  }
+
+  .dashboard-content :where(tbody tr:hover) {
+    background: hsl(var(--primary) / 0.035);
   }
 }
 
@@ -1257,6 +1302,10 @@ html[lang="km"] .bilingual-badge {
 
   .surface-card {
     border-radius: 1.25rem;
+  }
+
+  .storefront-main {
+    background: linear-gradient(180deg, hsl(var(--background)), hsl(var(--muted) / 0.18));
   }
 
   .page-title {
