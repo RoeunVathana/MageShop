@@ -296,7 +296,7 @@ export function MobileMenu({ isOpen, onClose }: MobileMenuProps) {
           </div>
         )}
 
-        {!authService.isSeller(currentUser) && (
+        {(!authService.isSeller(currentUser) || authService.isAdmin(currentUser)) && (
           <div className="mt-3 p-3 rounded-xl bg-primary/5 border border-primary/20 text-xs">
             <p className="font-semibold text-foreground text-[11px]">{t('Sell on TyuShop?', 'ចង់លក់ទំនិញលើ TyuShop?')}</p>
             <Link

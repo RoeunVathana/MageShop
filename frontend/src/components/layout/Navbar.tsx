@@ -39,6 +39,7 @@ export function Navbar() {
   }, [])
 
   const isSeller = authService.isSeller(currentUser)
+  const canSeeSellerCta = !isSeller || authService.isAdmin(currentUser)
 
   useLayoutEffect(() => {
     if (!isCategoryOpen) return
@@ -216,7 +217,7 @@ export function Navbar() {
         </div>
 
         {/* Right: Vendor Callout - Animated Glowing Button to /sell */}
-        {!isSeller && (
+        {canSeeSellerCta && (
           <div className="shrink-0 hidden xl:flex items-center">
             <Link
               to="/sell"
