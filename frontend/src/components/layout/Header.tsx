@@ -123,13 +123,13 @@ export function Header({ onToggleMobileMenu, isMobileMenuOpen }: HeaderProps) {
 
   return (
     <header
-      className={`relative w-full border-b border-border bg-background ${
+      className={`relative w-full border-b border-border/80 bg-background/95 backdrop-blur-xl ${
         // Lift the whole header above the desktop navbar while the account
         // menu is open; a child z-index cannot beat a higher sibling layer.
         isAccountOpen ? 'z-[150]' : 'z-30'
       }`}
     >
-      <div className="container mx-auto flex min-h-14 items-center justify-between gap-2 px-3 py-1.5 sm:px-4 sm:py-1.5 lg:min-h-[3.75rem] lg:gap-3">
+      <div className="container mx-auto flex min-h-14 items-center justify-between gap-2 px-3 py-1.5 sm:px-4 sm:py-1.5 lg:min-h-[4.25rem] lg:gap-4">
         {/* Left: Mobile/iPad Navigation Toggle & Brand Logo */}
         <div className="flex items-center gap-1.5 sm:gap-3 shrink-0 min-w-0">
           <Button
@@ -152,7 +152,7 @@ export function Header({ onToggleMobileMenu, isMobileMenuOpen }: HeaderProps) {
         </div>
 
         {/* Center: Search Bar (Desktop) */}
-        <form onSubmit={handleSearch} className="hidden lg:flex flex-1 min-w-0 max-w-2xl mx-3 xl:mx-6 group">
+        <form onSubmit={handleSearch} className="group mx-3 hidden min-w-0 max-w-3xl flex-1 lg:flex xl:mx-6">
           <div className="relative w-full flex items-center">
             <Input
               type="text"
@@ -162,13 +162,13 @@ export function Header({ onToggleMobileMenu, isMobileMenuOpen }: HeaderProps) {
               )}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10 pr-24 h-9 rounded-full border-muted-foreground/20 focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:border-primary shadow-inner transition-all duration-300"
+              className="h-11 rounded-full border-muted-foreground/20 bg-muted/20 pl-11 pr-24 shadow-inner transition-all duration-300 focus-visible:border-primary/60 focus-visible:bg-background focus-visible:ring-2 focus-visible:ring-primary/20"
             />
             <Search className="absolute left-3.5 h-4 w-4 text-muted-foreground pointer-events-none group-focus-within:text-primary group-focus-within:scale-110 transition-all duration-200" />
             <Button
               type="submit"
               size="sm"
-              className="absolute right-1 rounded-full h-7 px-3.5 text-xs font-semibold hover:shadow-md hover:scale-102 active:scale-95 transition-all duration-200"
+              className="absolute right-1 h-9 rounded-full px-4 text-xs font-semibold shadow-sm transition-all duration-200 hover:scale-[1.02] hover:shadow-md active:scale-95"
             >
               {t('Search', 'ស្វែងរក')}
             </Button>
@@ -522,7 +522,7 @@ export function Header({ onToggleMobileMenu, isMobileMenuOpen }: HeaderProps) {
     </div>
 
       {/* Mobile/iPad Search input bar */}
-      <div className="lg:hidden px-3 sm:px-6 pb-2.5 sm:pb-3 max-w-4xl mx-auto w-full">
+      <div className="mx-auto w-full max-w-4xl border-t border-border/50 bg-muted/20 px-3 pb-3 pt-2 sm:px-6 lg:hidden">
         <form onSubmit={handleSearch} className="relative w-full flex items-center">
           <Input
             type="text"
@@ -532,13 +532,13 @@ export function Header({ onToggleMobileMenu, isMobileMenuOpen }: HeaderProps) {
             )}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-9 sm:pl-10 pr-20 sm:pr-24 h-9 sm:h-10 rounded-full text-xs sm:text-sm border-muted-foreground/20 focus-visible:ring-primary shadow-inner"
+            className="h-10 rounded-full border-muted-foreground/20 bg-background pl-9 pr-20 text-xs shadow-inner focus-visible:ring-primary sm:h-11 sm:pl-10 sm:pr-24 sm:text-sm"
           />
           <Search className="absolute left-3 sm:left-3.5 h-4 w-4 text-muted-foreground pointer-events-none" />
           <Button
             type="submit"
             size="sm"
-            className="absolute right-1 rounded-full h-7 sm:h-8 px-3 sm:px-4 text-xs font-semibold"
+            className="absolute right-1 h-8 rounded-full px-3 text-xs font-semibold shadow-sm sm:h-9 sm:px-4"
           >
             {t('Search', 'ស្វែងរក')}
           </Button>

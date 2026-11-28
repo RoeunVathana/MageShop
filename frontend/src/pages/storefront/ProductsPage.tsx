@@ -191,7 +191,7 @@ export function ProductsPage() {
   )
 
   return (
-    <div className="container mx-auto max-w-7xl space-y-8 px-4 py-10 sm:px-6 lg:px-8">
+    <div className="container mx-auto max-w-[1440px] space-y-8 px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
       <SeoHead
         title="All Products | TYUSHOP Cambodia"
         description="Browse and search TYUSHOP's Cambodia marketplace for electronics, mobile phones, fashion, home, beauty and everyday products."
@@ -233,7 +233,7 @@ export function ProductsPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-7 xl:gap-8">
         {/* Filters Sidebar */}
         <aside className={cn('space-y-6 lg:sticky lg:top-24 lg:self-start', isMobileFilterOpen ? 'block' : 'hidden lg:block')}>
           <div className="p-5 border rounded-2xl bg-card space-y-6 shadow-sm">
@@ -537,7 +537,7 @@ export function ProductsPage() {
               )}
             </div>
           ) : (
-            <div className="grid grid-cols-2 gap-2 sm:gap-4 md:grid-cols-3 lg:grid-cols-3">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
               {products.map((p) => (
                 <ProductCard key={p.id} product={p} />
               ))}

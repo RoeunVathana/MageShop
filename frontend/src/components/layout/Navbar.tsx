@@ -102,8 +102,8 @@ export function Navbar() {
   ]
 
   return (
-    <nav className="relative z-[100] hidden overflow-visible border-b bg-background/95 shadow-sm backdrop-blur-xl transition-colors duration-300 lg:block">
-      <div className="container mx-auto flex min-h-10 items-center justify-between gap-3 px-4">
+    <nav className="relative z-[100] hidden overflow-visible border-b border-border/70 bg-background/90 shadow-sm backdrop-blur-xl transition-colors duration-300 lg:block">
+      <div className="container mx-auto flex min-h-12 items-center justify-between gap-4 px-4">
         {/* Left: Animated Categories Dropdown Menu */}
         <div className={`relative shrink-0 ${isCategoryOpen ? 'z-[110]' : ''}`}>
           <button
@@ -112,7 +112,7 @@ export function Navbar() {
             onClick={() => setIsCategoryOpen(!isCategoryOpen)}
             aria-haspopup="menu"
             aria-expanded={isCategoryOpen}
-            className="group relative flex h-10 items-center gap-1.5 overflow-hidden rounded-t-xl bg-gradient-to-r from-primary via-blue-600 to-indigo-600 px-3.5 text-[11px] font-bold uppercase tracking-wider !leading-[1.2] whitespace-nowrap text-primary-foreground shadow-xs transition-all duration-300 hover:from-primary/95 hover:to-indigo-700 hover:shadow-md active:scale-[.98]"
+            className="group relative flex h-11 items-center gap-1.5 overflow-hidden rounded-t-xl bg-gradient-to-r from-primary via-blue-600 to-indigo-600 px-4 text-[11px] font-bold uppercase tracking-wider !leading-[1.2] whitespace-nowrap text-primary-foreground shadow-sm transition-all duration-300 hover:from-primary/95 hover:to-indigo-700 hover:shadow-md active:scale-[.98]"
           >
             {/* Shimmer sweep animation */}
             <span className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 bg-gradient-to-r from-transparent via-white/20 to-transparent pointer-events-none" />
@@ -175,7 +175,7 @@ export function Navbar() {
         </div>
 
         {/* Center: Primary Navigation Links with Floating Hover & Animated Indicator */}
-        <div className="flex flex-1 items-center gap-1.5 lg:gap-2.5 xl:gap-3 2xl:gap-4 overflow-x-auto no-scrollbar py-0.5 min-w-0">
+        <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-0.5 no-scrollbar lg:gap-2.5 xl:gap-3 2xl:gap-4">
           {navLinks.map((link) => {
             const isActive = location.pathname === link.path
             return (
@@ -183,10 +183,10 @@ export function Navbar() {
                 key={link.path}
                 to={link.path}
                 className={cn(
-                  'group relative text-[12px] font-medium py-2 px-1.5 !leading-[1.2] transition-all duration-200 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-md',
+                  'group relative inline-flex shrink-0 items-center gap-1.5 rounded-xl px-2 py-2.5 text-[12px] font-medium !leading-[1.2] whitespace-nowrap transition-all duration-200',
                   isActive
-                    ? 'text-primary font-bold'
-                    : 'text-muted-foreground hover:text-foreground hover:-translate-y-0.5',
+                    ? 'bg-primary/10 font-bold text-primary'
+                    : 'text-muted-foreground hover:-translate-y-0.5 hover:bg-muted/70 hover:text-foreground',
                   link.isHighlight && 'text-amber-600 dark:text-amber-400 font-bold hover:text-amber-700'
                 )}
               >
@@ -204,7 +204,7 @@ export function Navbar() {
                 {/* Animated Pill / Underline Indicator */}
                 <span
                   className={cn(
-                    'absolute bottom-0 left-1 right-1 h-0.5 rounded-full bg-gradient-to-r from-primary via-blue-500 to-indigo-500 transition-all duration-300 ease-out shadow-xs',
+                    'absolute bottom-0 left-2 right-2 h-0.5 rounded-full bg-gradient-to-r from-primary via-blue-500 to-indigo-500 shadow-xs transition-all duration-300 ease-out',
                     isActive
                       ? 'scale-x-100 opacity-100'
                       : 'scale-x-0 opacity-0 group-hover:scale-x-100 group-hover:opacity-100'

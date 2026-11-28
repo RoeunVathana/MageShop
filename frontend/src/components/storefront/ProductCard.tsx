@@ -105,11 +105,11 @@ export function ProductCard({ product: p, className = '' }: ProductCardProps) {
 
   return (
     <div
-      className={`product-card box-border group relative h-full w-auto min-w-0 rounded-2xl border border-slate-200/90 dark:border-slate-800/90 bg-white !mx-[5px] !mt-[5px] !mb-[5px] !p-0 dark:bg-slate-900/95 overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-primary/10 hover:border-primary/40 flex flex-col justify-between ${className}`}
+      className={`product-card box-border group relative flex h-full min-h-full w-auto min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/90 bg-white !m-0 !p-0 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-xl hover:shadow-primary/10 dark:border-slate-800/90 dark:bg-slate-900/95 ${className}`}
     >
       <div className="product-card-content box-border w-full !m-0 !p-0">
         {/* Top Product Media Frame */}
-        <div className="product-card-media box-border relative !m-0 !p-0 w-full aspect-[4/3] sm:aspect-[1.35] overflow-hidden rounded-t-2xl bg-gradient-to-br from-slate-50 via-slate-100/50 to-slate-100/20 dark:from-slate-950 dark:via-slate-900/60 dark:to-slate-900/30">
+        <div className="product-card-media relative box-border aspect-[1.12] w-full overflow-hidden rounded-t-2xl bg-gradient-to-br from-slate-50 via-slate-100/50 to-slate-100/20 !m-0 !p-0 sm:aspect-[1.32] dark:from-slate-950 dark:via-slate-900/60 dark:to-slate-900/30">
           <Link to={`/products/${p.slug || p.id}`} className="absolute inset-0 !m-0 !p-0 block">
             {p.image_url ? (
               <img
@@ -127,23 +127,23 @@ export function ProductCard({ product: p, className = '' }: ProductCardProps) {
           </Link>
 
           {/* Top-Left Floating Badges */}
-          <div className="absolute top-2 left-2 flex flex-col gap-1 pointer-events-none z-10">
+          <div className="pointer-events-none absolute left-2 top-2 z-10 flex max-w-[calc(100%-3.5rem)] flex-col items-start gap-1">
             {/* Category / Department Badge */}
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold bg-white/90 dark:bg-slate-900/90 backdrop-blur-md text-slate-700 dark:text-slate-200 border border-slate-200/70 dark:border-slate-700/70 shadow-xs tracking-tight">
-              {categoryName}
+            <span className="inline-flex max-w-full items-center gap-1 truncate rounded-full border border-slate-200/70 bg-white/90 px-2 py-0.5 text-[9px] font-bold tracking-tight text-slate-700 shadow-xs backdrop-blur-md dark:border-slate-700/70 dark:bg-slate-900/90 dark:text-slate-200">
+              <span className="truncate">{categoryName}</span>
             </span>
 
             {/* 100-Point Free Reward Badge */}
             {isRewardEligible && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-black bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 text-white shadow-md shadow-orange-500/20 animate-in fade-in">
+              <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 px-2 py-0.5 text-[9px] font-black text-white shadow-md shadow-orange-500/20 animate-in fade-in">
                 <Gift className="w-2.5 h-2.5 text-white" />
-                <span>{t('100 Pts Free', '១០០ ពិន្ទុឥតគិតថ្លៃ')}</span>
+                <span className="truncate">{t('100 Pts Free', '១០០ ពិន្ទុឥតគិតថ្លៃ')}</span>
               </span>
             )}
 
             {/* Discount Percentage Pill */}
             {hasDiscount && (
-              <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[9px] font-black bg-gradient-to-r from-rose-500 to-pink-600 text-white shadow-sm w-fit">
+              <span className="inline-flex w-fit items-center gap-0.5 rounded-full bg-gradient-to-r from-rose-500 to-pink-600 px-1.5 py-0.5 text-[9px] font-black text-white shadow-sm">
                 -{discountPercent}% OFF
               </span>
             )}
@@ -154,7 +154,7 @@ export function ProductCard({ product: p, className = '' }: ProductCardProps) {
             type="button"
             onClick={handleToggleFavorite}
             aria-label="Save to Wishlist"
-          className={`absolute top-2 right-2 w-8 h-8 rounded-full backdrop-blur-md border shadow-md flex items-center justify-center transition-all duration-200 z-10 cursor-pointer ${
+            className={`absolute right-2 top-2 z-10 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border backdrop-blur-md shadow-md transition-all duration-200 ${
               liked
                 ? 'bg-rose-500 text-white border-rose-500 scale-105 shadow-rose-500/30'
                 : 'bg-white/90 dark:bg-slate-900/90 text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 border-slate-200/70 dark:border-slate-700/70'
