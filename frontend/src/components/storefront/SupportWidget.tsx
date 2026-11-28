@@ -37,28 +37,28 @@ interface ChatMessage {
 const makeMessageId = (role: ChatRole) => `${role}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 const SILENT_AUDIO_DATA_URL = 'data:audio/wav;base64,UklGRlQAAABXQVZFZm10IBAAAAABAAEAwF0AAIC7AAACABAAZGF0YTAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='
 
-const actionForQuestion = (question: string, isAuthenticated: boolean): ChatAction | null => {
+const actionForQuestion = (question: string, isAuthenticated: boolean, language: 'EN' | 'KM'): ChatAction | null => {
   const text = question.toLowerCase()
   if (/(track|delivery|courier|shipping|where.*order|gps|ដឹក|តាមដាន)/u.test(text)) {
-    return { label: 'Track delivery', to: '/track-order' }
+    return { label: language === 'KM' ? 'តាមដានការដឹកជញ្ជូន' : 'Track delivery', to: '/track-order' }
   }
   if (/(order|purchase|buy|checkout|cart|ទិញ|បញ្ជាទិញ|កន្ត្រក)/u.test(text)) {
-    return { label: 'Open shopping cart', to: '/cart' }
+    return { label: language === 'KM' ? 'បើកកន្ត្រកទិញទំនិញ' : 'Open shopping cart', to: '/cart' }
   }
   if (/(seller|sell|vendor|store|merchant|អ្នកលក់|ហាង)/u.test(text)) {
-    return { label: 'Seller information', to: isAuthenticated && authService.isSeller() ? '/dashboard/seller' : '/sell' }
+    return { label: language === 'KM' ? 'ព័ត៌មានអ្នកលក់' : 'Seller information', to: isAuthenticated && authService.isSeller() ? '/dashboard/seller' : '/sell' }
   }
   if (/(coupon|discount|promo|code|បញ្ចុះ|កូដ)/u.test(text)) {
-    return { label: 'Browse products', to: '/products' }
+    return { label: language === 'KM' ? 'មើលផលិតផល' : 'Browse products', to: '/products' }
   }
   if (/(product|item|catalog|price|stock|find|search|ផលិតផល|តម្លៃ|ស្តុក)/u.test(text)) {
-    return { label: 'Browse all products', to: '/products' }
+    return { label: language === 'KM' ? 'មើលផលិតផលទាំងអស់' : 'Browse all products', to: '/products' }
   }
   if (/(account|profile|login|sign in|គណនី|ចូល)/u.test(text)) {
-    return { label: isAuthenticated ? 'Open my profile' : 'Sign in', to: isAuthenticated ? '/profile' : '/login' }
+    return { label: language === 'KM' ? (isAuthenticated ? 'បើកប្រវត្តិរូប' : 'ចូលគណនី') : (isAuthenticated ? 'Open my profile' : 'Sign in'), to: isAuthenticated ? '/profile' : '/login' }
   }
   if (/(support|contact|refund|return|help|ជំនួយ|ប្តូរ|សងប្រាក់)/u.test(text)) {
-    return { label: 'Contact support', to: '/contact' }
+    return { label: language === 'KM' ? 'ទាក់ទងជំនួយ' : 'Contact support', to: '/contact' }
   }
   return null
 }
@@ -100,6 +100,7 @@ export function SupportWidget() {
   const [error, setError] = useState('')
   const [speechError, setSpeechError] = useState('')
   const [speakingMessageId, setSpeakingMessageId] = useState<string | null>(null)
+  const languageRef = useRef(language)
   const speakingMessageIdRef = useRef<string | null>(null)
   const speechRequestIdRef = useRef(0)
   const autoReadMessageIdRef = useRef<string | null>(null)
@@ -245,7 +246,7 @@ export function SupportWidget() {
     // voiceschanged event before starting the server TTS request.
     const voices = await loadSpeechVoices(!isKhmer)
     if (speechRequestIdRef.current !== requestId) return
-    const preferredVoice = preferredSpeechVoice(voices, language)
+    const preferredVoice = preferredSpeechVoice(voices, isKhmer ? 'KM' : 'EN')
     const canUseNativeSpeech = typeof window !== 'undefined'
       && 'speechSynthesis' in window
       && 'SpeechSynthesisUtterance' in window
@@ -304,6 +305,24 @@ export function SupportWidget() {
     void readMessageAloud(latestMessage)
   }, [messages])
 
+  // Chat messages are not automatically translated by the AI provider after a
+  // locale switch. Reset the short conversation so the widget never displays
+  // Khmer content inside an English panel (or the reverse), and stop speech
+  // generated for the previous locale immediately.
+  useEffect(() => {
+    stopReading()
+    languageRef.current = language
+    autoReadMessageIdRef.current = null
+    setError('')
+    setSpeechError('')
+    setMessages([{
+      id: 'welcome',
+      role: 'assistant',
+      text: welcomeMessage(language),
+      language,
+    }])
+  }, [language])
+
   useEffect(() => {
     if (!isOpen || typeof window === 'undefined') return
     const viewport = messagesViewportRef.current
@@ -333,13 +352,14 @@ export function SupportWidget() {
   const sendQuestion = async (questionText: string) => {
     const trimmed = questionText.trim()
     if (!trimmed || sending || sendingRef.current) return
+    const requestLanguage = language
 
     // Unlock the shared player during the submit click. The AI response and
     // Khmer TTS arrive asynchronously, after browser autoplay activation ends.
     primeSpeechPlayback()
 
     const userMessage: ChatMessage = { id: makeMessageId('user'), role: 'user', text: trimmed, language }
-    const action = actionForQuestion(trimmed, isAuthenticated)
+    const action = actionForQuestion(trimmed, isAuthenticated, language)
     const history = messages
       .filter((message) => message.id !== 'welcome' && message.text.trim())
       .slice(-8)
@@ -358,8 +378,11 @@ export function SupportWidget() {
         language: apiLanguage,
         history,
       }, { preferPublicApi: true, timeout: 40000 })
+      if (languageRef.current !== requestLanguage) return
       const data = response?.data || response
-      const answer = data?.answer || data?.reply || 'I’m sorry, I could not prepare an answer right now.'
+      const answer = data?.answer || data?.reply || (language === 'KM'
+        ? 'សូមអភ័យទោស ខ្ញុំមិនអាចរៀបចំចម្លើយបានទេ។'
+        : 'I’m sorry, I could not prepare an answer right now.')
       const assistantMessage: ChatMessage = {
         id: makeMessageId('assistant'),
         role: 'assistant',
@@ -369,6 +392,7 @@ export function SupportWidget() {
       }
       setMessages((current) => [...current, assistantMessage])
     } catch (requestError: any) {
+      if (languageRef.current !== requestLanguage) return
       setError(requestError?.message || t('AI support is temporarily unavailable.', 'ជំនួយ AI មិនអាចប្រើបានជាបណ្តោះអាសន្នទេ។'))
       const errorMessage: ChatMessage = {
         id: makeMessageId('assistant'),
@@ -390,7 +414,7 @@ export function SupportWidget() {
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[70] flex justify-end px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:inset-x-auto sm:right-5 sm:px-0 md:bottom-5">
       <div className="pointer-events-auto flex w-full max-w-[28rem] flex-col items-end sm:w-[min(28rem,calc(100vw-2rem))]">
         {isOpen && (
-          <section className="mb-3 flex h-[min(86dvh,44rem)] max-h-[calc(100dvh-4.5rem)] min-h-0 w-full flex-col overflow-hidden rounded-[1.75rem] border border-primary/20 bg-card/95 text-card-foreground shadow-[0_24px_80px_rgba(15,23,42,0.24)] backdrop-blur-xl animate-in fade-in slide-in-from-bottom-4 duration-300 sm:h-[min(82dvh,44rem)] sm:max-h-[calc(100dvh-5rem)]" aria-label="TYUSHOP AI support">
+            <section className="mb-3 flex h-[min(86dvh,44rem)] max-h-[calc(100dvh-4.5rem)] min-h-0 w-full flex-col overflow-hidden rounded-[1.75rem] border border-primary/20 bg-card/95 text-card-foreground shadow-[0_24px_80px_rgba(15,23,42,0.24)] backdrop-blur-xl animate-in fade-in slide-in-from-bottom-4 duration-300 sm:h-[min(82dvh,44rem)] sm:max-h-[calc(100dvh-5rem)]" aria-label={t('TYUSHOP AI support', 'ជំនួយ AI របស់ TYUSHOP')}>
             <header className="relative shrink-0 overflow-hidden bg-gradient-to-br from-primary via-blue-600 to-indigo-700 px-3 pb-2.5 pt-3 text-white sm:px-4 sm:pb-3 sm:pt-3.5">
               <div className="pointer-events-none absolute -right-12 -top-16 h-40 w-40 rounded-full bg-white/10 blur-2xl" />
               <div className="pointer-events-none absolute -bottom-20 left-10 h-36 w-36 rounded-full bg-cyan-300/15 blur-2xl" />
@@ -409,7 +433,7 @@ export function SupportWidget() {
                     </p>
                   </div>
                 </div>
-                <button type="button" onClick={toggleWidget} className="shrink-0 rounded-xl p-2 text-white/80 transition hover:bg-white/15 hover:text-white" aria-label="Close AI support">
+                <button type="button" onClick={toggleWidget} className="shrink-0 rounded-xl p-2 text-white/80 transition hover:bg-white/15 hover:text-white" aria-label={t('Close AI support', 'បិទជំនួយ AI')}>
                   <X className="h-5 w-5" />
                 </button>
               </div>
@@ -517,7 +541,7 @@ export function SupportWidget() {
           </section>
         )}
 
-        <button type="button" onClick={toggleWidget} className="group flex h-14 items-center gap-2.5 rounded-2xl bg-gradient-to-r from-primary via-blue-600 to-indigo-600 px-4 text-white shadow-[0_12px_30px_rgba(37,99,235,0.35)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_16px_36px_rgba(37,99,235,0.45)] focus:outline-none focus:ring-4 focus:ring-primary/25 sm:h-12 sm:rounded-full" aria-expanded={isOpen} aria-label={isOpen ? 'Close TYUSHOP AI Support' : 'Open TYUSHOP AI Support'}>
+        <button type="button" onClick={toggleWidget} className="group flex h-14 items-center gap-2.5 rounded-2xl bg-gradient-to-r from-primary via-blue-600 to-indigo-600 px-4 text-white shadow-[0_12px_30px_rgba(37,99,235,0.35)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_16px_36px_rgba(37,99,235,0.45)] focus:outline-none focus:ring-4 focus:ring-primary/25 sm:h-12 sm:rounded-full" aria-expanded={isOpen} aria-label={isOpen ? t('Close TYUSHOP AI Support', 'បិទជំនួយ AI របស់ TYUSHOP') : t('Open TYUSHOP AI Support', 'បើកជំនួយ AI របស់ TYUSHOP')}>
           <span className="relative flex h-8 w-8 items-center justify-center rounded-xl bg-white/15 sm:h-7 sm:w-7 sm:rounded-full"><MessageSquare className="h-5 w-5" /><span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-emerald-300 ring-2 ring-indigo-600" /></span>
           <span className="text-sm font-black tracking-tight">{t('AI Support', 'ជំនួយ AI')}</span>
           {isOpen ? <ChevronDown className="h-4 w-4 transition-transform group-hover:-translate-y-0.5" /> : <Sparkles className="h-4 w-4 text-amber-300 transition-transform group-hover:rotate-12" />}
