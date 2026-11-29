@@ -467,7 +467,7 @@ export function ProductsPage() {
         </aside>
 
         {/* Catalog Main Panel */}
-        <main className="lg:col-span-3 space-y-6">
+        <main className="min-w-0 space-y-6">
           {/* Controls bar: Results Count & Sort Dropdown */}
           <div className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200/80 bg-card/80 p-4 text-xs shadow-sm backdrop-blur-sm sm:flex-row sm:items-center dark:border-slate-800/80">
             <div className="text-muted-foreground">
