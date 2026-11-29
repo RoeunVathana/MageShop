@@ -23,6 +23,7 @@ import {
   Ruler,
   Check,
   Gift,
+  Palette,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -32,6 +33,23 @@ import { productService } from '@/services/product.service'
 import { useShopEngagement } from '@/context/ShopEngagementContext'
 import type { Product, ProductVariantItem } from '@/types/product.types'
 import { SeoHead, SITE_URL } from '@/components/seo/SeoHead'
+
+const getVariantColor = (variant: ProductVariantItem): string | null => {
+  const color = variant.attribute_values?.find((attribute) =>
+    (attribute.attribute_code || attribute.code || '').toLowerCase() === 'color'
+  )
+  return color?.display_value || color?.custom_value || null
+}
+
+const getColorSwatchClass = (color: string): string => {
+  const normalized = color.toLowerCase()
+  if (normalized.includes('black')) return 'bg-slate-950 border-slate-500'
+  if (normalized.includes('platinum') || normalized.includes('silver')) return 'bg-gradient-to-br from-slate-100 to-slate-400 border-slate-300'
+  if (normalized.includes('white')) return 'bg-white border-slate-300'
+  if (normalized.includes('blue')) return 'bg-blue-600 border-blue-700'
+  if (normalized.includes('red')) return 'bg-rose-500 border-rose-600'
+  return 'bg-primary border-primary'
+}
 
 export function ProductDetailPage() {
   const { slug } = useParams<{ slug: string }>()
@@ -246,6 +264,7 @@ export function ProductDetailPage() {
   const isLowStock = !isOutOfStock && currentStock <= product.low_stock_threshold
   const productDescription = product.description?.trim() || `Buy ${product.name} from TYUSHOP Cambodia with secure checkout and delivery tracking.`
   const technicalSpecifications = Object.entries(product.specifications ?? {}).filter(([, value]) => value !== null && value !== undefined && String(value).trim())
+  const colorVariants = (product.variants ?? []).filter((variant) => Boolean(getVariantColor(variant)))
   const productJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Product',
@@ -496,8 +515,10 @@ export function ProductDetailPage() {
             <div className="space-y-3 p-4 rounded-2xl border bg-card">
               <div className="flex items-center justify-between text-xs font-bold">
                 <span className="flex items-center gap-1.5">
-                  <Layers className="w-4 h-4 text-purple-600" />
-                  {t('Select Variant / Option:', 'ជ្រើសរើសជម្រើស / ម៉ូដ៖')}
+                  {colorVariants.length > 0 ? <Palette className="w-4 h-4 text-purple-600" /> : <Layers className="w-4 h-4 text-purple-600" />}
+                  {colorVariants.length > 0
+                    ? t(`Choose a color (${colorVariants.length} available):`, `ជ្រើសរើសពណ៌ (${colorVariants.length} ជម្រើស)៖`)
+                    : t('Select Variant / Option:', 'ជ្រើសរើសជម្រើស / ម៉ូដ៖')}
                 </span>
                 {selectedVariant && (
                   <span className="text-purple-600 font-mono text-[11px]">
@@ -525,9 +546,14 @@ export function ProductDetailPage() {
                           : 'hover:border-purple-300 hover:bg-muted/30'
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-1">
-                        <span className="font-bold text-foreground truncate">{v.name}</span>
-                        {isSelected && <Check className="w-3.5 h-3.5 text-purple-600 shrink-0" />}
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        {v.image_url ? (
+                          <img src={v.image_url} alt={v.name} className="w-12 h-12 rounded-lg object-cover border border-border/70 bg-muted shrink-0" />
+                        ) : getVariantColor(v) ? (
+                          <span className={`w-8 h-8 rounded-full border-2 shrink-0 ${getColorSwatchClass(getVariantColor(v) || '')}`} />
+                        ) : null}
+                        <span className="font-bold text-foreground truncate">{getVariantColor(v) || v.name}</span>
+                        {isSelected && <Check className="w-3.5 h-3.5 text-purple-600 shrink-0 ml-auto" />}
                       </div>
 
                       <div className="flex items-center justify-between gap-2 mt-2 pt-1 border-t text-[11px]">

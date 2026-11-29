@@ -210,6 +210,7 @@ export class SeedService {
       await client.query('UPDATE products SET category_id=$1, brand=COALESCE(brand, $2), product_type=COALESCE(product_type, \'simple\'), updated_at=NOW() WHERE id=$3', [category.rows[0].id, this.brandForSku(sku), product.rows[0].id]);
       await client.query('INSERT INTO product_categories (product_id, category_id, is_primary, created_at, updated_at) VALUES ($1,$2,true,NOW(),NOW()) ON CONFLICT (product_id,category_id) DO UPDATE SET is_primary=true, updated_at=NOW()', [product.rows[0].id, category.rows[0].id]);
     }
+    await this.seedVariableProducts(client);
   }
 
   private async seedCategories(client: PoolClient, categories: Array<{ name: string; slug: string; icon: string; description: string; sortOrder: number; parentSlug?: string }>, existingParents = new Map<string, number>()): Promise<Map<string, number>> {
@@ -282,16 +283,66 @@ export class SeedService {
       const brandId = brandIds.get(product.brand.toLowerCase()) ?? null;
       const result = await client.query<{ id: number }>(`
         INSERT INTO products (category_id, brand_id, name, brand, slug, sku, description, selling_price, cost_price, status, price, discount_price, stock_quantity, low_stock_threshold, rating, reviews_count, image_url, gallery_urls, is_active, is_featured, is_new_arrival, is_best_seller, is_flash_sale, product_type, currency, specifications, created_at, updated_at)
-        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,0,'active',$8,$9,$10,$11,$12,$13,$14,$15,true,$16,$17,$18,$19,'simple','USD',$20,NOW(),NOW())
-        ON CONFLICT (sku) DO UPDATE SET category_id=EXCLUDED.category_id, brand_id=EXCLUDED.brand_id, name=EXCLUDED.name, brand=EXCLUDED.brand, slug=EXCLUDED.slug, description=EXCLUDED.description, selling_price=EXCLUDED.selling_price, status='active', price=EXCLUDED.price, discount_price=EXCLUDED.discount_price, stock_quantity=EXCLUDED.stock_quantity, low_stock_threshold=EXCLUDED.low_stock_threshold, rating=EXCLUDED.rating, reviews_count=EXCLUDED.reviews_count, image_url=EXCLUDED.image_url, gallery_urls=EXCLUDED.gallery_urls, is_active=true, is_featured=EXCLUDED.is_featured, is_new_arrival=EXCLUDED.is_new_arrival, is_best_seller=EXCLUDED.is_best_seller, is_flash_sale=EXCLUDED.is_flash_sale, product_type='simple', currency='USD', specifications=EXCLUDED.specifications, updated_at=NOW()
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,0,'active',$8,$9,$10,$11,$12,$13,$14,$15,true,$16,$17,$18,$19,$20,'USD',$21,NOW(),NOW())
+        ON CONFLICT (sku) DO UPDATE SET category_id=EXCLUDED.category_id, brand_id=EXCLUDED.brand_id, name=EXCLUDED.name, brand=EXCLUDED.brand, slug=EXCLUDED.slug, description=EXCLUDED.description, selling_price=EXCLUDED.selling_price, status='active', price=EXCLUDED.price, discount_price=EXCLUDED.discount_price, stock_quantity=EXCLUDED.stock_quantity, low_stock_threshold=EXCLUDED.low_stock_threshold, rating=EXCLUDED.rating, reviews_count=EXCLUDED.reviews_count, image_url=EXCLUDED.image_url, gallery_urls=EXCLUDED.gallery_urls, is_active=true, is_featured=EXCLUDED.is_featured, is_new_arrival=EXCLUDED.is_new_arrival, is_best_seller=EXCLUDED.is_best_seller, is_flash_sale=EXCLUDED.is_flash_sale, product_type=EXCLUDED.product_type, currency='USD', specifications=EXCLUDED.specifications, updated_at=NOW()
         RETURNING id
-      `, [categoryId, brandId, product.name, product.brand, product.slug, product.sku, product.description, product.price, product.discountPrice ?? null, product.stockQuantity, product.lowStockThreshold, product.rating, product.reviewsCount, product.imageUrl, JSON.stringify(product.galleryUrls), product.isFeatured, product.isNewArrival, product.isBestSeller, product.isFlashSale, JSON.stringify(product.specifications)]);
+      `, [categoryId, brandId, product.name, product.brand, product.slug, product.sku, product.description, product.price, product.discountPrice ?? null, product.stockQuantity, product.lowStockThreshold, product.rating, product.reviewsCount, product.imageUrl, JSON.stringify(product.galleryUrls), product.isFeatured, product.isNewArrival, product.isBestSeller, product.isFlashSale, product.productType ?? 'simple', JSON.stringify(product.specifications)]);
       const productId = result.rows[0]?.id;
       if (!productId) continue;
       await client.query('INSERT INTO product_categories (product_id, category_id, is_primary, created_at, updated_at) VALUES ($1,$2,true,NOW(),NOW()) ON CONFLICT (product_id,category_id) DO UPDATE SET is_primary=true, updated_at=NOW()', [productId, categoryId]);
       const inventory = await client.query<{ id: number }>('SELECT id FROM inventories WHERE product_id=$1 AND variant_id IS NULL LIMIT 1', [productId]);
       if (inventory.rows[0]?.id) await client.query('UPDATE inventories SET quantity_on_hand=$1, updated_at=NOW() WHERE id=$2', [product.stockQuantity, inventory.rows[0].id]);
       else await client.query('INSERT INTO inventories (product_id, quantity_on_hand, quantity_reserved, created_at, updated_at) VALUES ($1,$2,0,NOW(),NOW())', [productId, product.stockQuantity]);
+    }
+  }
+
+  private async seedVariableProducts(client: PoolClient): Promise<void> {
+    const variableProducts = SEED_PRODUCTS.filter((product) => product.productType === 'variable' && product.variants?.length);
+
+    for (const product of variableProducts) {
+      const productResult = await client.query<{ id: number; category_id: number | null }>('SELECT id, category_id FROM products WHERE sku=$1 LIMIT 1', [product.sku]);
+      const productId = productResult.rows[0]?.id;
+      const categoryId = productResult.rows[0]?.category_id;
+      if (!productId || !categoryId || !product.variants?.length) continue;
+
+      const totalStock = product.variants.reduce((sum, variant) => sum + Math.max(0, variant.stockQuantity), 0);
+      await client.query('UPDATE products SET product_type=$1, stock_quantity=$2, status=\'active\', is_active=true, updated_at=NOW() WHERE id=$3', [product.productType, totalStock, productId]);
+      await client.query('DELETE FROM inventories WHERE product_id=$1 AND variant_id IS NULL', [productId]);
+
+      const keepIds: number[] = [];
+      for (const variant of product.variants) {
+        const sku = variant.sku.trim().toUpperCase();
+        const stock = Math.max(0, variant.stockQuantity);
+        const price = Number(variant.sellingPrice);
+        const threshold = variant.lowStockThreshold ?? 2;
+        const existing = await client.query<{ id: number }>('SELECT id FROM product_variants WHERE product_id=$1 AND sku=$2 LIMIT 1', [productId, sku]);
+        let variantId = existing.rows[0]?.id ?? null;
+
+        if (variantId) {
+          await client.query('UPDATE product_variants SET name=$1, selling_price=$2, cost_price=0, stock_quantity=$3, low_stock_threshold=$4, image_url=$5, is_active=true, updated_at=NOW() WHERE id=$6 AND product_id=$7', [variant.name, price, stock, threshold, variant.imageUrl ?? null, variantId, productId]);
+        } else {
+          const inserted = await client.query<{ id: number }>('INSERT INTO product_variants (product_id, sku, name, selling_price, cost_price, stock_quantity, low_stock_threshold, image_url, is_active, created_at, updated_at) VALUES ($1,$2,$3,$4,0,$5,$6,$7,true,NOW(),NOW()) RETURNING id', [productId, sku, variant.name, price, stock, threshold, variant.imageUrl ?? null]);
+          variantId = inserted.rows[0]?.id ?? null;
+        }
+        if (!variantId) continue;
+        keepIds.push(variantId);
+
+        const inventory = await client.query('UPDATE inventories SET quantity_on_hand=$1, updated_at=NOW() WHERE product_id=$2 AND variant_id=$3', [stock, productId, variantId]);
+        if (!inventory.rowCount) await client.query('INSERT INTO inventories (product_id, variant_id, quantity_on_hand, quantity_reserved, created_at, updated_at) VALUES ($1,$2,$3,0,NOW(),NOW())', [productId, variantId, stock]);
+
+        await client.query('DELETE FROM variant_attribute_values WHERE product_variant_id=$1', [variantId]);
+        for (const attributeValue of variant.attributeValues ?? []) {
+          const attribute = await client.query<{ id: number }>('SELECT id FROM category_attributes WHERE category_id=$1 AND code=$2 LIMIT 1', [categoryId, attributeValue.code]);
+          const attributeId = attribute.rows[0]?.id;
+          if (!attributeId) continue;
+          const option = await client.query<{ id: number }>('SELECT id FROM category_attribute_options WHERE category_attribute_id=$1 AND LOWER(label)=LOWER($2) LIMIT 1', [attributeId, attributeValue.value]);
+          await client.query('INSERT INTO variant_attribute_values (product_variant_id, category_attribute_id, attribute_option_id, custom_value, created_at, updated_at) VALUES ($1,$2,$3,$4,NOW(),NOW())', [variantId, attributeId, option.rows[0]?.id ?? null, option.rows[0]?.id ? null : attributeValue.value]);
+        }
+      }
+
+      await client.query('DELETE FROM variant_attribute_values WHERE product_variant_id IN (SELECT id FROM product_variants WHERE product_id=$1 AND id <> ALL($2::bigint[]))', [productId, keepIds]);
+      await client.query('DELETE FROM inventories WHERE product_id=$1 AND variant_id IN (SELECT id FROM product_variants WHERE product_id=$1 AND id <> ALL($2::bigint[]))', [productId, keepIds]);
+      await client.query('DELETE FROM product_variants WHERE product_id=$1 AND id <> ALL($2::bigint[])', [productId, keepIds]);
     }
   }
 

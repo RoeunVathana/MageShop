@@ -65,7 +65,19 @@ export interface SeedProduct {
   isBestSeller: boolean;
   isFlashSale: boolean;
   isNewArrival: boolean;
+  productType?: 'simple' | 'variable' | 'digital' | 'bundle';
+  variants?: SeedVariant[];
   specifications: Record<string, string>;
+}
+
+export interface SeedVariant {
+  sku: string;
+  name: string;
+  sellingPrice: number;
+  stockQuantity: number;
+  lowStockThreshold?: number;
+  imageUrl?: string;
+  attributeValues?: Array<{ code: string; value: string }>;
 }
 
 export interface SeedBanner {
@@ -217,6 +229,7 @@ export const SEED_ATTRIBUTES: SeedAttribute[] = [
   { categorySlug: 'electronics-computers', name: 'RAM Capacity', code: 'ram', type: 'select', filterable: true, variantOption: true, sortOrder: 2, options: ['8GB', '16GB', '32GB', '36GB', '64GB', '128GB'] },
   { categorySlug: 'electronics-computers', name: 'Internal Storage', code: 'storage', type: 'select', filterable: true, variantOption: true, sortOrder: 3, options: ['256GB SSD', '512GB SSD', '1TB NVMe', '2TB NVMe'] },
   { categorySlug: 'electronics-computers', name: 'Processor CPU', code: 'processor', type: 'text', filterable: true, sortOrder: 4 },
+  { categorySlug: 'laptops-ultrabooks', name: 'Color', code: 'color', type: 'select', filterable: true, variantOption: true, sortOrder: 1, options: ['Platinum', 'Black'] },
   { categorySlug: 'furniture', name: 'Primary Material', code: 'material', type: 'text', filterable: true, sortOrder: 1 },
   { categorySlug: 'furniture', name: 'Dimensions (W x H x L)', code: 'dimensions', type: 'text', sortOrder: 2 },
   { categorySlug: 'furniture', name: 'Assembly Required', code: 'assembly_required', type: 'boolean', sortOrder: 3 },
@@ -314,6 +327,8 @@ interface AdditionalProductSeed {
   photoIds: string[];
   imageUrl?: string;
   galleryUrls?: string[];
+  productType?: 'simple' | 'variable' | 'digital' | 'bundle';
+  variants?: SeedVariant[];
   specifications: Record<string, string>;
   isFeatured?: boolean;
   isBestSeller?: boolean;
@@ -364,9 +379,20 @@ const ADDITIONAL_SEED_PRODUCTS: AdditionalProductSeed[] = [
   },
   {
     name: 'Microsoft Surface Laptop 6 for Business 15-inch', slug: 'microsoft-surface-laptop-6', sku: 'LAP-MIC-SL6', legacyCategorySlug: 'laptops', universalCategorySlug: 'laptops-ultrabooks', brand: 'Microsoft',
-    description: 'Microsoft Surface Laptop 6 for Business with Intel Core Ultra 7 165H, 16GB LPDDR5x memory, a removable 512GB Gen 4 SSD, and a 15-inch PixelSense touchscreen. Built for professional Windows 11 work with Thunderbolt 4, Wi-Fi 6E, Windows Hello, and up to 19 hours of typical device usage.', price: 1299, discountPrice: 1149, stockQuantity: 14, rating: 4.6, reviewsCount: 42, photoIds: [],
+    description: 'Microsoft Surface Laptop 6 for Business with Intel Core Ultra 7 165H, 16GB LPDDR5x memory, a removable 512GB Gen 4 SSD, and a 15-inch PixelSense touchscreen. Built for professional Windows 11 work with Thunderbolt 4, Wi-Fi 6E, Windows Hello, and up to 19 hours of typical device usage. Available in the official Platinum or Black finishes.', price: 1299, discountPrice: 1149, stockQuantity: 14, rating: 4.6, reviewsCount: 42, photoIds: [], productType: 'variable',
     imageUrl: 'https://cdn-dynmedia-1.microsoft.com/is/image/microsoftcorp/SPZ1B-Platinum-15-BB-00?bgc=FFFFFFFF&extendN=0.12%2C0.12%2C0.12%2C0.12&fmt=jpg&hei=705&qlt=90&wid=1253',
-    galleryUrls: ['https://cdn-dynmedia-1.microsoft.com/is/image/microsoftcorp/SPZ1B-Platinum-15-BB-00?bgc=FFFFFFFF&extendN=0.12%2C0.12%2C0.12%2C0.12&fmt=jpg&hei=705&qlt=90&wid=1253'],
+    galleryUrls: [
+      'https://cdn-dynmedia-1.microsoft.com/is/image/microsoftcorp/SPZ1B-Platinum-15-BB-00?bgc=FFFFFFFF&extendN=0.12%2C0.12%2C0.12%2C0.12&fmt=jpg&hei=705&qlt=90&wid=1253',
+      'https://cdn-dynmedia-1.microsoft.com/is/image/microsoftcorp/SPZ1B-Platinum-15-BB-01?bgc=FFFFFFFF&extendN=0.12%2C0.12%2C0.12%2C0.12&fmt=jpg&hei=705&qlt=90&wid=1253',
+      'https://cdn-dynmedia-1.microsoft.com/is/image/microsoftcorp/SPZ1B-Platinum-15-BB-02?bgc=FFFFFFFF&extendN=0.12%2C0.12%2C0.12%2C0.12&fmt=jpg&hei=705&qlt=90&wid=1253',
+      'https://cdn-dynmedia-1.microsoft.com/is/image/microsoftcorp/SPZ1B-Black-15-BB-00?bgc=FFFFFFFF&extendN=0.12%2C0.12%2C0.12%2C0.12&fmt=jpg&hei=705&qlt=90&wid=1253',
+      'https://cdn-dynmedia-1.microsoft.com/is/image/microsoftcorp/SPZ1B-Black-15-BB-01?bgc=FFFFFFFF&extendN=0.12%2C0.12%2C0.12%2C0.12&fmt=jpg&hei=705&qlt=90&wid=1253',
+      'https://cdn-dynmedia-1.microsoft.com/is/image/microsoftcorp/SPZ1B-Black-15-BB-02?bgc=FFFFFFFF&extendN=0.12%2C0.12%2C0.12%2C0.12&fmt=jpg&hei=705&qlt=90&wid=1253',
+    ],
+    variants: [
+      { sku: 'LAP-MIC-SL6-PLATINUM', name: 'Platinum · 16GB / 512GB', sellingPrice: 1299, stockQuantity: 8, lowStockThreshold: 2, imageUrl: 'https://cdn-dynmedia-1.microsoft.com/is/image/microsoftcorp/SPZ1B-Platinum-15-BB-00?bgc=FFFFFFFF&extendN=0.12%2C0.12%2C0.12%2C0.12&fmt=jpg&hei=705&qlt=90&wid=1253', attributeValues: [{ code: 'color', value: 'Platinum' }] },
+      { sku: 'LAP-MIC-SL6-BLACK', name: 'Black · 16GB / 512GB', sellingPrice: 1299, stockQuantity: 6, lowStockThreshold: 2, imageUrl: 'https://cdn-dynmedia-1.microsoft.com/is/image/microsoftcorp/SPZ1B-Black-15-BB-00?bgc=FFFFFFFF&extendN=0.12%2C0.12%2C0.12%2C0.12&fmt=jpg&hei=705&qlt=90&wid=1253', attributeValues: [{ code: 'color', value: 'Black' }] },
+    ],
     specifications: {
       Model: 'Surface Laptop 6 for Business (15-inch)',
       Processor: 'Intel Core Ultra 7 165H',
@@ -383,6 +409,7 @@ const ADDITIONAL_SEED_PRODUCTS: AdditionalProductSeed[] = [
       Weight: '3.70 lbs (1.68 kg)',
       OperatingSystem: 'Windows 11 Pro',
       Warranty: '1-year limited hardware warranty',
+      Colors: 'Platinum or Black',
     },
   },
   {

@@ -35,6 +35,8 @@ export interface ProductVariantItem {
   attribute_values?: Array<{
     attribute_id?: number
     code?: string
+    attribute_code?: string
+    attribute_name?: string
     option_id?: number
     custom_value?: string
     display_value?: string
