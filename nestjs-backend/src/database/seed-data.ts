@@ -311,6 +311,22 @@ export const SEED_BRANDS: SeedBrand[] = [
 
 const gallery = (ids: string[]): string[] => ids.map((id) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=1200&q=80`);
 
+// Additional catalog products start with one representative photo. Keep their
+// detail pages useful by giving every department a small, curated gallery.
+// These are catalog imagery pools, not color claims; real color choices remain
+// represented by product variants when a product defines them.
+const DEPARTMENT_GALLERY_POOLS: Record<string, string[]> = {
+  'laptops-ultrabooks': ['1496181133206-80ce9b88a853', '1517336714731-489689fd1ca8', '1541807084-5c52b6b3adef', '1603302576837-37561b2e2302'],
+  smartphones: ['1511707171634-5f897ff02aa9', '1598327105666-5b89351aff97', '1556656793-08538906a9f8', '1565849904461-04a58ad377e0'],
+  'audio-headphones': ['1505740420928-5e560c06d30e', '1484704849700-f032a568e944', '1524678606370-a47ad25cb82a', '1545454675-3531b543be5d'],
+  'smartwatches-bands': ['1523275335684-37898b6baf30', '1508685096489-7aacd43bd3b1', '1434493789847-2f02dc6ca35d'],
+  drones: ['1527977966376-1c8408f9f108', '1473968512647-3e447244af8f', '1508614589041-895b88991e3e'],
+  cameras: ['1512790182412-b19e6d62bc39', '1516035069371-29a1b244cc32', '1508614589041-895b88991e3e'],
+  'shoes-bags': ['1542291026-7eec264c27ff', '1608231387042-66d1773070a5', '1595950653106-6c9ebd614d3a'],
+  'mens-fashion': ['1529139574466-a303027c1d8b', '1521572163474-6864f9cf17ab', '1496747611176-843222e1e57c'],
+  'womens-fashion': ['1496747611176-843222e1e57c', '1521572163474-6864f9cf17ab', '1529139574466-a303027c1d8b'],
+};
+
 interface AdditionalProductSeed {
   name: string;
   slug: string;
@@ -337,7 +353,9 @@ interface AdditionalProductSeed {
 }
 
 const additionalProduct = (product: AdditionalProductSeed): SeedProduct => {
-  const galleryUrls = product.galleryUrls ?? gallery(product.photoIds);
+  const departmentPhotos = DEPARTMENT_GALLERY_POOLS[product.universalCategorySlug] ?? [];
+  const galleryPhotoIds = Array.from(new Set([...product.photoIds, ...departmentPhotos])).slice(0, 4);
+  const galleryUrls = product.galleryUrls ?? gallery(galleryPhotoIds);
   return {
     ...product,
     discountPrice: product.discountPrice ?? null,
