@@ -2,12 +2,19 @@ import React, { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import {
   Laptop,
+  Cpu,
   Smartphone,
+  Tablet,
+  Camera,
+  Headphones,
   Shirt,
+  Footprints,
   ShoppingBag,
   Sparkles,
   HeartPulse,
   Home,
+  Wifi,
+  Refrigerator,
   Armchair,
   UtensilsCrossed,
   Apple,
@@ -21,6 +28,9 @@ import {
   Flower2,
   Wrench,
   Watch,
+  Luggage,
+  Package,
+  Dumbbell,
   Download,
   Scissors,
   Gift,
@@ -43,12 +53,21 @@ import { SeoHead } from '@/components/seo/SeoHead'
 
 const iconMap: Record<string, React.ElementType> = {
   Laptop,
+  Cpu,
   Smartphone,
+  Tablet,
+  Camera,
+  Headphones,
   Shirt,
+  Footprints,
   ShoppingBag,
   Sparkles,
   HeartPulse,
   Home,
+  // The API uses House for smart-home categories; use a connected-device
+  // visual so it does not look identical to Home & Living.
+  House: Wifi,
+  Refrigerator,
   Armchair,
   UtensilsCrossed,
   Apple,
@@ -62,6 +81,9 @@ const iconMap: Record<string, React.ElementType> = {
   Flower2,
   Wrench,
   Watch,
+  Luggage,
+  Package,
+  Dumbbell,
   Download,
   Scissors,
   Gift,
@@ -76,6 +98,14 @@ function getCategoryIcon(name: string, iconProp?: string | null): React.ElementT
   }
 
   const lower = name.toLowerCase()
+  if (lower.includes('camera') || lower.includes('photography') || lower.includes('drone')) return Camera
+  if (lower.includes('audio') || lower.includes('headphone') || lower.includes('acoustic')) return Headphones
+  if (lower.includes('component') || lower.includes('processor')) return Cpu
+  if (lower.includes('tablet') || lower.includes('reader')) return Tablet
+  if (lower.includes('smart home')) return Wifi
+  if (lower.includes('appliance')) return Refrigerator
+  if (lower.includes('luggage') || lower.includes('travel')) return Luggage
+  if (lower.includes('other product')) return Package
   if (lower.includes('electronic') || lower.includes('computer')) return Laptop
   if (lower.includes('phone') || lower.includes('mobile')) return Smartphone
   if (lower.includes('fashion') || lower.includes('clothing') || lower.includes('apparel')) return Shirt
@@ -100,7 +130,7 @@ function getCategoryIcon(name: string, iconProp?: string | null): React.ElementT
   if (lower.includes('handmade')) return Scissors
   if (lower.includes('gift') || lower.includes('flower')) return Gift
   if (lower.includes('music') || lower.includes('instrument')) return Music
-  if (lower.includes('travel')) return Plane
+  if (lower.includes('fitness') || lower.includes('gym')) return Dumbbell
 
   return Layers
 }
@@ -224,15 +254,15 @@ export function CategoriesPage() {
                 <CardContent className="p-6 space-y-4">
                   {/* Department Banner & Title */}
                   <div className="flex items-start gap-4">
-                    <div className="p-3.5 rounded-2xl bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-all shrink-0 shadow-sm">
-                      <Icon className="w-6 h-6" />
+                    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-primary/10 bg-gradient-to-br from-primary/10 via-primary/5 to-transparent text-primary shadow-sm transition-all group-hover:border-primary/30 group-hover:bg-primary group-hover:text-primary-foreground group-hover:shadow-md">
+                      <Icon className="h-7 w-7 stroke-[1.8]" />
                     </div>
                     <div className="space-y-1 flex-1 min-w-0">
                       <Link
                         to={`/products?category_id=${cat.id}`}
                         className="font-bold text-sm text-foreground group-hover:text-primary transition-colors flex items-center justify-between gap-1"
                       >
-                        <span className="truncate">{cat.name}</span>
+                        <span className="line-clamp-2 min-h-10 leading-5" title={cat.name}>{cat.name}</span>
                         <ArrowRight className="w-4 h-4 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all text-primary shrink-0" />
                       </Link>
                       {cat.description && (
