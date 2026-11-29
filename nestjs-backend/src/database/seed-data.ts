@@ -309,13 +309,13 @@ export const SEED_BRANDS: SeedBrand[] = [
   brand('Zara', 'zara', 'Spain', 'https://www.zara.com', 'Contemporary fashion with versatile silhouettes and seasonal collections.', 51),
 ];
 
-const gallery = (ids: string[]): string[] => ids.map((id) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=1200&q=80`);
+export const gallery = (ids: string[]): string[] => ids.map((id) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=1200&q=80`);
 
 // Additional catalog products start with one representative photo. Keep their
 // detail pages useful by giving every department a small, curated gallery.
 // These are catalog imagery pools, not color claims; real color choices remain
 // represented by product variants when a product defines them.
-const DEPARTMENT_GALLERY_POOLS: Record<string, string[]> = {
+export const DEPARTMENT_GALLERY_POOLS: Record<string, string[]> = {
   'laptops-ultrabooks': ['1496181133206-80ce9b88a853', '1517336714731-489689fd1ca8', '1541807084-5c52b6b3adef', '1603302576837-37561b2e2302'],
   smartphones: ['1511707171634-5f897ff02aa9', '1598327105666-5b89351aff97', '1556656793-08538906a9f8', '1565849904461-04a58ad377e0'],
   'audio-headphones': ['1505740420928-5e560c06d30e', '1484704849700-f032a568e944', '1524678606370-a47ad25cb82a', '1545454675-3531b543be5d'],

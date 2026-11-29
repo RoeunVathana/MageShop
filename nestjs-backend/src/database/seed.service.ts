@@ -7,6 +7,7 @@ import type { PoolClient } from 'pg';
 import { DatabaseService } from './database.service';
 import {
   BASE_CATEGORIES,
+  DEPARTMENT_GALLERY_POOLS,
   DEFAULT_STORE_SETTINGS,
   ENV_STORE_SETTINGS,
   ROLE_PERMISSION_SLUGS,
@@ -17,6 +18,7 @@ import {
   SEED_PRODUCTS,
   SEED_ROLES,
   SEEDER_NAMES,
+  gallery,
   UNIVERSAL_CATEGORIES,
   UNIVERSAL_SUBCATEGORIES,
 } from './seed-data';
@@ -348,7 +350,10 @@ export class SeedService {
 
   private async seedProductGalleries(client: PoolClient): Promise<void> {
     for (const product of SEED_PRODUCTS) {
-      await client.query('UPDATE products SET gallery_urls=$1, image_url=$2, status=\'active\', is_active=true, updated_at=NOW() WHERE slug=$3', [JSON.stringify(product.galleryUrls), product.galleryUrls[0], product.slug]);
+      const departmentPhotos = product.universalCategorySlug ? DEPARTMENT_GALLERY_POOLS[product.universalCategorySlug] ?? [] : [];
+      const fallbackGallery = gallery(departmentPhotos);
+      const galleryUrls = Array.from(new Set([...product.galleryUrls, ...fallbackGallery])).slice(0, 4);
+      await client.query('UPDATE products SET gallery_urls=$1, image_url=$2, status=\'active\', is_active=true, updated_at=NOW() WHERE slug=$3', [JSON.stringify(galleryUrls), galleryUrls[0] ?? product.imageUrl, product.slug]);
     }
     await client.query(`UPDATE products SET gallery_urls=CASE WHEN gallery_urls IS NULL OR json_array_length(gallery_urls)=0 THEN json_build_array(image_url) ELSE gallery_urls END, status='active', is_active=true, updated_at=NOW() WHERE image_url IS NOT NULL AND (gallery_urls IS NULL OR json_array_length(gallery_urls)=0)`);
   }
