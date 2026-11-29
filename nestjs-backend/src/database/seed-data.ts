@@ -347,6 +347,46 @@ export const DEPARTMENT_GALLERY_POOLS: Record<string, string[]> = {
   'womens-fashion': ['1496747611176-843222e1e57c', '1521572163474-6864f9cf17ab', '1529139574466-a303027c1d8b'],
 };
 
+// Category-specific secondary views used only when a seeded product has one
+// primary photo. The primary product photo is always kept first.
+export const CATEGORY_COVERAGE_GALLERY_POOLS: Record<string, string[]> = {
+  audio: ['1505740420928-5e560c06d30e', '1484704849700-f032a568e944', '1524678606370-a47ad25cb82a'],
+  automotive: ['1492144534655-ae79c964c9d7', '1502877338535-766e1452684a', '1493238792000-8113da705763'],
+  'automotive-accessories': ['1485965120184-e220f721d03e', '1511919884226-fd3cad34687c', '1492144534655-ae79c964c9d7'],
+  'baby-kids': ['1596461404969-9ae70f2830c1', '1503919545889-aef636e10ad4', '1555252333-9f8e92e65df9'],
+  'beauty-personal-care': ['1598440947619-2c35fc9aa908', '1522337360788-8b13dee7a37e', '1515377905703-c4788e51af15'],
+  'books-stationery': ['1512820790803-83ca734da794', '1544947950-fa07a98d237f', '1495446815901-a7297e633e8d'],
+  'cleaning-household': ['1585421514738-01798e5d3c5a', '1558618666-fcd25c85cd64', '1581578731548-c64695cc6952'],
+  'computer-components': ['1591488320449-011701bb6704', '1555617981-dac3880eac6b', '1527864550417-7fd91fc51a46'],
+  'digital-products': ['1516321318423-f06f85e504b3', '1550751827-4bd374c3f58b', '1521737604893-d14cc237f11d'],
+  'fashion-clothing': ['1529139574466-a303027c1d8b', '1521572163474-6864f9cf17ab', '1496747611176-843222e1e57c'],
+  fashion: ['1521572163474-6864f9cf17ab', '1496747611176-843222e1e57c', '1529139574466-a303027c1d8b'],
+  furniture: ['1555041469-a586c61ea9bc', '1567016432779-094069958ea5', '1493663284031-b7e3aefcae8e'],
+  'gaming-consoles': ['1607853202273-797f1c22a99a', '1593305841991-05c297ba4575', '1542751371-adc38448a05e'],
+  'garden-outdoor': ['1416879595882-3373a0480b5b', '1558904541-4d6b88e8e9f3', '1585320806297-9794b3e4eeae'],
+  'gifts-flowers': ['1563241527-3004b7be0ffd', '1513475382585-d06e58bcb0e0', '1490750967868-88aa4486c946'],
+  'groceries-food': ['1542838132-92c53300491e', '1513104890138-7c749659a591', '1495474472287-4d71bcdd2085'],
+  'handmade-products': ['1452860606245-08befc0ff44b', '1528698827591-e19ccd7bc23d', '1494438639946-1ebd1d20bf85'],
+  'health-wellness': ['1505751172876-fa1923c5c528', '1542736667-069246bdbc74', '1517836357463-d25dfeac3438'],
+  'home-living': ['1484101403633-562f891dc89a', '1513694203232-719a280e022f', '1505693416388-ac5ce068fe85'],
+  'home-appliances': ['1581091226825-a6a2a5aee158', '1556911220-bff31c812dba', '1556742049-0cfed4f6a45d'],
+  'jewelry-watches': ['1515562141207-7a88fb7ce338', '1523275335684-37898b6baf30', '1508685096489-7aacd43bd3b1'],
+  'kitchen-dining': ['1556911220-bff31c812dba', '1556909114-f6e7ad7d3136', '1495474472287-4d71bcdd2085'],
+  laptops: ['1496181133206-80ce9b88a853', '1517336714731-489689fd1ca8', '1541807084-5c52b6b3adef', '1603302576837-37561b2e2302'],
+  'musical-instruments': ['1525201548942-d8732f6617a0', '1511379938547-c1f69419868d', '1460039230329-eb070fc6c77c'],
+  'office-supplies': ['1497366754035-fd21d35d0d1b', '1450101499163-c8848c66ca85', '1497366811353-6870744d04b2'],
+  'other-products': ['1523275335684-37898b6baf30', '1503602642458-232111445657', '1556742049-0cfed4f6a45d'],
+  'pet-care': ['1450778869180-41d0601e046e', '1548199973-03cce0bbc87b', '1583512603805-3cc6b7b0b7c1'],
+  'pet-supplies': ['1548199973-03cce0bbc87b', '1450778869180-41d0601e046e', '1583337130417-3346a1be7dee'],
+  'smart-home': ['1518770660439-4636190af475', '1558008258-3256797b43f3', '1558089687-f282ffcbc126'],
+  'sports-outdoors': ['1461896836934-ffe607ba8211', '1534438327276-14e5300c3a48', '1552674605-db6ffd4facb5'],
+  'tablets-ereaders': ['1544244015-0df4b3ffc6b0', '1561154464-82e9adf32764', '1544244015-0df4b3ffc6b0'],
+  'tools-home-improvement': ['1504148455328-c376907d081c', '1527864550417-7fd91fc51a46', '1591488320449-011701bb6704'],
+  'toys-games': ['1594736797933-d0e501ba2fe9', '1596461404969-9ae70f2830c1', '1560969184-10fe8719e047'],
+  'travel-luggage': ['1553531384-cc64ac80f931', '1500530855697-b586d89ba3ee', '1488646953014-85cb44e25828'],
+  wearables: ['1523275335684-37898b6baf30', '1508685096489-7aacd43bd3b1', '1434493789847-2f02dc6ca35d'],
+};
+
 export interface CategoryCoverageProduct {
   name: string;
   brand: string;
@@ -434,10 +474,10 @@ interface AdditionalProductSeed {
 }
 
 const additionalProduct = (product: AdditionalProductSeed): SeedProduct => {
-  // Keep gallery images tied to this product. Category-level fallback photos
-  // make cards look populated, but can show a different model on the detail
-  // page and cause the title/image pair to look incorrect.
-  const galleryPhotoIds = Array.from(new Set(product.photoIds)).slice(0, 4);
+  // Keep the product's own primary photo first, then add deterministic,
+  // category-specific secondary views for the gallery slider.
+  const departmentPhotos = DEPARTMENT_GALLERY_POOLS[product.universalCategorySlug] ?? [];
+  const galleryPhotoIds = Array.from(new Set([...product.photoIds, ...departmentPhotos])).slice(0, 4);
   const galleryUrls = product.galleryUrls ?? gallery(galleryPhotoIds);
   return {
     ...product,
