@@ -1,7 +1,9 @@
-import React, { useState, useEffect } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowRight,
+  ChevronLeft,
+  ChevronRight,
   ShoppingBag,
   Sparkles,
   Shield,
@@ -23,6 +25,7 @@ import {
   MapPin,
   Headphones,
   TicketPercent,
+  Trophy,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -43,6 +46,14 @@ const quickDepartments = [
   { name: 'Beauty & Personal Care', nameKm: 'គ្រឿងសម្អាង និងសម្រស់', slug: 'beauty-personal-care', icon: BeautyIcon, color: 'text-pink-500' },
   { name: 'Home & Living', nameKm: 'សម្ភារៈគេហដ្ឋាន', slug: 'home-living', icon: HomeIcon, color: 'text-amber-500' },
   { name: 'Groceries & Food', nameKm: 'គ្រឿងទេស និងអាហារ', slug: 'groceries-food', icon: Apple, color: 'text-red-500' },
+  { name: 'Shoes & Bags', nameKm: 'ស្បែកជើង និងកាបូប', slug: 'shoes-bags', icon: ShoppingBag, color: 'text-indigo-500' },
+  { name: 'Health & Wellness', nameKm: 'សុខភាព និងសុខុមាលភាព', slug: 'health-wellness', icon: Heart, color: 'text-rose-500' },
+  { name: 'Furniture', nameKm: 'គ្រឿងសង្ហារឹម', slug: 'furniture', icon: Store, color: 'text-orange-500' },
+  { name: 'Kitchen & Dining', nameKm: 'ផ្ទះបាយ និងបរិភោគអាហារ', slug: 'kitchen-dining', icon: ShoppingCart, color: 'text-cyan-500' },
+  { name: 'Baby & Kids', nameKm: 'ទារក និងកុមារ', slug: 'baby-kids', icon: Gift, color: 'text-pink-500' },
+  { name: 'Toys & Games', nameKm: 'ប្រដាប់ក្មេងលេង និងហ្គេម', slug: 'toys-games', icon: Sparkles, color: 'text-violet-500' },
+  { name: 'Sports & Outdoors', nameKm: 'កីឡា និងខាងក្រៅ', slug: 'sports-outdoors', icon: Trophy, color: 'text-lime-600' },
+  { name: 'Books & Stationery', nameKm: 'សៀវភៅ និងសម្ភារៈការិយាល័យ', slug: 'books-stationery', icon: TicketPercent, color: 'text-teal-500' },
 ]
 
 export function HomePage() {
@@ -51,8 +62,39 @@ export function HomePage() {
   const [featuredPage, setFeaturedPage] = useState(1)
   const [featuredTotal, setFeaturedTotal] = useState(0)
   const [featuredTotalPages, setFeaturedTotalPages] = useState(1)
+  const departmentScrollerRef = useRef<HTMLDivElement>(null)
+  const [canSlideDepartmentsBack, setCanSlideDepartmentsBack] = useState(false)
+  const [canSlideDepartmentsForward, setCanSlideDepartmentsForward] = useState(false)
   const { addToCart, toggleFavorite, isFavorite, loyaltyPoints, favoritesCount, t, formatPrice } = useShopEngagement()
   const { toast } = useToast()
+
+  const updateDepartmentScrollState = useCallback(() => {
+    const scroller = departmentScrollerRef.current
+    if (!scroller) return
+    setCanSlideDepartmentsBack(scroller.scrollLeft > 8)
+    setCanSlideDepartmentsForward(scroller.scrollLeft + scroller.clientWidth < scroller.scrollWidth - 8)
+  }, [])
+
+  useEffect(() => {
+    const scroller = departmentScrollerRef.current
+    if (!scroller) return
+    updateDepartmentScrollState()
+    scroller.addEventListener('scroll', updateDepartmentScrollState, { passive: true })
+    window.addEventListener('resize', updateDepartmentScrollState)
+    return () => {
+      scroller.removeEventListener('scroll', updateDepartmentScrollState)
+      window.removeEventListener('resize', updateDepartmentScrollState)
+    }
+  }, [updateDepartmentScrollState])
+
+  const slideDepartments = (direction: 'back' | 'forward') => {
+    const scroller = departmentScrollerRef.current
+    if (!scroller) return
+    scroller.scrollBy({
+      left: direction === 'forward' ? scroller.clientWidth * 0.9 : -scroller.clientWidth * 0.9,
+      behavior: 'smooth',
+    })
+  }
 
   useEffect(() => {
     productService
@@ -194,19 +236,44 @@ export function HomePage() {
             <p className="section-kicker">{t('Shop by department', 'ជ្រើសរើសតាមផ្នែកទំនិញ')}</p>
             <h2 className="mt-1 text-xl font-bold tracking-tight sm:text-2xl">{t('Popular Departments', 'ផ្នែកទំនិញពេញនិយម')}</h2>
           </div>
-          <Link to="/categories" className="text-xs font-semibold text-primary hover:underline flex items-center gap-1">
-            {t('All 26 Departments', 'មើលប្រភេទទាំងអស់')} <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
+          <div className="flex items-center gap-2">
+            <div className="hidden items-center gap-1 sm:flex">
+              <button
+                type="button"
+                onClick={() => slideDepartments('back')}
+                disabled={!canSlideDepartmentsBack}
+                aria-label={t('Previous departments', 'ផ្នែកទំនិញមុន')}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-border bg-card text-foreground shadow-sm transition hover:border-primary/50 hover:text-primary disabled:pointer-events-none disabled:opacity-35"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => slideDepartments('forward')}
+                disabled={!canSlideDepartmentsForward}
+                aria-label={t('More departments', 'ផ្នែកទំនិញបន្ថែម')}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-border bg-card text-foreground shadow-sm transition hover:border-primary/50 hover:text-primary disabled:pointer-events-none disabled:opacity-35"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+            <Link to="/categories" className="text-xs font-semibold text-primary hover:underline flex items-center gap-1">
+              {t('All Departments', 'មើលប្រភេទទាំងអស់')} <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div
+          ref={departmentScrollerRef}
+          className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
           {quickDepartments.map((dept) => {
             const Icon = dept.icon
             return (
               <Link
                 key={dept.slug}
                 to={`/categories`}
-                className="quick-department-card group flex min-h-[8.25rem] flex-col items-center justify-center rounded-2xl border border-border/70 bg-card/85 p-4 text-center shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/50 hover:bg-card hover:shadow-lg"
+                className="quick-department-card group flex min-h-[8.25rem] w-[calc(50%_-_0.375rem)] shrink-0 snap-start flex-col items-center justify-center rounded-2xl border border-border/70 bg-card/85 p-4 text-center shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/50 hover:bg-card hover:shadow-lg sm:w-[calc(33.333%_-_0.5rem)] lg:w-[calc(16.666%_-_0.625rem)]"
               >
                 <div className={`p-3 rounded-full bg-muted group-hover:scale-110 transition-transform ${dept.color}`}>
                   <Icon className="w-5 h-5" />
