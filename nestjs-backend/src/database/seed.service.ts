@@ -213,6 +213,67 @@ export class SeedService {
       await client.query('INSERT INTO product_categories (product_id, category_id, is_primary, created_at, updated_at) VALUES ($1,$2,true,NOW(),NOW()) ON CONFLICT (product_id,category_id) DO UPDATE SET is_primary=true, updated_at=NOW()', [product.rows[0].id, category.rows[0].id]);
     }
     await this.seedVariableProducts(client);
+    await this.seedCategoryCoverageProducts(client);
+  }
+
+  /**
+   * Keep the storefront useful even when a category has no dedicated catalog
+   * entry yet. This is intentionally idempotent: only categories with zero
+   * active products receive a stable starter product.
+   */
+  private async seedCategoryCoverageProducts(client: PoolClient): Promise<void> {
+    const categories = await client.query<{ id: number; slug: string; name: string; description: string | null }>(`
+      SELECT id, slug, name, description
+      FROM categories
+      WHERE is_active=true
+      ORDER BY sort_order, id
+    `);
+    const brandId = await this.lookupId(client, 'brands', 'megabasics');
+    const fallbackPhotos = gallery(['1523275335684-37898b6baf30', '1496181133206-80ce9b88a853', '1527864550417-7fd91fc51a46']);
+
+    for (const category of categories.rows) {
+      const existing = await client.query<{ count: string }>(
+        'SELECT COUNT(*)::int AS count FROM products WHERE category_id=$1 AND is_active=true',
+        [category.id],
+      );
+      if (Number(existing.rows[0]?.count ?? 0) > 0) continue;
+
+      const departmentPhotos = DEPARTMENT_GALLERY_POOLS[category.slug] ?? [];
+      const galleryUrls = Array.from(new Set([
+        ...gallery(departmentPhotos),
+        ...fallbackPhotos,
+      ])).slice(0, 3);
+      const safeSlug = this.slug(category.slug) || `category-${category.id}`;
+      const productSlug = `category-${category.id}-${safeSlug}-starter`;
+      const sku = `CAT-${category.id}-${safeSlug.toUpperCase().replace(/-/g, '-')}`;
+      const price = Number((29 + ((category.id * 17) % 171)).toFixed(2));
+      const discountPrice = Number((price * 0.9).toFixed(2));
+      const productName = `${category.name} Essentials Starter Item`;
+      const description = `A practical ${category.name.toLowerCase()} selection for everyday use, sourced for the TYUSHOP catalog and ready for nationwide delivery.`;
+      const specifications = JSON.stringify({
+        Category: category.name,
+        Collection: 'TYUSHOP Essentials',
+        Condition: 'Brand new',
+        Availability: 'Ready to ship',
+      });
+
+      const result = await client.query<{ id: number }>(`
+        INSERT INTO products (category_id, brand_id, name, brand, slug, sku, description, selling_price, cost_price, status, price, discount_price, stock_quantity, low_stock_threshold, rating, reviews_count, image_url, gallery_urls, is_active, is_featured, is_new_arrival, is_best_seller, is_flash_sale, product_type, currency, specifications, created_at, updated_at)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,0,'active',$8,$9,24,4,4.5,12,$10,$11,true,false,true,false,false,'simple','USD',$12,NOW(),NOW())
+        ON CONFLICT (sku) DO UPDATE SET category_id=EXCLUDED.category_id, brand_id=EXCLUDED.brand_id, name=EXCLUDED.name, brand=EXCLUDED.brand, slug=EXCLUDED.slug, description=EXCLUDED.description, selling_price=EXCLUDED.selling_price, status='active', price=EXCLUDED.price, discount_price=EXCLUDED.discount_price, stock_quantity=EXCLUDED.stock_quantity, low_stock_threshold=EXCLUDED.low_stock_threshold, rating=EXCLUDED.rating, reviews_count=EXCLUDED.reviews_count, image_url=EXCLUDED.image_url, gallery_urls=EXCLUDED.gallery_urls, is_active=true, is_new_arrival=true, product_type='simple', currency='USD', specifications=EXCLUDED.specifications, updated_at=NOW()
+        RETURNING id
+      `, [category.id, brandId, productName, 'MegaBasics', productSlug, sku, description, price, discountPrice, galleryUrls[0], JSON.stringify(galleryUrls), specifications]);
+      const productId = result.rows[0]?.id;
+      if (!productId) continue;
+
+      await client.query(
+        'INSERT INTO product_categories (product_id, category_id, is_primary, created_at, updated_at) VALUES ($1,$2,true,NOW(),NOW()) ON CONFLICT (product_id,category_id) DO UPDATE SET is_primary=true, updated_at=NOW()',
+        [productId, category.id],
+      );
+      const inventory = await client.query<{ id: number }>('SELECT id FROM inventories WHERE product_id=$1 AND variant_id IS NULL LIMIT 1', [productId]);
+      if (inventory.rows[0]?.id) await client.query('UPDATE inventories SET quantity_on_hand=24, quantity_reserved=0, updated_at=NOW() WHERE id=$1', [inventory.rows[0].id]);
+      else await client.query('INSERT INTO inventories (product_id, quantity_on_hand, quantity_reserved, created_at, updated_at) VALUES ($1,24,0,NOW(),NOW())', [productId]);
+    }
   }
 
   private async seedCategories(client: PoolClient, categories: Array<{ name: string; slug: string; icon: string; description: string; sortOrder: number; parentSlug?: string }>, existingParents = new Map<string, number>()): Promise<Map<string, number>> {
