@@ -418,14 +418,14 @@ export function BrandsPage() {
                 to={`/products?brand=${encodeURIComponent(b.name)}`}
                 className="group block h-full focus:outline-none"
               >
-                <div className="h-full rounded-3xl border border-border/80 bg-card overflow-hidden hover:shadow-2xl hover:border-primary/50 transition-all duration-300 flex flex-col justify-between group-hover:-translate-y-1">
+                <div className="h-full min-h-[390px] rounded-[28px] border border-border/70 bg-card overflow-hidden shadow-[0_8px_24px_hsl(222_47%_11%_/_0.06)] hover:border-primary/50 hover:shadow-[0_18px_42px_hsl(222_47%_11%_/_0.14)] transition-all duration-300 flex flex-col group-hover:-translate-y-1">
                   {/* Top Cover Banner */}
-                  <div className="relative h-40 w-full overflow-hidden bg-muted">
+                  <div className="relative h-40 sm:h-44 w-full overflow-hidden bg-muted">
                     <img
                       src={coverImage}
                       alt={b.name}
                       loading="lazy"
-                      className="w-full h-full object-cover group-hover:scale-108 transition-transform duration-500 ease-out"
+                      className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
                       onError={(e) => {
                         ;(e.target as HTMLElement).style.display = 'none'
                       }}
@@ -434,7 +434,7 @@ export function BrandsPage() {
                     <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-black/20" />
 
                     {/* Top Badges: Official Verified & Country Origin */}
-                    <div className="absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none">
+                    <div className="absolute top-4 left-4 right-4 flex items-center justify-between pointer-events-none">
                       <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-black/60 backdrop-blur-md text-white border border-white/15 shadow-sm">
                         <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
                         <span>{t('Official', 'ផ្លូវការ')}</span>
@@ -447,7 +447,7 @@ export function BrandsPage() {
                     </div>
 
                     {/* Floating Brand Logo Medallion */}
-                    <div className="absolute -bottom-5 left-4 z-10">
+                    <div className="absolute -bottom-6 left-5 z-10">
                       <div className="w-14 h-14 rounded-2xl bg-card border-2 border-background shadow-lg ring-2 ring-primary/20 flex items-center justify-center p-1.5 overflow-hidden group-hover:scale-105 transition-transform duration-200">
                         {b.logo_url ? (
                           <img
@@ -466,7 +466,7 @@ export function BrandsPage() {
                   </div>
 
                   {/* Card Content Body */}
-                  <div className="pt-7 px-4 pb-4 space-y-3 flex-1 flex flex-col justify-between">
+                  <div className="pt-9 px-5 pb-5 space-y-4 flex-1 flex flex-col justify-between">
                     <div className="space-y-1.5">
                       {/* Name and Rating */}
                       <div className="flex items-center justify-between gap-2">
@@ -488,12 +488,12 @@ export function BrandsPage() {
                       )}
 
                       {/* Description / Slogan */}
-                      <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
+                      <p className="text-xs text-muted-foreground line-clamp-2 leading-[1.7] min-h-10">
                         {b.description || t('Premium official partner brand available with nationwide fast delivery.', 'ម៉ាកយីហោដៃគូផ្លូវការជាមួយការដឹកជញ្ជូនរហ័សទូទាំងប្រទេស។')}
                       </p>
 
                       {/* Category Specialty Tags */}
-                      <div className="flex flex-wrap gap-1 pt-1">
+                      <div className="flex flex-wrap gap-1.5 pt-2 min-h-7">
                         {tags.map((tag) => (
                           <span
                             key={tag}
@@ -506,7 +506,7 @@ export function BrandsPage() {
                     </div>
 
                     {/* Bottom Action Footer */}
-                    <div className="pt-3 border-t border-border/60 flex items-center justify-between text-xs">
+                    <div className="mt-2 pt-4 border-t border-border/60 flex items-center justify-between text-xs">
                       <span className="flex items-center gap-1.5 text-foreground font-bold text-xs">
                         <Package className="w-3.5 h-3.5 text-primary" />
                         <span>
