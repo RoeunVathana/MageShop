@@ -411,11 +411,10 @@ export class SeedService {
 
   private async seedProductGalleries(client: PoolClient): Promise<void> {
     for (const product of SEED_PRODUCTS) {
-      const departmentPhotos = product.universalCategorySlug ? DEPARTMENT_GALLERY_POOLS[product.universalCategorySlug] ?? [] : [];
-      const fallbackGallery = gallery(departmentPhotos);
-      const galleryUrls = product.galleryUrls.length >= 3
-        ? product.galleryUrls
-        : Array.from(new Set([...product.galleryUrls, ...fallbackGallery])).slice(0, 4);
+      // Never borrow images from another product in the same department. A
+      // single verified image is better than showing the wrong model beside
+      // the correct product title.
+      const galleryUrls = product.galleryUrls.length > 0 ? product.galleryUrls : [product.imageUrl];
       await client.query('UPDATE products SET gallery_urls=$1, image_url=$2, status=\'active\', is_active=true, updated_at=NOW() WHERE slug=$3', [JSON.stringify(galleryUrls), galleryUrls[0] ?? product.imageUrl, product.slug]);
     }
     await client.query(`UPDATE products SET gallery_urls=CASE WHEN gallery_urls IS NULL OR json_array_length(gallery_urls)=0 THEN json_build_array(image_url) ELSE gallery_urls END, status='active', is_active=true, updated_at=NOW() WHERE image_url IS NOT NULL AND (gallery_urls IS NULL OR json_array_length(gallery_urls)=0)`);

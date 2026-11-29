@@ -137,6 +137,10 @@ export function ProductDetailPage() {
     if (!slug) return
     setLoading(true)
     setError(null)
+    setProduct(null)
+    setSelectedVariant(null)
+    setActiveImage('')
+    setActiveImageIndex(0)
 
     productService
       .getProduct(slug)
@@ -321,7 +325,7 @@ export function ProductDetailPage() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-10 lg:gap-14">
         {/* Product Media Display with Interactive Slider & Thumbnails */}
         <div className="space-y-3">
-          <div className="relative aspect-square rounded-2xl overflow-hidden bg-slate-50/90 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 p-4 sm:p-6 flex items-center justify-center shadow-sm group">
+          <div className="product-gallery-stage relative aspect-square rounded-2xl overflow-hidden bg-slate-50/90 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 p-4 sm:p-6 flex items-center justify-center shadow-sm group">
             {displayImage ? (
               <img
                 key={`${displayImage}-${activeImageIndex}`}

@@ -355,8 +355,10 @@ interface AdditionalProductSeed {
 }
 
 const additionalProduct = (product: AdditionalProductSeed): SeedProduct => {
-  const departmentPhotos = DEPARTMENT_GALLERY_POOLS[product.universalCategorySlug] ?? [];
-  const galleryPhotoIds = Array.from(new Set([...product.photoIds, ...departmentPhotos])).slice(0, 4);
+  // Keep gallery images tied to this product. Category-level fallback photos
+  // make cards look populated, but can show a different model on the detail
+  // page and cause the title/image pair to look incorrect.
+  const galleryPhotoIds = Array.from(new Set(product.photoIds)).slice(0, 4);
   const galleryUrls = product.galleryUrls ?? gallery(galleryPhotoIds);
   return {
     ...product,
