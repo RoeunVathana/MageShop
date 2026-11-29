@@ -182,6 +182,17 @@ export const authService = {
     return authService.isAdmin(user) || authService.isSeller(user)
   },
 
+  /** Whether the user can create or edit catalog products and specifications. */
+  canManageProducts: (user?: User | null): boolean => {
+    const target = user !== undefined ? user : authService.getStoredUser()
+    if (!target) return false
+    const roles = roleNamesFor(target)
+    return authService.isAdmin(target)
+      || authService.isSeller(target)
+      || authService.isStaff(target)
+      || roles.includes('PRODUCT_MANAGER')
+  },
+
   /**
    * Assign or update roles for a user.
    */

@@ -14,6 +14,7 @@ import {
   AdminOnlyRoute,
   AuthenticatedRoute,
   AdminOrSellerRoute,
+  ProductManagerRoute,
   StaffOrAdminRoute,
   DeliveryOrAdminRoute,
   WarehouseOrAdminRoute,
@@ -159,11 +160,11 @@ export default function App() {
               <Route path="/dashboard/warehouse/inventory" element={<WarehouseOrAdminRoute><WarehouseDashboard /></WarehouseOrAdminRoute>} />
               <Route path="/dashboard/warehouse/returns" element={<WarehouseOrAdminRoute><WarehouseDashboard /></WarehouseOrAdminRoute>} />
 
-              {/* Product & Inventory Management (Admin & Seller Accessible) */}
-              <Route path="/admin/products" element={<AdminOrSellerRoute><ProductListPage /></AdminOrSellerRoute>} />
-              <Route path="/admin/products/create" element={<AdminOrSellerRoute><ProductCreatePage /></AdminOrSellerRoute>} />
-              <Route path="/admin/products/:id/edit" element={<AdminOrSellerRoute><ProductEditPage /></AdminOrSellerRoute>} />
-              <Route path="/dashboard/seller/products" element={<AdminOrSellerRoute><ProductListPage /></AdminOrSellerRoute>} />
+              {/* Product & specification management (Admin, Seller, and Staff) */}
+              <Route path="/admin/products" element={<ProductManagerRoute><ProductListPage /></ProductManagerRoute>} />
+              <Route path="/admin/products/create" element={<ProductManagerRoute><ProductCreatePage /></ProductManagerRoute>} />
+              <Route path="/admin/products/:id/edit" element={<ProductManagerRoute><ProductEditPage /></ProductManagerRoute>} />
+              <Route path="/dashboard/seller/products" element={<ProductManagerRoute><ProductListPage /></ProductManagerRoute>} />
               <Route path="/admin/inventory" element={<AdminOnlyRoute><InventoryListPage /></AdminOnlyRoute>} />
               <Route path="/admin/inventory/:productId/history" element={<AdminOnlyRoute><InventoryHistoryPage /></AdminOnlyRoute>} />
 

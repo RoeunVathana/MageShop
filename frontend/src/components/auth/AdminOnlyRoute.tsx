@@ -43,6 +43,26 @@ export function AdminOrSellerRoute({ children }: { children: React.ReactNode }) 
 }
 
 /**
+ * Product catalog guard:
+ * Allows administrators, sellers, and staff to create/edit catalog products
+ * and their category specification values.
+ */
+export function ProductManagerRoute({ children }: { children: React.ReactNode }) {
+  const location = useLocation()
+  const user = authService.getStoredUser()
+
+  if (!user || !authService.isAuthenticated()) {
+    return <Navigate to="/login" state={{ from: location.pathname }} replace />
+  }
+
+  if (!authService.canManageProducts(user)) {
+    return <Navigate to="/" replace />
+  }
+
+  return <>{children}</>
+}
+
+/**
  * Staff or Admin Guard:
  * Allows access to users with Staff (STAFF, OPERATIONS_MANAGER) or Admin roles.
  */

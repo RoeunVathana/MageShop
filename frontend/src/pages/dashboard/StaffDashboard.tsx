@@ -25,6 +25,7 @@ import { useShopEngagement } from '@/context/ShopEngagementContext'
 
 const baseStaffNav: NavItem[] = [
   { label: 'Work Queue', labelKm: 'បញ្ជីការងារ', href: '/dashboard/staff', icon: Layers },
+  { label: 'Product Catalog', labelKm: 'បញ្ជីមុខទំនិញ', href: '/admin/products', icon: Package },
   { label: 'Driver Dispatch', labelKm: 'បញ្ជូនអ្នកដឹកជញ្ជូន', href: '/dashboard/delivery', icon: MapPin, badge: 'Live GPS', badgeKm: 'GPS ផ្ទាល់' },
   { label: 'Order Operations', labelKm: 'ប្រតិបត្តិការបញ្ជាទិញ', href: '/dashboard/admin/orders', icon: Package },
 ]
