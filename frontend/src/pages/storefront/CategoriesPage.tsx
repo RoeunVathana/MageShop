@@ -251,7 +251,7 @@ export function CategoriesPage() {
                 key={cat.id}
                 className="group border hover:border-primary/50 hover:shadow-lg transition-all flex flex-col justify-between overflow-hidden"
               >
-                <CardContent className="p-6 space-y-4">
+                <CardContent className="p-6 pt-6 space-y-4">
                   {/* Department Banner & Title */}
                   <div className="flex items-start gap-4">
                     <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-primary/10 bg-gradient-to-br from-primary/10 via-primary/5 to-transparent text-primary shadow-sm transition-all group-hover:border-primary/30 group-hover:bg-primary group-hover:text-primary-foreground group-hover:shadow-md">
@@ -304,7 +304,7 @@ export function CategoriesPage() {
                 </CardContent>
 
                 {/* Footer link */}
-                <div className="px-6 py-3 bg-muted/20 border-t flex items-center justify-between text-xs">
+                <div className="px-6 py-4 bg-muted/20 border-t flex items-center justify-between text-xs">
                   <span className="text-muted-foreground text-[11px]">
                     {hasSub ? `${cat.children!.length} ${t('subcategories', 'ប្រភេទរង')}` : t('Department', 'ផ្នែកទំនិញ')}
                   </span>
