@@ -40,6 +40,41 @@ const BRAND_VISUAL_PRESETS: Record<
     flag: '🇺🇸',
     shortCountry: 'USA',
   },
+  lenovo: {
+    cover: 'https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=800&auto=format&fit=crop&q=80',
+    tags: ['ThinkPad X1', 'Business Laptops', 'Yoga Series'],
+    rating: 4.9,
+    flag: '🇨🇳',
+    shortCountry: 'China',
+  },
+  dell: {
+    cover: 'https://images.unsplash.com/photo-1593642632823-8f785ba67e45?w=800&auto=format&fit=crop&q=80',
+    tags: ['XPS Laptops', 'Precision Workstations', 'Business Computing'],
+    rating: 4.9,
+    flag: '🇺🇸',
+    shortCountry: 'USA',
+  },
+  asus: {
+    cover: 'https://images.unsplash.com/photo-1603302576837-37561b2e2302?w=800&auto=format&fit=crop&q=80',
+    tags: ['ROG Gaming', 'Creator Laptops', 'Pro Hardware'],
+    rating: 4.9,
+    flag: '🇹🇼',
+    shortCountry: 'Taiwan',
+  },
+  acer: {
+    cover: 'https://images.unsplash.com/photo-1541807084-5c52b6b3adef?w=800&auto=format&fit=crop&q=80',
+    tags: ['Swift Laptops', 'Gaming Monitors', 'Everyday Tech'],
+    rating: 4.9,
+    flag: '🇹🇼',
+    shortCountry: 'Taiwan',
+  },
+  sennheiser: {
+    cover: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=800&auto=format&fit=crop&q=80',
+    tags: ['Precision Audio', 'Studio Headphones', 'Wireless Sound'],
+    rating: 4.9,
+    flag: '🇩🇪',
+    shortCountry: 'Germany',
+  },
   sony: {
     cover: 'https://images.unsplash.com/photo-1545127398-14699f92334b?w=800&auto=format&fit=crop&q=80',
     tags: ['Pro Audio', 'Noise Cancelling', 'WH-1000XM5'],
@@ -161,6 +196,35 @@ const getCountryMeta = (country?: string | null) => {
   if (c.includes('germany')) return { flag: '🇩🇪', label: 'Germany' }
   return { flag: '🌐', label: country || 'Global' }
 }
+
+const GENERIC_BRAND_IMAGE_MARKER = 'photo-1523381294911-8d3cead13475'
+
+const getBrandFallbackCover = (brandName: string) => {
+  const name = brandName.toLowerCase()
+
+  if (name.includes('audio') || name.includes('headphone') || name.includes('sennheiser') || name.includes('bose') || name.includes('jbl') || name.includes('beats') || name.includes('marshall')) {
+    return 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=800&auto=format&fit=crop&q=80'
+  }
+  if (name.includes('camera') || name.includes('canon') || name.includes('fujifilm') || name.includes('gopro') || name.includes('insta')) {
+    return 'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=800&auto=format&fit=crop&q=80'
+  }
+  if (name.includes('fashion') || name.includes('adidas') || name.includes('nike') || name.includes('puma') || name.includes('zara') || name.includes('uniqlo') || name.includes('levis')) {
+    return 'https://images.unsplash.com/photo-1523381294911-8d3cead13475?w=800&auto=format&fit=crop&q=80'
+  }
+  if (name.includes('home') || name.includes('ikea') || name.includes('dyson') || name.includes('philips') || name.includes('ninja')) {
+    return 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?w=800&auto=format&fit=crop&q=80'
+  }
+  return 'https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=800&auto=format&fit=crop&q=80'
+}
+
+const getBrandInitials = (brandName: string) =>
+  brandName
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join('')
+    .toUpperCase()
 
 export function BrandsPage() {
   const [brands, setBrands] = useState<Brand[]>([])
@@ -393,11 +457,9 @@ export function BrandsPage() {
             const kmTr = b.translations?.find((t) => t.locale === 'km')
             const countryMeta = getCountryMeta(b.country)
 
-            // Dynamic cover image
-            const coverImage =
-              preset?.cover ||
-              b.logo_url ||
-              'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=800&auto=format&fit=crop&q=80'
+            // Keep square logo assets out of the wide cover banner.
+            const coverImage = preset?.cover || getBrandFallbackCover(b.name)
+            const hasUsableLogo = Boolean(b.logo_url && !b.logo_url.includes(GENERIC_BRAND_IMAGE_MARKER))
 
             // Dynamic specialty tags
             const tags =
@@ -449,17 +511,19 @@ export function BrandsPage() {
                     {/* Floating Brand Logo Medallion */}
                     <div className="absolute -bottom-6 left-5 z-10">
                       <div className="w-14 h-14 rounded-2xl bg-card border-2 border-background shadow-lg ring-2 ring-primary/20 flex items-center justify-center p-1.5 overflow-hidden group-hover:scale-105 transition-transform duration-200">
-                        {b.logo_url ? (
+                        {hasUsableLogo ? (
                           <img
-                            src={b.logo_url}
+                            src={b.logo_url ?? undefined}
                             alt={b.name}
-                            className="w-full h-full object-cover rounded-xl"
+                            className="w-full h-full object-contain rounded-xl"
                             onError={(e) => {
                               ;(e.target as HTMLElement).style.display = 'none'
                             }}
                           />
                         ) : (
-                          <Award className="w-7 h-7 text-primary" />
+                          <span className="flex h-full w-full items-center justify-center rounded-xl bg-gradient-to-br from-primary/10 via-primary/5 to-transparent text-sm font-black tracking-tight text-primary">
+                            {getBrandInitials(b.name)}
+                          </span>
                         )}
                       </div>
                     </div>
