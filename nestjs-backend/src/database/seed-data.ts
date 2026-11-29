@@ -307,6 +307,24 @@ export const SEED_BRANDS: SeedBrand[] = [
   brand('The North Face', 'the-north-face', 'United States', 'https://www.thenorthface.com', 'Outdoor apparel, insulated jackets, and gear built for exploration.', 49),
   brand('Puma', 'puma', 'Germany', 'https://www.puma.com', 'Sport-inspired footwear, apparel, and performance lifestyle products.', 50),
   brand('Zara', 'zara', 'Spain', 'https://www.zara.com', 'Contemporary fashion with versatile silhouettes and seasonal collections.', 51),
+  brand('Dyson', 'dyson', 'United Kingdom', 'https://www.dyson.com', 'Powerful cordless vacuums and home technology designed for deep everyday cleaning.', 52),
+  brand('Philips', 'philips', 'Netherlands', 'https://www.philips.com', 'Trusted home appliances, smart lighting, and practical everyday technology.', 53),
+  brand('Casio', 'casio', 'Japan', 'https://www.casio.com', 'Reliable watches, calculators, and electronics built for everyday durability.', 54),
+  brand('Yamaha', 'yamaha', 'Japan', 'https://www.yamaha.com', 'Musical instruments and audio equipment for learners, creators, and performers.', 55),
+  brand('Amazon', 'amazon', 'United States', 'https://www.amazon.com', 'Kindle reading devices and digital experiences designed for comfortable reading.', 56),
+  brand('DeWalt', 'dewalt', 'United States', 'https://www.dewalt.com', 'Professional power tools and jobsite equipment built for dependable performance.', 57),
+  brand('FURminator', 'furminator', 'United States', 'https://www.furminator.com', 'Specialized pet grooming tools for healthy coats and comfortable care.', 58),
+  brand('KONG', 'kong', 'United States', 'https://www.kongcompany.com', 'Durable enrichment toys and pet products for active dogs and cats.', 59),
+  brand('Coleman', 'coleman', 'United States', 'https://www.coleman.com', 'Camping equipment and outdoor essentials for comfortable adventures.', 60),
+  brand('Samsonite', 'samsonite', 'Luxembourg', 'https://www.samsonite.com', 'Durable luggage and travel products made for frequent journeys.', 61),
+  brand('CeraVe', 'cerave', 'United States', 'https://www.cerave.com', 'Dermatologist-developed skincare with ceramides for gentle daily care.', 62),
+  brand('Graco', 'graco', 'United States', 'https://www.gracobaby.com', 'Trusted baby gear including strollers, car seats, and travel systems.', 63),
+  brand('IKEA', 'ikea', 'Sweden', 'https://www.ikea.com', 'Functional Scandinavian furniture and home products for everyday living.', 64),
+  brand('Moleskine', 'moleskine', 'Italy', 'https://www.moleskine.com', 'Premium notebooks and stationery for ideas, planning, and creative work.', 65),
+  brand('Lavazza', 'lavazza', 'Italy', 'https://www.lavazza.com', 'Italian coffee blends for espresso, filter, and everyday brewing.', 66),
+  brand('Omron', 'omron', 'Japan', 'https://www.omronhealthcare.com', 'Clinically validated home health monitoring devices and wellness technology.', 67),
+  brand('Ninja', 'ninja', 'United States', 'https://www.sharkninja.com', 'Powerful kitchen appliances for blending, cooking, and everyday meal preparation.', 68),
+  brand('Weber', 'weber', 'United States', 'https://www.weber.com', 'Outdoor grills and cooking equipment for dependable backyard meals.', 69),
 ];
 
 export const gallery = (ids: string[]): string[] => ids.map((id) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=1200&q=80`);
@@ -327,6 +345,67 @@ export const DEPARTMENT_GALLERY_POOLS: Record<string, string[]> = {
   'shoes-bags': ['1542291026-7eec264c27ff', '1608231387042-66d1773070a5', '1595950653106-6c9ebd614d3a'],
   'mens-fashion': ['1529139574466-a303027c1d8b', '1521572163474-6864f9cf17ab', '1496747611176-843222e1e57c'],
   'womens-fashion': ['1496747611176-843222e1e57c', '1521572163474-6864f9cf17ab', '1529139574466-a303027c1d8b'],
+};
+
+export interface CategoryCoverageProduct {
+  name: string;
+  brand: string;
+  price: number;
+  discountPrice: number;
+  description: string;
+  imageIds: string[];
+  specifications: Record<string, string>;
+}
+
+const categoryCoverageProduct = (
+  name: string,
+  brand: string,
+  price: number,
+  discountPrice: number,
+  description: string,
+  imageIds: string[],
+  specifications: Record<string, string>,
+): CategoryCoverageProduct => ({ name, brand, price, discountPrice, description, imageIds, specifications });
+
+// These are named catalog products for categories that previously received a
+// generic placeholder. Keep the image selection deterministic and relevant to
+// the category so the product title, category, and image tell the same story.
+export const CATEGORY_COVERAGE_PRODUCTS: Record<string, CategoryCoverageProduct> = {
+  audio: categoryCoverageProduct('Sony WH-1000XM5 Wireless Headphones', 'Sony', 399, 349, 'Premium noise-cancelling headphones with detailed sound, multipoint Bluetooth, and a comfortable all-day fit.', ['1505740420928-5e560c06d30e', '1484704849700-f032a568e944'], { Connectivity: 'Bluetooth 5.2', Battery: 'Up to 30 hours', Feature: 'Active noise cancellation' }),
+  automotive: categoryCoverageProduct('Garmin Dash Cam Mini 3', 'Garmin', 169, 149, 'Compact vehicle camera with clear recording, automatic incident detection, and discreet windshield mounting.', ['1525609004556-c46c7dcfb9f1'], { Video: '1440p HDR', Storage: 'microSD', Connectivity: 'Wi-Fi' }),
+  'automotive-accessories': categoryCoverageProduct('Anker 323 Car Charger', 'Anker', 29, 24, 'Dual-port car charger with reliable USB-C power delivery for phones, tablets, and navigation devices.', ['1485965120184-e220f721d03e'], { Ports: 'USB-C and USB-A', Output: '52.5W total', Protection: 'MultiProtect safety system' }),
+  'baby-kids': categoryCoverageProduct('Graco Modes Nest Travel System', 'Graco', 399, 359, 'Convertible stroller and infant car-seat travel system designed for comfortable everyday family travel.', ['1596461404969-9ae70f2830c1'], { Use: 'Infant to toddler', Feature: 'Adjustable stroller', Safety: 'Five-point harness' }),
+  'beauty-personal-care': categoryCoverageProduct('CeraVe Hydrating Facial Cleanser', 'CeraVe', 18, 15, 'Gentle daily cleanser with a hydrating formula for normal to dry skin and a clean, comfortable finish.', ['1598440947619-2c35fc9aa908'], { Size: '236ml', Skin: 'Normal to dry', Formula: 'Fragrance free' }),
+  'books-stationery': categoryCoverageProduct('Moleskine Classic Hardcover Notebook', 'Moleskine', 24, 20, 'Premium ruled notebook for planning, study notes, journaling, and everyday creative work.', ['1512820790803-83ca734da794'], { Pages: '240', Format: 'Large ruled', Cover: 'Hardcover' }),
+  'cleaning-household': categoryCoverageProduct('Dyson V15 Detect Cordless Vacuum', 'Dyson', 749, 699, 'Cordless vacuum with powerful suction, laser dust detection, and versatile cleaning heads for the home.', ['1585421514738-01798e5d3c5a'], { Runtime: 'Up to 60 minutes', Filter: 'Whole-machine HEPA', Feature: 'Laser dust detection' }),
+  'computer-components': categoryCoverageProduct('Samsung 990 PRO 2TB NVMe SSD', 'Samsung', 179, 149, 'High-performance PCIe 4.0 NVMe storage for gaming PCs, workstations, and creator systems.', ['1615663245857-ac93bb7c39e7'], { Capacity: '2TB', Interface: 'PCIe 4.0 NVMe', Read: 'Up to 7,450MB/s' }),
+  'digital-products': categoryCoverageProduct('Microsoft 365 Personal 1-Year Subscription', 'Microsoft', 69, 59, 'One-year productivity subscription with premium Office applications and cloud storage for personal use.', ['1516321318423-f06f85e504b3'], { License: '12 months', Includes: 'Word, Excel, PowerPoint', Storage: '1TB cloud storage' }),
+  'fashion-clothing': categoryCoverageProduct('Uniqlo AIRism Cotton T-Shirt', 'Uniqlo', 29, 24, 'Soft everyday T-shirt with breathable AIRism comfort and a versatile regular fit.', ['1521572163474-6864f9cf17ab'], { Material: 'Cotton blend', Fit: 'Regular', Care: 'Machine washable' }),
+  fashion: categoryCoverageProduct('Nike Dri-FIT Academy Training T-Shirt', 'Nike', 39, 32, 'Lightweight performance training shirt with sweat-wicking fabric for everyday sport and active wear.', ['1529139574466-a303027c1d8'], { Material: 'Polyester', Technology: 'Dri-FIT', Fit: 'Standard' }),
+  furniture: categoryCoverageProduct('IKEA MARKUS Office Chair', 'IKEA', 249, 219, 'Ergonomic office chair with adjustable height, lumbar support, and a breathable high-back design.', ['1555041469-a586c61ea9bc'], { Use: 'Office and study', Feature: 'Adjustable lumbar support', Frame: 'Steel and mesh' }),
+  'gaming-consoles': categoryCoverageProduct('Sony PlayStation 5 Slim', 'Sony', 499, 459, 'Compact next-generation game console with fast loading, immersive graphics, and a large digital game library.', ['1607853202273-797f1c22a99a'], { Storage: '1TB SSD', Resolution: 'Up to 4K', Connectivity: 'Wi-Fi 6' }),
+  'garden-outdoor': categoryCoverageProduct('Weber Original Kettle Charcoal Grill', 'Weber', 199, 169, 'Classic kettle grill for outdoor cooking with a durable lid, adjustable vents, and generous cooking space.', ['1416879595882-3373a0480b5b'], { Fuel: 'Charcoal', CookingArea: 'Standard kettle', Feature: 'Adjustable vents' }),
+  'gifts-flowers': categoryCoverageProduct('Fujifilm Instax Mini 12 Gift Set', 'Fujifilm', 119, 99, 'Easy-to-use instant camera gift set with automatic exposure and a compact design for celebrations and memories.', ['1513475382585-d06e58bcb0e0'], { Film: 'Instax Mini', Lens: '60mm', Feature: 'Automatic exposure' }),
+  'groceries-food': categoryCoverageProduct('Lavazza Qualita Rossa Coffee Beans', 'Lavazza', 16, 13, 'A balanced everyday coffee blend with rich aroma and a smooth finish for home espresso and filter brewing.', ['1542838132-92c53300491e'], { Weight: '1kg', Roast: 'Medium', Format: 'Whole beans' }),
+  'handmade-products': categoryCoverageProduct('KhmerCraft Handwoven Krama Scarf', 'KhmerCraft Heritage', 22, 18, 'Handwoven Cambodian krama scarf made by local artisans with a durable cotton weave and traditional styling.', ['1452860606245-08befc0ff44b'], { Material: 'Cotton', Origin: 'Cambodia', Care: 'Hand wash' }),
+  'health-wellness': categoryCoverageProduct('Omron M3 Blood Pressure Monitor', 'Omron', 79, 69, 'Clinically validated upper-arm blood pressure monitor with easy readings and a comfortable cuff.', ['1505751172876-fa1923c5c528'], { Measurement: 'Upper arm', Display: 'Digital LCD', Memory: '60 readings' }),
+  'home-living': categoryCoverageProduct('Philips Hue White and Color Ambiance Bulb', 'Philips', 59, 49, 'Smart LED bulb with adjustable white tones and millions of colors for comfortable connected lighting.', ['1484101403633-562f891dc89a'], { Socket: 'E27', Control: 'App and voice', Colors: '16 million' }),
+  'home-appliances': categoryCoverageProduct('Philips Essential Airfryer XL', 'Philips', 179, 159, 'Large-capacity air fryer for crisp cooking with little oil and simple temperature and timer controls.', ['1581091226825-a6a2a5aee158'], { Capacity: '6.2L', Power: '2000W', Feature: 'Rapid Air technology' }),
+  'jewelry-watches': categoryCoverageProduct('Casio G-Shock GA-2100', 'Casio', 119, 99, 'Durable analog-digital watch with shock resistance, slim profile, and reliable everyday timekeeping.', ['1515562141207-7a88fb7ce338'], { Movement: 'Quartz', WaterResistance: '200m', Case: 'Carbon core guard' }),
+  'kitchen-dining': categoryCoverageProduct('Ninja Foodi Power Nutri Blender', 'Ninja', 149, 129, 'Powerful countertop blender for smoothies, sauces, and frozen treats with convenient single-serve cups.', ['1556911220-bff31c812dba'], { Power: '1200W', Capacity: '700ml cup', Programs: 'Auto-iQ' }),
+  laptops: categoryCoverageProduct('Lenovo ThinkPad X1 Carbon Gen 12', 'Lenovo', 1699, 1549, 'Lightweight business laptop with a high-resolution display, long battery life, and durable carbon-fiber construction.', ['1496181133206-80ce9b88a853'], { Processor: 'Intel Core Ultra 7', RAM: '32GB', Storage: '1TB SSD' }),
+  'musical-instruments': categoryCoverageProduct('Yamaha F310 Acoustic Guitar', 'Yamaha', 229, 199, 'Reliable steel-string acoustic guitar with a comfortable neck and balanced tone for learning and performance.', ['1525201548942-d8732f6617a0'], { Body: 'Dreadnought', Strings: 'Steel', Top: 'Spruce' }),
+  'office-supplies': categoryCoverageProduct('HP LaserJet Pro M404dn Printer', 'HP', 329, 289, 'Fast monochrome business printer with automatic duplex printing and dependable network connectivity.', ['1497366754035-fd21d35d0d1b'], { Speed: 'Up to 40ppm', Duplex: 'Automatic', Connectivity: 'Ethernet and USB' }),
+  'other-products': categoryCoverageProduct('Anker 737 Power Bank', 'Anker', 149, 129, 'High-capacity portable charger with USB-C fast charging for laptops, phones, tablets, and travel.', ['1523275335684-37898b6baf30'], { Capacity: '24000mAh', Output: '140W', Ports: 'USB-C and USB-A' }),
+  'pet-care': categoryCoverageProduct('FURminator Undercoat Deshedding Tool', 'MegaBasics', 39, 34, 'Grooming tool designed to remove loose undercoat hair while keeping regular brushing comfortable for pets.', ['1450778869180-41d0601e046e'], { Use: 'Dogs and cats', Coat: 'Medium to long', Feature: 'Stainless steel edge' }),
+  'pet-supplies': categoryCoverageProduct('KONG Classic Dog Toy', 'MegaBasics', 18, 15, 'Durable natural rubber enrichment toy that can be filled with treats for supervised play and mental stimulation.', ['1548199973-03cce0bbc87b'], { Material: 'Natural rubber', Use: 'Chew and enrichment', Size: 'Medium' }),
+  'smart-home': categoryCoverageProduct('Google Nest Hub 2nd Gen', 'Google', 99, 89, 'Smart display for music, routines, compatible home controls, and helpful hands-free assistance.', ['1518770660439-4636190af475'], { Display: '7-inch', Control: 'Google Assistant', Connectivity: 'Wi-Fi' }),
+  'sports-outdoors': categoryCoverageProduct('Coleman Sundome Camping Tent', 'Coleman', 129, 109, 'Easy-to-set-up dome tent with weather protection and practical ventilation for weekend camping trips.', ['1461896836934-ffe607ba8211'], { Capacity: '4 person', Setup: 'Fast pitch', Feature: 'WeatherTec protection' }),
+  'tablets-ereaders': categoryCoverageProduct('Amazon Kindle Paperwhite', 'Amazon', 159, 139, 'Waterproof e-reader with a glare-free display, adjustable warm light, and weeks of battery life.', ['1544244015-0df4b3ffc6b0'], { Display: '6.8-inch', Storage: '16GB', WaterResistance: 'IPX8' }),
+  'tools-home-improvement': categoryCoverageProduct('DeWalt 20V MAX Cordless Drill', 'MegaBasics', 139, 119, 'Compact cordless drill and driver with variable speed, LED work light, and dependable battery platform.', ['1504148455328-c376907d081c'], { Voltage: '20V MAX', Chuck: '13mm', Feature: 'Two-speed gearbox' }),
+  'toys-games': categoryCoverageProduct('LEGO Classic Creative Brick Box', 'MegaBasics', 49, 42, 'Colorful creative building set with assorted bricks and pieces for open-ended play and learning.', ['1594736797933-d0e501ba2fe9'], { Pieces: '790+', Age: '4+', Theme: 'Creative building' }),
+  'travel-luggage': categoryCoverageProduct('Samsonite Omni PC Hardside Spinner', 'MegaBasics', 169, 149, 'Durable hard-shell spinner suitcase with expandable packing space, TSA lock, and smooth rolling wheels.', ['1553531384-cc64ac80f931'], { Size: '24-inch', Shell: 'Polycarbonate', Security: 'TSA combination lock' }),
+  wearables: categoryCoverageProduct('Apple Watch Series 10', 'Apple', 399, 369, 'Slim smartwatch with health insights, workout tracking, notifications, and a bright edge-to-edge display.', ['1523275335684-37898b6baf30'], { Display: 'Wide-angle OLED', Connectivity: 'GPS', WaterResistance: '50m' }),
 };
 
 interface AdditionalProductSeed {

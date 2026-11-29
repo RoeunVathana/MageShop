@@ -7,7 +7,7 @@ import type { PoolClient } from 'pg';
 import { DatabaseService } from './database.service';
 import {
   BASE_CATEGORIES,
-  DEPARTMENT_GALLERY_POOLS,
+  CATEGORY_COVERAGE_PRODUCTS,
   DEFAULT_STORE_SETTINGS,
   ENV_STORE_SETTINGS,
   ROLE_PERMISSION_SLUGS,
@@ -222,47 +222,49 @@ export class SeedService {
    * active products receive a stable starter product.
    */
   private async seedCategoryCoverageProducts(client: PoolClient): Promise<void> {
-    const categories = await client.query<{ id: number; slug: string; name: string; description: string | null }>(`
-      SELECT id, slug, name, description
+    const categories = await client.query<{ id: number; slug: string; name: string }>(`
+      SELECT id, slug, name
       FROM categories
       WHERE is_active=true
       ORDER BY sort_order, id
     `);
-    const brandId = await this.lookupId(client, 'brands', 'megabasics');
-    const fallbackPhotos = gallery(['1523275335684-37898b6baf30', '1496181133206-80ce9b88a853', '1527864550417-7fd91fc51a46']);
+
+    const coverageSkus = categories.rows
+      .filter((category) => Boolean(CATEGORY_COVERAGE_PRODUCTS[category.slug]))
+      .map((category) => `CAT-${category.id}-${this.slug(category.slug).toUpperCase()}`);
+    const stalePlaceholders = await client.query<{ id: number }>(
+      'SELECT id FROM products WHERE sku LIKE $1 AND NOT (sku = ANY($2::text[]))',
+      ['CAT-%', coverageSkus],
+    );
+    if (stalePlaceholders.rows.length) {
+      const staleIds = stalePlaceholders.rows.map((row) => row.id);
+      // Archive rather than delete so old order history and audit references
+      // remain safe. Clearing category_id removes these placeholders from
+      // category counts and public category listings.
+      await client.query('UPDATE products SET category_id=NULL, status=\'archived\', is_active=false, updated_at=NOW() WHERE id=ANY($1::int[])', [staleIds]);
+    }
 
     for (const category of categories.rows) {
+      const seed = CATEGORY_COVERAGE_PRODUCTS[category.slug];
+      if (!seed) continue;
       const existing = await client.query<{ count: string }>(
-        'SELECT COUNT(*)::int AS count FROM products WHERE category_id=$1 AND is_active=true',
+        'SELECT COUNT(*)::int AS count FROM products WHERE category_id=$1 AND is_active=true AND sku NOT LIKE \'CAT-%\'',
         [category.id],
       );
       if (Number(existing.rows[0]?.count ?? 0) > 0) continue;
 
-      const departmentPhotos = DEPARTMENT_GALLERY_POOLS[category.slug] ?? [];
-      const galleryUrls = Array.from(new Set([
-        ...gallery(departmentPhotos),
-        ...fallbackPhotos,
-      ])).slice(0, 3);
       const safeSlug = this.slug(category.slug) || `category-${category.id}`;
-      const productSlug = `category-${category.id}-${safeSlug}-starter`;
-      const sku = `CAT-${category.id}-${safeSlug.toUpperCase().replace(/-/g, '-')}`;
-      const price = Number((29 + ((category.id * 17) % 171)).toFixed(2));
-      const discountPrice = Number((price * 0.9).toFixed(2));
-      const productName = `${category.name} Essentials Starter Item`;
-      const description = `A practical ${category.name.toLowerCase()} selection for everyday use, sourced for the TYUSHOP catalog and ready for nationwide delivery.`;
-      const specifications = JSON.stringify({
-        Category: category.name,
-        Collection: 'TYUSHOP Essentials',
-        Condition: 'Brand new',
-        Availability: 'Ready to ship',
-      });
+      const productSlug = `category-${category.id}-${safeSlug}`;
+      const sku = `CAT-${category.id}-${safeSlug.toUpperCase()}`;
+      const galleryUrls = gallery(seed.imageIds);
+      const brandId = await this.lookupId(client, 'brands', this.slug(seed.brand)) ?? await this.lookupId(client, 'brands', 'megabasics');
 
       const result = await client.query<{ id: number }>(`
         INSERT INTO products (category_id, brand_id, name, brand, slug, sku, description, selling_price, cost_price, status, price, discount_price, stock_quantity, low_stock_threshold, rating, reviews_count, image_url, gallery_urls, is_active, is_featured, is_new_arrival, is_best_seller, is_flash_sale, product_type, currency, specifications, created_at, updated_at)
         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,0,'active',$8,$9,24,4,4.5,12,$10,$11,true,false,true,false,false,'simple','USD',$12,NOW(),NOW())
         ON CONFLICT (sku) DO UPDATE SET category_id=EXCLUDED.category_id, brand_id=EXCLUDED.brand_id, name=EXCLUDED.name, brand=EXCLUDED.brand, slug=EXCLUDED.slug, description=EXCLUDED.description, selling_price=EXCLUDED.selling_price, status='active', price=EXCLUDED.price, discount_price=EXCLUDED.discount_price, stock_quantity=EXCLUDED.stock_quantity, low_stock_threshold=EXCLUDED.low_stock_threshold, rating=EXCLUDED.rating, reviews_count=EXCLUDED.reviews_count, image_url=EXCLUDED.image_url, gallery_urls=EXCLUDED.gallery_urls, is_active=true, is_new_arrival=true, product_type='simple', currency='USD', specifications=EXCLUDED.specifications, updated_at=NOW()
         RETURNING id
-      `, [category.id, brandId, productName, 'MegaBasics', productSlug, sku, description, price, discountPrice, galleryUrls[0], JSON.stringify(galleryUrls), specifications]);
+      `, [category.id, brandId, seed.name, seed.brand, productSlug, sku, seed.description, seed.price, seed.discountPrice, galleryUrls[0], JSON.stringify(galleryUrls), JSON.stringify({ Category: category.name, ...seed.specifications })]);
       const productId = result.rows[0]?.id;
       if (!productId) continue;
 
