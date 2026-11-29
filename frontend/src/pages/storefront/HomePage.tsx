@@ -236,53 +236,52 @@ export function HomePage() {
             <p className="section-kicker">{t('Shop by department', 'ជ្រើសរើសតាមផ្នែកទំនិញ')}</p>
             <h2 className="mt-1 text-xl font-bold tracking-tight sm:text-2xl">{t('Popular Departments', 'ផ្នែកទំនិញពេញនិយម')}</h2>
           </div>
-          <div className="flex items-center gap-2">
-            <div className="hidden items-center gap-1 sm:flex">
-              <button
-                type="button"
-                onClick={() => slideDepartments('back')}
-                disabled={!canSlideDepartmentsBack}
-                aria-label={t('Previous departments', 'ផ្នែកទំនិញមុន')}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-border bg-card text-foreground shadow-sm transition hover:border-primary/50 hover:text-primary disabled:pointer-events-none disabled:opacity-35"
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => slideDepartments('forward')}
-                disabled={!canSlideDepartmentsForward}
-                aria-label={t('More departments', 'ផ្នែកទំនិញបន្ថែម')}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-border bg-card text-foreground shadow-sm transition hover:border-primary/50 hover:text-primary disabled:pointer-events-none disabled:opacity-35"
-              >
-                <ChevronRight className="h-4 w-4" />
-              </button>
-            </div>
-            <Link to="/categories" className="text-xs font-semibold text-primary hover:underline flex items-center gap-1">
-              {t('All Departments', 'មើលប្រភេទទាំងអស់')} <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
+          <Link to="/categories" className="text-xs font-semibold text-primary hover:underline flex items-center gap-1">
+            {t('All Departments', 'មើលប្រភេទទាំងអស់')} <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
         </div>
 
-        <div
-          ref={departmentScrollerRef}
-          className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        >
-          {quickDepartments.map((dept) => {
-            const Icon = dept.icon
-            return (
-              <Link
-                key={dept.slug}
-                to={`/categories`}
-                className="quick-department-card group flex min-h-[8.25rem] w-[calc(50%_-_0.375rem)] shrink-0 snap-start flex-col items-center justify-center rounded-2xl border border-border/70 bg-card/85 p-4 text-center shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/50 hover:bg-card hover:shadow-lg sm:w-[calc(33.333%_-_0.5rem)] lg:w-[calc(16.666%_-_0.625rem)]"
-              >
-                <div className={`p-3 rounded-full bg-muted group-hover:scale-110 transition-transform ${dept.color}`}>
-                  <Icon className="w-5 h-5" />
-                </div>
-                <span className="text-xs font-bold mt-2 text-foreground line-clamp-1">{t(dept.name, dept.nameKm)}</span>
-                <span className="text-[10px] text-muted-foreground">{t('Department', 'ផ្នែកទំនិញ')}</span>
-              </Link>
-            )
-          })}
+        <div className="group/departments relative">
+          <div
+            ref={departmentScrollerRef}
+            className="flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
+            {quickDepartments.map((dept) => {
+              const Icon = dept.icon
+              return (
+                <Link
+                  key={dept.slug}
+                  to={`/categories`}
+                  className="quick-department-card group flex min-h-[8.25rem] w-[calc(50%_-_0.375rem)] shrink-0 snap-start flex-col items-center justify-center rounded-2xl border border-border/70 bg-card/85 p-4 text-center shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/50 hover:bg-card hover:shadow-lg sm:w-[calc(33.333%_-_0.5rem)] lg:w-[calc(16.666%_-_0.625rem)]"
+                >
+                  <div className={`p-3 rounded-full bg-muted group-hover:scale-110 transition-transform ${dept.color}`}>
+                    <Icon className="w-5 h-5" />
+                  </div>
+                  <span className="text-xs font-bold mt-2 text-foreground line-clamp-1">{t(dept.name, dept.nameKm)}</span>
+                  <span className="text-[10px] text-muted-foreground">{t('Department', 'ផ្នែកទំនិញ')}</span>
+                </Link>
+              )
+            })}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => slideDepartments('back')}
+            disabled={!canSlideDepartmentsBack}
+            aria-label={t('Previous departments', 'ផ្នែកទំនិញមុន')}
+            className="absolute left-0 top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-background/95 text-foreground shadow-lg ring-1 ring-border/70 transition hover:text-primary disabled:pointer-events-none disabled:opacity-0 sm:flex"
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => slideDepartments('forward')}
+            disabled={!canSlideDepartmentsForward}
+            aria-label={t('More departments', 'ផ្នែកទំនិញបន្ថែម')}
+            className="absolute right-0 top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-background/95 text-foreground shadow-lg ring-1 ring-border/70 transition hover:text-primary disabled:pointer-events-none disabled:opacity-0 sm:flex"
+          >
+            <ChevronRight className="h-4 w-4" />
+          </button>
         </div>
       </section>
 
