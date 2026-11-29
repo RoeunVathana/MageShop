@@ -62,6 +62,7 @@ export function ProductDetailPage() {
   const [loading, setLoading] = useState<boolean>(true)
   const [activeImage, setActiveImage] = useState<string>('')
   const [activeImageIndex, setActiveImageIndex] = useState<number>(0)
+  const [imageMotion, setImageMotion] = useState<'next' | 'prev'>('next')
   const [error, setError] = useState<string | null>(null)
 
   // Consolidate all images from product.image_url, product.gallery_urls, and variant images
@@ -106,6 +107,7 @@ export function ProductDetailPage() {
 
   const handlePrevImage = () => {
     if (allImages.length <= 1) return
+    setImageMotion('prev')
     setActiveImageIndex((prev) => {
       const nextIdx = (prev - 1 + allImages.length) % allImages.length
       setActiveImage(allImages[nextIdx])
@@ -115,6 +117,7 @@ export function ProductDetailPage() {
 
   const handleNextImage = () => {
     if (allImages.length <= 1) return
+    setImageMotion('next')
     setActiveImageIndex((prev) => {
       const nextIdx = (prev + 1) % allImages.length
       setActiveImage(allImages[nextIdx])
@@ -123,6 +126,7 @@ export function ProductDetailPage() {
   }
 
   const handleSelectThumbnail = (index: number) => {
+    setImageMotion(index >= activeImageIndex ? 'next' : 'prev')
     setActiveImageIndex(index)
     if (allImages[index]) {
       setActiveImage(allImages[index])
@@ -160,6 +164,7 @@ export function ProductDetailPage() {
   const handleSelectVariant = (variant: ProductVariantItem) => {
     setSelectedVariant(variant)
     setQuantity(1)
+    setImageMotion('next')
     if (variant.image_url) {
       setActiveImage(variant.image_url)
     }
@@ -319,9 +324,10 @@ export function ProductDetailPage() {
           <div className="relative aspect-square rounded-2xl overflow-hidden bg-slate-50/90 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 p-4 sm:p-6 flex items-center justify-center shadow-sm group">
             {displayImage ? (
               <img
+                key={`${displayImage}-${activeImageIndex}`}
                 src={displayImage}
                 alt={`${product.name} - slide ${activeImageIndex + 1}`}
-                className="w-full h-full object-contain max-h-full max-w-full transition-all duration-300 select-none"
+                className={`product-image-enter-${imageMotion} w-full h-full object-contain max-h-full max-w-full select-none`}
               />
             ) : (
               <div className="text-center text-muted-foreground p-8">
