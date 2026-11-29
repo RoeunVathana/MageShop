@@ -222,6 +222,10 @@ export class SeedService {
    * active products receive a stable starter product.
    */
   private async seedCategoryCoverageProducts(client: PoolClient): Promise<void> {
+    // This legacy test category came from an old form fixture, not the
+    // storefront taxonomy. Keep it out of the public category navigation.
+    await client.query("UPDATE categories SET is_active=false, updated_at=NOW() WHERE slug='gregory-carroll'");
+
     const categories = await client.query<{ id: number; slug: string; name: string }>(`
       SELECT id, slug, name
       FROM categories
