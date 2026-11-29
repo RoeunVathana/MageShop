@@ -387,7 +387,7 @@ const ADDITIONAL_SEED_PRODUCTS: AdditionalProductSeed[] = [
   },
   {
     name: 'HONOR Magic6 Pro AI Smartphone', slug: 'honor-magic6-pro-ai-smartphone', sku: 'PHN-HON-M6PRO', legacyCategorySlug: 'smartphones', universalCategorySlug: 'smartphones', brand: 'Honor',
-    description: 'Premium curved-screen smartphone with advanced eye comfort, powerful cameras, and dependable battery endurance.', price: 899, discountPrice: 799, stockQuantity: 17, rating: 4.6, reviewsCount: 39, photoIds: ['1605236453806-3f33b8a2c9f1'],
+    description: 'Premium curved-screen smartphone with advanced eye comfort, powerful cameras, and dependable battery endurance.', price: 899, discountPrice: 799, stockQuantity: 17, rating: 4.6, reviewsCount: 39, photoIds: ['1565849904461-04a58ad377e0'],
     specifications: { Processor: 'Snapdragon 8 Gen 3', RAM: '12GB', Storage: '512GB', Camera: '180MP Periscope Telephoto', Display: '6.8-inch OLED' },
   },
   {
@@ -492,7 +492,7 @@ const ADDITIONAL_SEED_PRODUCTS: AdditionalProductSeed[] = [
   },
   {
     name: 'Sony Alpha a6700 Mirrorless Body', slug: 'sony-alpha-a6700-mirrorless-body', sku: 'CAM-SON-A6700', legacyCategorySlug: 'drones', universalCategorySlug: 'cameras-photography', brand: 'Sony',
-    description: 'Compact interchangeable-lens camera with excellent autofocus, detailed stills, and cinematic 4K recording.', price: 1399, discountPrice: 1249, stockQuantity: 5, rating: 4.9, reviewsCount: 38, photoIds: ['1510127034890-ba27508e9f5c'], isFeatured: true,
+    description: 'Compact interchangeable-lens camera with excellent autofocus, detailed stills, and cinematic 4K recording.', price: 1399, discountPrice: 1249, stockQuantity: 5, rating: 4.9, reviewsCount: 38, photoIds: ['1516035069371-29a1b244cc32'], isFeatured: true,
     specifications: { Sensor: '26MP APS-C', Video: '4K 120p', Autofocus: 'AI subject recognition', Stabilization: '5-axis optical' },
   },
   {
@@ -527,12 +527,12 @@ const ADDITIONAL_SEED_PRODUCTS: AdditionalProductSeed[] = [
   },
   {
     name: 'Puma Velocity Nitro 3 Trainers', slug: 'puma-velocity-nitro-3-trainers', sku: 'FSH-PUM-VN3', legacyCategorySlug: 'fashion', universalCategorySlug: 'shoes-bags', brand: 'Puma',
-    description: 'Comfortable running trainers with responsive foam, secure heel support, and durable all-weather outsole grip.', price: 130, discountPrice: 109, stockQuantity: 29, rating: 4.6, reviewsCount: 63, photoIds: ['1548883354-94bcfe321c7'],
+    description: 'Comfortable running trainers with responsive foam, secure heel support, and durable all-weather outsole grip.', price: 130, discountPrice: 109, stockQuantity: 29, rating: 4.6, reviewsCount: 63, photoIds: ['1608231387042-66d1773070a5'],
     specifications: { Type: 'Daily training', Cushioning: 'NITROFOAM', Upper: 'Engineered mesh', Sizes: 'EU 39–46' },
   },
   {
     name: 'Zara Linen Blend Summer Dress', slug: 'zara-linen-blend-summer-dress', sku: 'FSH-ZAR-LINEN', legacyCategorySlug: 'fashion', universalCategorySlug: 'womens-fashion', brand: 'Zara',
-    description: 'Lightweight linen-blend dress with an easy summer silhouette for casual days, holidays, and warm evenings.', price: 79, discountPrice: 65, stockQuantity: 27, rating: 4.5, reviewsCount: 48, photoIds: ['1460353581641-37b9add8a0fc'], isNewArrival: true,
+    description: 'Lightweight linen-blend dress with an easy summer silhouette for casual days, holidays, and warm evenings.', price: 79, discountPrice: 65, stockQuantity: 27, rating: 4.5, reviewsCount: 48, photoIds: ['1496747611176-843222e1e57c'], isNewArrival: true,
     specifications: { Fit: 'Relaxed fit', Material: 'Linen and viscose blend', Closure: 'Back zip', Sizes: 'XS–XL' },
   },
 ];

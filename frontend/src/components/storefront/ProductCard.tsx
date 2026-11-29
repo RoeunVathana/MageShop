@@ -111,18 +111,21 @@ export function ProductCard({ product: p, className = '' }: ProductCardProps) {
         {/* Top Product Media Frame */}
         <div className="product-card-media relative box-border aspect-[1.12] w-full overflow-hidden rounded-t-2xl bg-gradient-to-br from-slate-50 via-slate-100/50 to-slate-100/20 !m-0 !p-0 sm:aspect-[1.32] dark:from-slate-950 dark:via-slate-900/60 dark:to-slate-900/30">
           <Link to={`/products/${p.slug || p.id}`} className="absolute inset-0 !m-0 !p-0 block">
-            {p.image_url ? (
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-slate-100 via-white to-blue-50 text-slate-400 dark:from-slate-950 dark:via-slate-900 dark:to-indigo-950 dark:text-slate-500">
+              <ShoppingBag className="h-12 w-12 opacity-40" />
+              <span className="max-w-[75%] truncate text-[10px] font-bold uppercase tracking-wider opacity-70">{brandName || categoryName}</span>
+            </div>
+            {p.image_url && (
               <img
                 src={p.image_url}
                 alt={p.name}
                 loading="lazy"
                 decoding="async"
                 className="absolute inset-0 !m-0 !p-0 block h-full w-full object-cover scale-[1.01] group-hover:scale-105 transition-transform duration-500 ease-out select-none"
+                onError={(event) => {
+                  event.currentTarget.style.display = 'none'
+                }}
               />
-            ) : (
-              <div className="w-full h-full flex items-center justify-center text-muted-foreground/40">
-                <ShoppingBag className="w-14 h-14" />
-              </div>
             )}
           </Link>
 
