@@ -245,6 +245,7 @@ export function ProductDetailPage() {
   const isOutOfStock = currentStock <= 0
   const isLowStock = !isOutOfStock && currentStock <= product.low_stock_threshold
   const productDescription = product.description?.trim() || `Buy ${product.name} from TYUSHOP Cambodia with secure checkout and delivery tracking.`
+  const technicalSpecifications = Object.entries(product.specifications ?? {}).filter(([, value]) => value !== null && value !== undefined && String(value).trim())
   const productJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Product',
@@ -482,8 +483,8 @@ export function ProductDetailPage() {
                 </div>
                 <p className="text-xs text-muted-foreground">
                   {t(
-                    'Official catalog pricing. All taxes included where applicable.',
-                    'តម្លៃស្តង់ដារផ្លូវការ។ រួមបញ្ចូលពន្ធអាករតាមច្បាប់កំណត់។'
+                    'TYUSHOP marketplace price. Taxes and delivery fees may vary by order.',
+                    'តម្លៃលក់នៅលើផ្សារ TYUSHOP។ ពន្ធ និងថ្លៃដឹកជញ្ជូនអាចប្រែប្រួលតាមការបញ្ជាទិញ។'
                   )}
                 </p>
               </div>
@@ -646,7 +647,7 @@ export function ProductDetailPage() {
       </div>
 
       {/* Specifications & Dynamic Attributes Table */}
-      {(product.attributes && product.attributes.length > 0) || product.weight || product.dimensions ? (
+      {(technicalSpecifications.length > 0 || (product.attributes && product.attributes.length > 0) || product.weight || product.dimensions) ? (
         <div className="space-y-4 pt-6 border-t">
           <h2 className="text-xl font-black tracking-tight flex items-center gap-2">
             <SlidersHorizontal className="w-5 h-5 text-primary" />
@@ -664,12 +665,32 @@ export function ProductDetailPage() {
                     <td className="p-3.5 font-bold text-foreground">{product.brand}</td>
                   </tr>
                 )}
+                {technicalSpecifications.map(([key, value]) => (
+                  <tr key={`spec-${key}`} className="hover:bg-muted/20">
+                    <td className="w-1/3 p-3.5 font-semibold capitalize text-muted-foreground bg-muted/30">
+                      {key.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ')}
+                    </td>
+                    <td className="p-3.5 font-medium text-foreground">
+                      {typeof value === 'object' ? JSON.stringify(value) : String(value)}
+                    </td>
+                  </tr>
+                ))}
                 {product.weight && (
                   <tr className="hover:bg-muted/20">
                     <td className="w-1/3 p-3.5 font-semibold text-muted-foreground bg-muted/30">
                       Shipping Weight
                     </td>
                     <td className="p-3.5 font-mono text-foreground">{product.weight} kg</td>
+                  </tr>
+                )}
+                {product.dimensions && (
+                  <tr className="hover:bg-muted/20">
+                    <td className="w-1/3 p-3.5 font-semibold text-muted-foreground bg-muted/30">
+                      Dimensions
+                    </td>
+                    <td className="p-3.5 font-mono text-foreground">
+                      {[product.dimensions.length, product.dimensions.width, product.dimensions.height].filter((value) => value !== undefined && value !== null).join(' × ')} {product.dimensions.unit || ''}
+                    </td>
                   </tr>
                 )}
                 {product.attributes?.map((attr) => (

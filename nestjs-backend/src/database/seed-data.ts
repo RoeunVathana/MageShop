@@ -312,6 +312,8 @@ interface AdditionalProductSeed {
   rating: number;
   reviewsCount: number;
   photoIds: string[];
+  imageUrl?: string;
+  galleryUrls?: string[];
   specifications: Record<string, string>;
   isFeatured?: boolean;
   isBestSeller?: boolean;
@@ -320,12 +322,12 @@ interface AdditionalProductSeed {
 }
 
 const additionalProduct = (product: AdditionalProductSeed): SeedProduct => {
-  const galleryUrls = gallery(product.photoIds);
+  const galleryUrls = product.galleryUrls ?? gallery(product.photoIds);
   return {
     ...product,
     discountPrice: product.discountPrice ?? null,
     lowStockThreshold: Math.max(2, Math.ceil(product.stockQuantity / 10)),
-    imageUrl: galleryUrls[0],
+    imageUrl: product.imageUrl ?? galleryUrls[0],
     galleryUrls,
     isFeatured: product.isFeatured ?? false,
     isBestSeller: product.isBestSeller ?? false,
@@ -361,9 +363,27 @@ const ADDITIONAL_SEED_PRODUCTS: AdditionalProductSeed[] = [
     specifications: { Processor: 'Intel Core Ultra 5', RAM: '16GB', Storage: '512GB SSD', Display: '14-inch 2.8K OLED' },
   },
   {
-    name: 'Microsoft Surface Laptop 6', slug: 'microsoft-surface-laptop-6', sku: 'LAP-MIC-SL6', legacyCategorySlug: 'laptops', universalCategorySlug: 'laptops-ultrabooks', brand: 'Microsoft',
-    description: 'Clean Windows productivity in a refined aluminum body with a comfortable keyboard and sharp PixelSense display.', price: 1299, discountPrice: 1149, stockQuantity: 14, rating: 4.6, reviewsCount: 42, photoIds: ['1593642702821-c8da6771f0c6'],
-    specifications: { Processor: 'Snapdragon X Elite', RAM: '16GB', Storage: '512GB SSD', Display: '13.8-inch Touch' },
+    name: 'Microsoft Surface Laptop 6 for Business 15-inch', slug: 'microsoft-surface-laptop-6', sku: 'LAP-MIC-SL6', legacyCategorySlug: 'laptops', universalCategorySlug: 'laptops-ultrabooks', brand: 'Microsoft',
+    description: 'Microsoft Surface Laptop 6 for Business with Intel Core Ultra 7 165H, 16GB LPDDR5x memory, a removable 512GB Gen 4 SSD, and a 15-inch PixelSense touchscreen. Built for professional Windows 11 work with Thunderbolt 4, Wi-Fi 6E, Windows Hello, and up to 19 hours of typical device usage.', price: 1299, discountPrice: 1149, stockQuantity: 14, rating: 4.6, reviewsCount: 42, photoIds: [],
+    imageUrl: 'https://cdn-dynmedia-1.microsoft.com/is/image/microsoftcorp/SPZ1B-Platinum-15-BB-00?bgc=FFFFFFFF&extendN=0.12%2C0.12%2C0.12%2C0.12&fmt=jpg&hei=705&qlt=90&wid=1253',
+    galleryUrls: ['https://cdn-dynmedia-1.microsoft.com/is/image/microsoftcorp/SPZ1B-Platinum-15-BB-00?bgc=FFFFFFFF&extendN=0.12%2C0.12%2C0.12%2C0.12&fmt=jpg&hei=705&qlt=90&wid=1253'],
+    specifications: {
+      Model: 'Surface Laptop 6 for Business (15-inch)',
+      Processor: 'Intel Core Ultra 7 165H',
+      NPU: 'Intel AI Boost',
+      Graphics: 'Intel Arc Graphics',
+      Memory: '16GB LPDDR5x RAM',
+      Storage: '512GB removable Gen 4 SSD',
+      Display: '15-inch PixelSense touchscreen, 2496 x 1664, 201 PPI, 3:2 aspect ratio',
+      Battery: 'Up to 19 hours typical device usage',
+      Ports: '2 x USB-C USB4 / Thunderbolt 4, USB-A 3.1, 3.5mm headset jack, Surface Connect',
+      Connectivity: 'Wi-Fi 6E and Bluetooth 5.3',
+      Camera: '1080p Surface Studio Camera with Windows Hello',
+      Audio: 'Omnisonic speakers with Dolby Atmos and dual Studio Mics',
+      Weight: '3.70 lbs (1.68 kg)',
+      OperatingSystem: 'Windows 11 Pro',
+      Warranty: '1-year limited hardware warranty',
+    },
   },
   {
     name: 'Razer Blade 15 Gaming Laptop', slug: 'razer-blade-15-gaming-laptop', sku: 'LAP-RAZ-BLADE15', legacyCategorySlug: 'laptops', universalCategorySlug: 'laptops-ultrabooks', brand: 'Razer',
