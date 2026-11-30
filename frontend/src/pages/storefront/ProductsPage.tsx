@@ -37,6 +37,9 @@ import type { Brand } from '@/types/brand.types'
 import { SeoHead } from '@/components/seo/SeoHead'
 import { Pagination } from '@/components/common/Pagination'
 
+const PRODUCT_PAGE_SIZE_OPTIONS = [12, 24, 48, 100]
+const DEFAULT_PRODUCT_PAGE_SIZE = PRODUCT_PAGE_SIZE_OPTIONS[0]
+
 export function ProductsPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const { toast } = useToast()
@@ -57,6 +60,10 @@ export function ProductsPage() {
   const currentBrand = searchParams.get('brand') || ''
   const currentSearch = searchParams.get('search') || ''
   const currentType = (searchParams.get('product_type') as ProductType | 'all') || 'all'
+  const requestedPerPage = Number(searchParams.get('per_page') || DEFAULT_PRODUCT_PAGE_SIZE)
+  const currentPerPage = PRODUCT_PAGE_SIZE_OPTIONS.includes(requestedPerPage)
+    ? requestedPerPage
+    : DEFAULT_PRODUCT_PAGE_SIZE
   const currentSort = searchParams.get('sort_by') || 'created_at'
   const currentSortDir = (searchParams.get('sort_direction') as 'asc' | 'desc') || 'desc'
   const minPrice = searchParams.get('min_price') || ''
@@ -99,7 +106,7 @@ export function ProductsPage() {
 
     const params: any = {
       page: currentPage,
-      per_page: 12,
+      per_page: currentPerPage,
       view: 'card',
       status: 'active',
     }
@@ -212,7 +219,7 @@ export function ProductsPage() {
   }, [categories, categorySearchInput])
 
   return (
-    <div className="container mx-auto max-w-[1440px] space-y-8 px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
+    <div className="mx-auto w-full max-w-none space-y-8 px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
       <SeoHead
         title="All Products | TYUSHOP Cambodia"
         description="Browse and search TYUSHOP's Cambodia marketplace for electronics, mobile phones, fashion, home, beauty and everyday products."
@@ -673,7 +680,9 @@ export function ProductsPage() {
             currentPage={currentPage}
             totalPages={totalPages}
             totalItems={totalProducts}
-            perPage={12}
+            perPage={currentPerPage}
+            onPerPageChange={(perPage) => updateParam('per_page', perPage.toString())}
+            perPageOptions={PRODUCT_PAGE_SIZE_OPTIONS}
             itemName={t('products', 'ទំនិញ')}
             labels={{
               showing: t('Showing', 'បង្ហាញ'),
