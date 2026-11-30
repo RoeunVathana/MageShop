@@ -254,17 +254,14 @@ export function ProductsPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-7 xl:gap-8">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-7 xl:gap-8">
         {/* Filters Sidebar */}
         <aside className={cn('space-y-6 lg:sticky lg:top-24 lg:self-start', isMobileFilterOpen ? 'block' : 'hidden lg:block')}>
-          <div className="overflow-hidden rounded-3xl border border-border/70 bg-card shadow-[0_12px_34px_hsl(222_47%_11%_/_0.08)] lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto">
-            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-border/70 bg-gradient-to-r from-primary/[0.08] via-card to-card px-5 py-4 backdrop-blur">
-              <div className="flex items-center gap-2 text-sm font-bold">
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary/10">
-                  <Filter className="w-4 h-4 text-primary" />
-                </span>
-                <span>{t('Filter Results', 'តម្រងស្វែងរក')}</span>
-                {activeFilterCount > 0 && <Badge className="h-5 rounded-full bg-primary px-2 text-[10px]">{activeFilterCount}</Badge>}
+          <div className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto">
+            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-border/70 bg-card px-5 py-4">
+              <div className="flex items-center gap-2 text-base font-bold">
+                <span>{t('Filter', 'តម្រង')}</span>
+                {activeFilterCount > 0 && <Badge className="h-5 rounded-full px-2 text-[10px]">{activeFilterCount}</Badge>}
               </div>
               {hasActiveFilters && (
                 <button
@@ -278,8 +275,8 @@ export function ProductsPage() {
             </div>
 
             {/* Keyword Search */}
-            <form onSubmit={handleSearchSubmit} className="space-y-3 border-b border-border/60 px-5 py-5">
-              <label className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+            <form onSubmit={handleSearchSubmit} className="space-y-3 border-b border-border/60 px-5 py-4">
+              <label className="text-xs font-bold text-foreground">
                 {t('Search Catalog', 'ស្វែងរកទំនិញ')}
               </label>
               <div className="relative">
@@ -314,9 +311,9 @@ export function ProductsPage() {
             </form>
 
             {/* Departments / Categories Tree */}
-            <div className="space-y-3 border-b border-border/60 px-5 py-5">
+            <div className="space-y-3 border-b border-border/60 px-5 py-4">
               <div className="flex items-center justify-between">
-                <label className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+                <label className="text-xs font-bold text-foreground">
                   {t('Departments', 'ប្រភេទទំនិញ')}
                 </label>
                 {currentCategory && (
@@ -353,10 +350,10 @@ export function ProductsPage() {
                 <button
                   type="button"
                   onClick={() => updateParam('category_id', null)}
-                  className={`flex min-h-9 w-full items-center justify-between rounded-lg px-3 py-2 text-left transition-colors ${
+                  className={`flex min-h-9 w-full items-center justify-between rounded-lg px-2 py-2 text-left text-xs transition-colors ${
                     !currentCategory
-                      ? 'bg-primary text-primary-foreground font-bold'
-                      : 'hover:bg-muted text-muted-foreground'
+                      ? 'bg-primary/10 text-primary font-bold'
+                      : 'text-muted-foreground hover:bg-muted/70'
                   }`}
                 >
                   <span>{t('All Departments', 'ប្រភេទទំនិញទាំងអស់')}</span>
@@ -376,10 +373,10 @@ export function ProductsPage() {
                   return (
                     <div key={cat.id} className="space-y-1">
                       <div
-                        className={`flex min-h-9 w-full cursor-pointer items-center justify-between rounded-xl border px-3 py-2 transition-colors ${
+                        className={`flex min-h-9 w-full cursor-pointer items-center justify-between rounded-lg px-2 py-2 text-xs transition-colors ${
                           isSelected
-                            ? 'border-primary bg-primary text-primary-foreground font-bold shadow-sm'
-                            : 'border-transparent hover:border-border/70 hover:bg-muted/70 text-foreground'
+                            ? 'bg-primary/10 text-primary font-bold'
+                            : 'text-foreground hover:bg-muted/70'
                         }`}
                         onClick={() => updateParam('category_id', cat.id.toString())}
                       >
@@ -433,11 +430,11 @@ export function ProductsPage() {
             </div>
 
             {/* Product Type Filter */}
-            <div className="space-y-3 border-b border-border/60 px-5 py-5">
-              <label className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+            <div className="space-y-3 border-b border-border/60 px-5 py-4">
+              <label className="text-xs font-bold text-foreground">
                 {t('Product Type', 'ប្រភេទផលិតផល')}
               </label>
-              <div className="grid grid-cols-2 gap-2 text-xs">
+              <div className="space-y-1 text-xs">
                 {[
                   { label: t('All Types', 'ទាំងអស់'), value: 'all' },
                   { label: t('Simple', 'ទូទៅ'), value: 'simple' },
@@ -448,12 +445,15 @@ export function ProductsPage() {
                     key={pt.value}
                     type="button"
                     onClick={() => updateParam('product_type', pt.value)}
-                    className={`min-h-10 rounded-xl border px-2 py-2 text-xs font-semibold text-center transition-all ${
+                    className={`flex min-h-9 w-full items-center gap-2 rounded-lg border px-2.5 py-2 text-left text-xs font-medium transition-all ${
                       currentType === pt.value
-                        ? 'bg-primary text-primary-foreground border-primary font-bold'
-                        : 'hover:bg-muted border-input'
+                        ? 'border-primary/30 bg-primary/10 text-primary font-bold'
+                        : 'border-transparent hover:bg-muted text-foreground'
                     }`}
                   >
+                    <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${currentType === pt.value ? 'border-primary bg-primary text-primary-foreground' : 'border-input bg-background'}`}>
+                      {currentType === pt.value && <Check className="h-3 w-3" />}
+                    </span>
                     {pt.label}
                   </button>
                 ))}
@@ -461,8 +461,8 @@ export function ProductsPage() {
             </div>
 
             {/* Price Range Filter */}
-            <div className="space-y-3 border-b border-border/60 px-5 py-5">
-              <label className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+            <div className="space-y-3 border-b border-border/60 px-5 py-4">
+              <label className="text-xs font-bold text-foreground">
                 {t('Price Range (USD)', 'ចន្លោះតម្លៃ (ដុល្លារ)')}
               </label>
               <div className="flex items-center gap-2">
@@ -472,7 +472,7 @@ export function ProductsPage() {
                   placeholder={t('Min $', 'ទាបបំផុត $')}
                   value={minPriceInput}
                   onChange={(e) => setMinPriceInput(e.target.value)}
-                  className="h-10 rounded-xl border-border/70 bg-muted/30 text-xs"
+                  className="h-9 rounded-lg border-border/70 bg-background text-xs"
                 />
                 <span className="text-muted-foreground">-</span>
                 <Input
@@ -481,7 +481,7 @@ export function ProductsPage() {
                   placeholder={t('Max $', 'ខ្ពស់បំផុត $')}
                   value={maxPriceInput}
                   onChange={(e) => setMaxPriceInput(e.target.value)}
-                  className="h-10 rounded-xl border-border/70 bg-muted/30 text-xs"
+                  className="h-9 rounded-lg border-border/70 bg-background text-xs"
                 />
               </div>
               <Button
@@ -489,7 +489,7 @@ export function ProductsPage() {
                 size="sm"
                 variant="outline"
                 onClick={handlePriceApply}
-                className="mt-1 h-10 w-full rounded-xl text-xs font-bold"
+                className="mt-1 h-9 w-full rounded-lg text-xs font-bold"
               >
                 {t('Apply Price', 'អនុវត្តតម្លៃ')}
               </Button>
@@ -497,9 +497,9 @@ export function ProductsPage() {
 
             {/* Brand Filter */}
             {brands.length > 0 && (
-              <div className="space-y-3 px-5 py-5">
+              <div className="space-y-3 px-5 py-4">
                 <div className="flex items-center justify-between">
-                  <label className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+                  <label className="text-xs font-bold text-foreground">
                     {t('Featured Brands', 'ម៉ាកយីហោល្បីៗ')}
                   </label>
                   {currentBrand && (
@@ -520,7 +520,7 @@ export function ProductsPage() {
                         key={b.id}
                         type="button"
                         onClick={() => updateParam('brand', isSelected ? '' : b.name)}
-                        className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition-all ${
+                        className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-all ${
                           isSelected
                             ? 'bg-primary text-primary-foreground border-primary font-bold shadow-sm'
                             : 'bg-background hover:bg-muted border-input text-foreground'
@@ -535,7 +535,7 @@ export function ProductsPage() {
             )}
 
             <div className="border-t bg-muted/20 px-5 py-4 lg:hidden">
-              <Button type="button" className="h-11 w-full rounded-xl text-xs font-bold shadow-sm" onClick={() => setIsMobileFilterOpen(false)}>
+              <Button type="button" className="h-10 w-full rounded-lg text-xs font-bold shadow-sm" onClick={() => setIsMobileFilterOpen(false)}>
                 {t(`View ${totalProducts} products`, `មើលទំនិញ ${totalProducts} មុខ`)}
               </Button>
             </div>
