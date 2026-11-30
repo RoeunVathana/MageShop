@@ -8,8 +8,9 @@ export class SecurityRateLimitMiddleware implements NestMiddleware {
   constructor(private readonly security: SecurityService) {}
 
   async use(request: Request, response: Response, next: NextFunction): Promise<void> {
-    const forwarded = String(request.headers['x-forwarded-for'] ?? '').split(',')[0].trim();
-    const ipAddress = forwarded || request.ip || request.socket.remoteAddress || 'unknown';
+    // Express resolves the trusted proxy chain because `trust proxy` is configured in main.ts.
+    // Do not trust a client-supplied X-Forwarded-For value directly.
+    const ipAddress = request.ip || request.socket.remoteAddress || 'unknown';
     const result = await this.security.checkRequest(ipAddress, request.path, request.method);
     if (!result.allowed) {
       response.setHeader('Retry-After', String(result.retryAfterSeconds));

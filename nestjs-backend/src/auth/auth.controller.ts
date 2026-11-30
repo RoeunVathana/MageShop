@@ -22,8 +22,8 @@ export class AuthController {
 
   @Post('login')
   async login(@Body() body: Record<string, unknown>, @Req() request: Request): Promise<Record<string, unknown>> {
-    const forwarded = String(request.headers['x-forwarded-for'] ?? '').split(',')[0].trim();
-    const ipAddress = forwarded || request.ip || request.socket.remoteAddress || 'unknown';
+    // Use Express's trusted proxy resolution rather than accepting a raw client header.
+    const ipAddress = request.ip || request.socket.remoteAddress || 'unknown';
     const result = await this.auth.login(body, ipAddress);
     return {
       status: 'success',
