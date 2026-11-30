@@ -1741,3 +1741,393 @@ html[lang='km'] :where(code, pre, .font-mono),
 html.khmer-mode :where(code, pre, .font-mono) {
   font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace !important;
 }
+
+/* ============================================================================
+   STOREFRONT VISUAL REFINEMENT
+   One final, shared layer for the public shop. The storefront has many pages
+   and card variants, so these tokens keep typography, surfaces, spacing, and
+   responsive behavior consistent without changing page behavior.
+   ============================================================================ */
+:root {
+  --storefront-ink: 222 47% 11%;
+  --storefront-muted: 215 20% 43%;
+  --storefront-line: 214 32% 89%;
+  --storefront-surface: 0 0% 100%;
+  --storefront-shadow: 0 10px 30px hsl(222 47% 11% / 0.055);
+  --storefront-shadow-hover: 0 18px 42px hsl(222 47% 11% / 0.12);
+  --storefront-radius: 1.25rem;
+}
+
+.dark {
+  --storefront-ink: 210 40% 98%;
+  --storefront-muted: 215 20% 68%;
+  --storefront-line: 217 33% 22%;
+  --storefront-surface: 222 47% 9%;
+  --storefront-shadow: 0 10px 30px hsl(222 47% 2% / 0.24);
+  --storefront-shadow-hover: 0 18px 42px hsl(222 47% 2% / 0.42);
+}
+
+.storefront-shell {
+  color: hsl(var(--storefront-ink));
+}
+
+.storefront-main {
+  min-width: 0;
+  overflow: clip;
+}
+
+.storefront-main .container {
+  width: min(100%, 90rem);
+}
+
+.storefront-main :where(h1, h2, h3, h4, h5, h6) {
+  color: hsl(var(--storefront-ink));
+  font-weight: 750;
+  letter-spacing: -0.025em;
+}
+
+.storefront-main :where(p, li, label, dt, dd) {
+  color: hsl(var(--storefront-muted));
+}
+
+.storefront-main :where(a, button, select, input, textarea) {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.storefront-main :where(input, select, textarea) {
+  border-color: hsl(var(--storefront-line));
+  background-color: hsl(var(--storefront-surface) / 0.92);
+  box-shadow: 0 1px 2px hsl(222 47% 11% / 0.03);
+  transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+}
+
+.storefront-main :where(input, select, textarea):focus {
+  border-color: hsl(var(--primary) / 0.62);
+  background-color: hsl(var(--storefront-surface));
+  box-shadow: 0 0 0 4px hsl(var(--primary) / 0.11);
+  outline: none;
+}
+
+/* Shared surface language for cards used by home, catalog, brands, FAQ, cart,
+   contact, seller registration, and product detail pages. */
+.storefront-main :where(
+  .surface-card,
+  .ui-card,
+  .feature-highlight-card,
+  .quick-department-card,
+  .product-card,
+  .rounded-2xl.border.bg-card,
+  .rounded-3xl.border.bg-card
+) {
+  border-color: hsl(var(--storefront-line) / 0.9);
+  border-radius: var(--storefront-radius);
+  background-color: hsl(var(--storefront-surface) / 0.94);
+  box-shadow: var(--storefront-shadow);
+  transition: border-color 200ms ease, box-shadow 220ms ease, transform 220ms ease, background-color 200ms ease;
+}
+
+.storefront-main :where(
+  .surface-card,
+  .ui-card,
+  .feature-highlight-card,
+  .quick-department-card,
+  .product-card,
+  .rounded-2xl.border.bg-card,
+  .rounded-3xl.border.bg-card
+):hover {
+  border-color: hsl(var(--primary) / 0.28);
+  box-shadow: var(--storefront-shadow-hover);
+}
+
+.storefront-main :where(.surface-card, .ui-card, .feature-highlight-card, .quick-department-card, .product-card):focus-within {
+  border-color: hsl(var(--primary) / 0.42);
+  box-shadow: 0 0 0 4px hsl(var(--primary) / 0.08), var(--storefront-shadow-hover);
+}
+
+/* Header and navigation: slightly shorter, calmer, and more polished while
+   preserving the existing account/category popover stacking behavior. */
+#storefront-navigation {
+  border-bottom-color: hsl(var(--storefront-line) / 0.85);
+  background: hsl(var(--background) / 0.94);
+  box-shadow: 0 6px 24px hsl(222 47% 11% / 0.06);
+  backdrop-filter: blur(18px) saturate(140%);
+}
+
+#storefront-navigation header {
+  border-bottom-color: hsl(var(--storefront-line) / 0.78);
+  background: hsl(var(--background) / 0.82);
+}
+
+#storefront-navigation nav {
+  border-bottom-color: hsl(var(--storefront-line) / 0.78);
+  background: hsl(var(--background) / 0.76);
+}
+
+#storefront-navigation nav > .container {
+  min-height: 3.35rem;
+}
+
+/* Full-width navigation rows. Tailwind's centered `.container` was leaving
+   wide desktop screens with large empty side gutters even though the bars
+   themselves already stretched edge-to-edge. Keep only a comfortable gutter
+   so the controls use the full available viewport. */
+#storefront-navigation > div > .container,
+#storefront-navigation > header > .container,
+#storefront-navigation > nav > .container {
+  width: 100%;
+  max-width: none !important;
+  margin-inline: 0;
+  padding-inline: clamp(1rem, 4vw, 4.5rem);
+}
+
+#storefront-navigation > nav > .container {
+  gap: clamp(0.75rem, 2vw, 2.5rem);
+}
+
+@media (max-width: 1023px) {
+  #storefront-navigation > div > .container,
+  #storefront-navigation > header > .container,
+  #storefront-navigation > nav > .container {
+    padding-inline: 1rem;
+  }
+}
+
+#storefront-navigation nav a,
+#storefront-navigation nav button {
+  font-weight: 650;
+}
+
+#storefront-navigation header input {
+  height: 2.9rem;
+  border-color: hsl(var(--storefront-line));
+  background: hsl(var(--muted) / 0.28);
+}
+
+.section-heading {
+  align-items: flex-end;
+  margin-bottom: 0.25rem;
+}
+
+.section-heading h2 {
+  letter-spacing: -0.035em;
+}
+
+.section-kicker {
+  color: hsl(var(--primary));
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.11em;
+  line-height: 1.45;
+}
+
+/* Product cards: clearer hierarchy, stable heights, and a real image frame so
+   cards line up even when product names have different lengths. */
+.product-card {
+  border-radius: 1.35rem !important;
+  background: hsl(var(--storefront-surface)) !important;
+  box-shadow: var(--storefront-shadow) !important;
+}
+
+.product-card:hover {
+  transform: translateY(-4px);
+  border-color: hsl(var(--primary) / 0.35) !important;
+  box-shadow: var(--storefront-shadow-hover) !important;
+}
+
+.product-card-media {
+  aspect-ratio: 1.08 / 1 !important;
+  background: linear-gradient(145deg, hsl(210 40% 98%), hsl(214 32% 94%)) !important;
+}
+
+.dark .product-card-media {
+  background: linear-gradient(145deg, hsl(222 47% 13%), hsl(217 33% 18%)) !important;
+}
+
+.product-card-media img {
+  object-fit: cover;
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1), filter 220ms ease;
+}
+
+.product-card:hover .product-card-media img {
+  filter: saturate(1.04) contrast(1.015);
+}
+
+.product-card-body {
+  display: flex;
+  min-height: 10.75rem;
+  flex-direction: column;
+  gap: 0.7rem !important;
+  padding: 1rem !important;
+}
+
+.product-card-meta {
+  min-height: 1.3rem;
+  font-size: 0.68rem !important;
+}
+
+.product-card-title {
+  min-height: 2.8rem !important;
+  color: hsl(var(--storefront-ink)) !important;
+  font-size: 0.93rem !important;
+  font-weight: 750 !important;
+  line-height: 1.5 !important;
+}
+
+.product-card-price-row {
+  min-height: 2.1rem;
+  margin-top: auto;
+}
+
+.product-card-price {
+  color: hsl(var(--storefront-ink)) !important;
+  font-size: 1.22rem !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.03em;
+}
+
+.product-card-stock {
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.product-card-perks {
+  min-height: 1.55rem;
+  align-items: center;
+  border-top-color: hsl(var(--storefront-line) / 0.72) !important;
+  padding-top: 0.55rem !important;
+}
+
+.product-card-actions {
+  padding: 0 1rem 1rem !important;
+}
+
+.product-card-add-button {
+  min-height: 2.65rem;
+  border-radius: 0.9rem !important;
+  font-size: 0.78rem !important;
+  box-shadow: 0 7px 16px hsl(var(--primary) / 0.18) !important;
+}
+
+.product-card-actions > a > button {
+  min-height: 2.65rem;
+  min-width: 2.65rem;
+  border-radius: 0.9rem !important;
+}
+
+/* Catalog controls and page hero get the same surface treatment as cards. */
+.storefront-main :where(.page-title, h1.text-3xl, h1.text-4xl) {
+  letter-spacing: -0.045em;
+}
+
+.storefront-main :where(.rounded-3xl.border.border-primary\/10, .rounded-3xl.border-primary\/20) {
+  box-shadow: var(--storefront-shadow);
+}
+
+.storefront-main :where(.rounded-2xl.border, .rounded-3xl.border) {
+  border-color: hsl(var(--storefront-line) / 0.9);
+}
+
+.storefront-main :where(.pagination, [aria-label*='pagination' i]) button {
+  border-radius: 0.75rem;
+}
+
+/* Keep the public site from producing narrow, unbalanced tiles on phones. */
+@media (max-width: 767px) {
+  .storefront-main .container {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+
+  .home-page-shell {
+    gap: 3rem !important;
+    padding-bottom: 4.5rem;
+  }
+
+  .section-heading {
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+
+  .section-heading h2 {
+    font-size: 1.25rem;
+    line-height: 1.45;
+  }
+
+  .feature-highlight-card {
+    min-height: 7.5rem;
+    padding: 0.9rem !important;
+  }
+
+  .quick-department-card {
+    min-height: 7.25rem !important;
+    padding: 0.8rem !important;
+  }
+
+  .product-card {
+    border-radius: 1.05rem !important;
+  }
+
+  .product-card-media {
+    aspect-ratio: 0.98 / 1 !important;
+  }
+
+  .product-card-body {
+    min-height: 9.4rem;
+    gap: 0.48rem !important;
+    padding: 0.8rem !important;
+  }
+
+  .product-card-title {
+    min-height: 2.5rem !important;
+    font-size: 0.78rem !important;
+    line-height: 1.45 !important;
+  }
+
+  .product-card-price {
+    font-size: 1rem !important;
+  }
+
+  .product-card-actions {
+    padding: 0 0.8rem 0.8rem !important;
+  }
+
+  .product-card-add-button {
+    min-height: 2.35rem;
+  }
+
+  .product-card-actions > a > button {
+    min-height: 2.35rem;
+    min-width: 2.35rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .product-card-meta {
+    font-size: 0.59rem !important;
+  }
+
+  .product-card-stock {
+    max-width: 42%;
+  }
+
+  .product-card-perks {
+    display: none !important;
+  }
+
+  .product-card-body {
+    min-height: 8.3rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .storefront-main :where(.surface-card, .ui-card, .feature-highlight-card, .quick-department-card, .product-card),
+  .product-card-media img {
+    transition: none !important;
+  }
+
+  .product-card:hover {
+    transform: none;
+  }
+}
