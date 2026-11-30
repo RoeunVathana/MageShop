@@ -10,6 +10,7 @@ export interface ApiErrorResponse {
   message: string
   errors?: Record<string, string[]>
   code?: number
+  retry_after?: number
 }
 
 export interface HealthResponse {

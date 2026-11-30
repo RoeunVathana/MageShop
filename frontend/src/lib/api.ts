@@ -150,6 +150,7 @@ export function normalizeApiError(error: unknown): ApiErrorResponse {
         message: actionableMessage || `Request failed with status ${axiosError.response.status}`,
         errors: validationErrors as ApiErrorResponse['errors'],
         code: axiosError.response.status,
+        retry_after: Number(data?.retry_after ?? data?.retryAfter ?? 0) || undefined,
       }
     } else if (axiosError.request) {
       return {

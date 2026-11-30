@@ -68,6 +68,7 @@ function withTimeout<T>(promise: Promise<T>, timeoutMs: number, message: string)
 export function LoginPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [loginCooldown, setLoginCooldown] = useState(0)
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const redirectParam = searchParams.get('redirect')
@@ -80,6 +81,14 @@ export function LoginPage() {
       : '/'
   const { toast } = useToast()
   const { t, language, setLanguage } = useShopEngagement()
+
+  useEffect(() => {
+    if (loginCooldown <= 0) return
+    const timer = window.setInterval(() => {
+      setLoginCooldown((seconds) => Math.max(0, seconds - 1))
+    }, 1000)
+    return () => window.clearInterval(timer)
+  }, [loginCooldown])
 
   const completeGoogleLogin = async (fbUser: {
     email: string | null
@@ -317,9 +326,16 @@ export function LoginPage() {
         navigate(destination === '/dashboard/customer' ? '/' : destination)
       }
     } catch (err: any) {
+      const retryAfter = Number(err?.retry_after ?? 0)
+      if (retryAfter > 0) setLoginCooldown(retryAfter)
       toast({
         title: t('Authentication Failed', 'ការចូលប្រើប្រាស់មិនបានជោគជ័យ'),
-        description: err.message || t('Invalid credentials or rate limit exceeded.', 'អ៊ីមែល ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវ។'),
+        description: retryAfter > 0
+          ? t(
+            `Too many failed attempts. Please wait ${retryAfter} seconds before trying again.`,
+            `ការព្យាយាមមិនត្រឹមត្រូវច្រើនពេក។ សូមរង់ចាំ ${retryAfter} វិនាទី រួចព្យាយាមម្ដងទៀត។`,
+          )
+          : err.message || t('Invalid credentials or rate limit exceeded.', 'អ៊ីមែល ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវ។'),
         type: 'error',
       })
     } finally {
@@ -516,11 +532,13 @@ export function LoginPage() {
             {/* Submit Button */}
             <Button
               type="submit"
-              disabled={loading}
+              disabled={loading || loginCooldown > 0}
               className="w-full h-11 rounded-xl font-bold text-xs sm:text-sm shadow-md shadow-primary/20 gap-2 mt-1 cursor-pointer"
             >
               {loading ? (
                 t('Validating...', 'កំពុងពិនិត្យ...')
+              ) : loginCooldown > 0 ? (
+                t(`Try again in ${loginCooldown}s`, `សាកល្បងម្ដងទៀតក្នុង ${loginCooldown} វិនាទី`)
               ) : (
                 <>
                   <span>{t('Sign In', 'ចូលប្រើប្រាស់')}</span>

@@ -36,7 +36,10 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
   }
 
   async onModuleInit(): Promise<void> {
-    if (this.client) await this.ensureConnected();
+    // Do not open a persistent outbound socket during boot. Railway
+    // Serverless uses outbound inactivity to decide when a service can sleep;
+    // Redis connects lazily on the first request that needs it.
+    if (this.client && this.config.get<string>('REDIS_EAGER_CONNECT', 'false') === 'true') await this.ensureConnected();
   }
 
   async ping(): Promise<{ status: string; latency_ms: number; error: string | null }> {
@@ -70,6 +73,24 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     } catch (error) {
       this.logger.warn(`Redis SET failed for ${key}: ${error instanceof Error ? error.message : String(error)}`);
       return false;
+    }
+  }
+
+  async incrementWithTtl(key: string, ttlSeconds: number): Promise<number | null> {
+    if (!(await this.ensureConnected())) return null;
+    try {
+      const result = await this.client!.eval(
+        'local count = redis.call("INCR", KEYS[1]); if count == 1 then redis.call("EXPIRE", KEYS[1], ARGV[1]); end; return count;',
+        {
+          keys: [key],
+          arguments: [String(Math.max(1, Math.floor(ttlSeconds)))],
+        },
+      );
+      const count = Number(result);
+      return Number.isFinite(count) ? count : null;
+    } catch (error) {
+      this.logger.warn(`Redis INCR failed for ${key}: ${error instanceof Error ? error.message : String(error)}`);
+      return null;
     }
   }
 
