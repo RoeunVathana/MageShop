@@ -3,6 +3,7 @@ import * as bcrypt from 'bcryptjs';
 import { createHash, randomBytes } from 'node:crypto';
 
 import { DatabaseService } from '../database/database.service';
+import { SecurityService } from '../security/security.service';
 import type { AuthUser } from './auth.types';
 
 interface UserRow {
@@ -39,7 +40,7 @@ interface TokenRow {
 
 @Injectable()
 export class AuthService {
-  constructor(private readonly database: DatabaseService) {}
+  constructor(private readonly database: DatabaseService, private readonly security: SecurityService) {}
 
   async register(payload: Record<string, unknown>): Promise<{ token: string; user: AuthUser }> {
     const name = this.requiredString(payload.name, 'name', 100);
@@ -74,7 +75,7 @@ export class AuthService {
     return { token, user };
   }
 
-  async login(payload: Record<string, unknown>): Promise<{ token: string; user: AuthUser }> {
+  async login(payload: Record<string, unknown>, ipAddress = 'unknown'): Promise<{ token: string; user: AuthUser }> {
     const email = this.email(payload.email);
     const password = this.requiredString(payload.password, 'password', 255);
     const result = await this.database.query<UserRow>(
@@ -86,9 +87,11 @@ export class AuthService {
       ? `$2a$${user.password.slice(4)}`
       : user?.password;
     if (!user || user.status !== 'active' || !compatibleHash || !(await bcrypt.compare(password, compatibleHash))) {
+      await this.security.recordFailedLogin(ipAddress, email);
       throw new UnauthorizedException({ status: 'error', message: 'These credentials do not match our records.' });
     }
 
+    this.security.recordSuccessfulLogin(ipAddress, email);
     return { token: await this.createToken(user.id), user: await this.findUser(user.id) };
   }
 

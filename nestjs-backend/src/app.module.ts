@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 
 import { CatalogController } from './catalog/catalog.controller';
@@ -71,10 +71,16 @@ import { AdminMaintenanceController } from './admin-maintenance/admin-maintenanc
 import { AdminMaintenanceService } from './admin-maintenance/admin-maintenance.service';
 import { AdminDnsController } from './admin-dns/admin-dns.controller';
 import { AdminDnsService } from './admin-dns/admin-dns.service';
+import { SecurityRateLimitMiddleware } from './security/security-rate-limit.middleware';
+import { SecurityService } from './security/security.service';
 
 @Module({
   imports: [ConfigModule.forRoot({ isGlobal: true })],
   controllers: [AdminBannerController, AdminCouponController, AdminDeliverySettingsController, AdminDnsController, AdminMaintenanceController, AdminOrderController, AdminSecurityController, AdminSellerController, ApiTokenController, AuthController, BannerController, CatalogAdminController, CatalogController, CatalogDetailController, CheckoutController, CouponController, CouponManagementController, DeliveryController, DeliverySettingsController, EngagementController, HealthController, InventoryController, MediaController, OperationsController, OrderController, PaymentAccountsController, PaymentConfirmationController, ProductAdminController, ReceiptController, SanctumController, SellerController, SellerOperationsController, SellerStaffController, StoreSettingsController, TelegramAdminController, TelegramAiController, TelegramAuthController, TelegramProductsController, TelegramWebhookController, UserAuthController],
-  providers: [AdminDnsService, AdminMaintenanceService, AdminOrderService, AdminSecurityService, ApiTokenService, AuthRecoveryService, AuthService, BannerService, CatalogManagementService, CatalogService, CheckoutService, CouponService, DatabaseService, DeliveryService, DeliverySettingsService, EngagementService, InventoryService, MediaService, N8nService, OperationsService, OrderService, PaymentAccountsService, PaymentConfirmationService, ProductManagementService, ReceiptService, RedisService, SanctumGuard, SeedService, SellerService, StoreSettingsService, TelegramAdminService, TelegramAiService, TelegramAuthService, TelegramWebhookService],
+  providers: [AdminDnsService, AdminMaintenanceService, AdminOrderService, AdminSecurityService, ApiTokenService, AuthRecoveryService, AuthService, BannerService, CatalogManagementService, CatalogService, CheckoutService, CouponService, DatabaseService, DeliveryService, DeliverySettingsService, EngagementService, InventoryService, MediaService, N8nService, OperationsService, OrderService, PaymentAccountsService, PaymentConfirmationService, ProductManagementService, ReceiptService, RedisService, SanctumGuard, SecurityService, SeedService, SellerService, StoreSettingsService, TelegramAdminService, TelegramAiService, TelegramAuthService, TelegramWebhookService],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer): void {
+    consumer.apply(SecurityRateLimitMiddleware).forRoutes('*');
+  }
+}
