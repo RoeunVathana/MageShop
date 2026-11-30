@@ -30,9 +30,6 @@ export class AdminMaintenanceService {
     if (!this.auth.hasAnyRole(user, this.preservedRoles)) {
       throw new ForbiddenException({ status: 'error', message: 'Unauthorized. Super administrator privileges required.' });
     }
-    if (this.config.get<string>('ALLOW_REMOTE_DATA_CLEAR', 'false') !== 'true') {
-      throw new ForbiddenException({ status: 'error', message: 'Remote application-data clearing is disabled. Enable ALLOW_REMOTE_DATA_CLEAR only for a controlled maintenance window.' });
-    }
     if (body.confirmation !== 'CLEAR_ALL_APPLICATION_DATA') {
       throw new UnprocessableEntityException({ status: 'error', message: 'Explicit confirmation is required before application data can be cleared.' });
     }

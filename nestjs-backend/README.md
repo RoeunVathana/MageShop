@@ -29,11 +29,11 @@ the environment before using protected features.
 - PostgreSQL uses a bounded `pg.Pool`. Configure `DB_POOL_MIN`, `DB_POOL_MAX`,
   `DB_CONNECTION_TIMEOUT_MS`, `DB_IDLE_TIMEOUT_MS`, `DB_POOL_MAX_USES`, and
   `DB_STATEMENT_TIMEOUT_MS` for the Railway/PgBouncer environment. The
-  default minimum is zero so Railway Serverless can sleep the API between
-  requests. The readiness endpoint reports dependency status.
+  readiness endpoint reports pool totals, idle connections, and waiters.
 - Redis is connected through `REDIS_URL` using the NestJS Redis client. It is
-  optional for local development, but when configured it connects lazily by
-  default so it does not prevent Railway Serverless from sleeping the API.
+  optional for local development, but when configured it is pinged by
+  readiness checks and reconnects without taking the API down during a Redis
+  restart.
 - S3-compatible object storage is used for uploaded media when
   `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_BUCKET`, and the related
   endpoint/region settings are configured. Local storage is used only when S3
@@ -44,15 +44,6 @@ the environment before using protected features.
   `N8N_ENABLED=true`, `N8N_WEBHOOK_URL` is configured, and the optional
   `N8N_WEBHOOK_SECRET` matches the workflow header. Webhook failures never roll
   back a committed order or payment transaction.
-
-## Railway idle sleep
-
-Enable `Serverless` in the MageShop API service under `Settings > Deploy`,
-then deploy the staged setting. Railway will scale the API to zero after a
-period without traffic and start it again when a request arrives. Keep the
-database and Redis services running unless they are separately configured for
-safe sleep; the API is prepared for lazy connections with `DB_POOL_MIN=0` and
-`REDIS_EAGER_CONNECT=false`.
 
 ## Authentication and roles
 

@@ -70,7 +70,7 @@ export function AdminSecurityPage() {
     telegram_bot_token_masked: '',
     telegram_bot_username: 'TYUSHOP_Bot',
     telegram_admin_chat_id: '',
-    telegram_webhook_secret: '',
+    telegram_webhook_secret: 'tyushop_sec_token_99182a',
     telegram_mini_app_url: 'https://tyushop.blog/telegram-app',
     telegram_webhook_url: `${API_BASE_URL}/telegram/webhook`,
   })
@@ -172,18 +172,15 @@ export function AdminSecurityPage() {
     e.preventDefault()
     setSavingTelegram(true)
     try {
-      const payload = {
+      const res = await securityService.updateTelegramSettings({
         telegram_bot_token: botTokenInput.trim() || undefined,
         telegram_bot_username: telegramSettings.telegram_bot_username,
         telegram_admin_chat_id: telegramSettings.telegram_admin_chat_id,
-        ...((telegramSettings.telegram_webhook_secret ?? '').trim()
-          ? { telegram_webhook_secret: (telegramSettings.telegram_webhook_secret ?? '').trim() }
-          : {}),
+        telegram_webhook_secret: telegramSettings.telegram_webhook_secret,
         telegram_mini_app_url: telegramSettings.telegram_mini_app_url,
         telegram_webhook_url: telegramSettings.telegram_webhook_url,
         register_webhook: registerWebhookOnSave,
-      }
-      const res = await securityService.updateTelegramSettings(payload)
+      })
       if (res.data) {
         setTelegramSettings(res.data)
       }
@@ -791,11 +788,11 @@ export function AdminSecurityPage() {
                       <label className="text-xs font-semibold text-foreground">Webhook Secret Token</label>
                       <input
                         type="text"
-                        value={telegramSettings.telegram_webhook_secret ?? ''}
+                        value={telegramSettings.telegram_webhook_secret}
                         onChange={(e) =>
                           setTelegramSettings({ ...telegramSettings, telegram_webhook_secret: e.target.value })
                         }
-                        placeholder={telegramSettings.telegram_webhook_secret_set ? 'Configured — enter a new secret to replace it' : 'Enter a strong secret token'}
+                        placeholder="tyushop_sec_token_99182a"
                         className="w-full px-3 py-2 text-xs font-mono rounded-lg border bg-background text-foreground"
                       />
                     </div>

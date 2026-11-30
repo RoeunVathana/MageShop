@@ -9,12 +9,10 @@ import { AuthService } from '../auth/auth.service';
 import { DatabaseService } from '../database/database.service';
 
 export interface UploadedMediaFile { originalname: string; mimetype: string; size: number; buffer: Buffer; }
-export const MAX_MEDIA_UPLOAD_BYTES = 25 * 1024 * 1024;
-export const MAX_AVATAR_UPLOAD_BYTES = 5 * 1024 * 1024;
 
 @Injectable()
 export class MediaService {
-  private readonly extensions = new Set(['jpg', 'jpeg', 'png', 'webp', 'gif', 'ico', 'avif', 'mp4', 'webm', 'mov', 'pdf', 'doc', 'docx', 'xlsx', 'csv']);
+  private readonly extensions = new Set(['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg', 'ico', 'avif', 'mp4', 'webm', 'mov', 'pdf', 'doc', 'docx', 'xlsx', 'csv']);
   private readonly mediaRoles = ['SUPER_ADMIN', 'ADMIN', 'PRODUCT_MANAGER', 'SELLER', 'SELLER_STAFF'];
   private readonly s3: S3Client | null;
   private readonly bucket: string;
@@ -35,7 +33,7 @@ export class MediaService {
 
   async uploadAvatar(file: UploadedMediaFile | undefined, userId: number): Promise<Record<string, unknown>> {
     if (!file?.buffer?.length) throw new UnprocessableEntityException({ status: 'error', message: 'The avatar field is required.' });
-    if (file.size > MAX_AVATAR_UPLOAD_BYTES) throw new UnprocessableEntityException({ status: 'error', message: 'The avatar may not be greater than 5 MB.' });
+    if (file.size > 5 * 1024 * 1024) throw new UnprocessableEntityException({ status: 'error', message: 'The avatar may not be greater than 5 MB.' });
     const extension = extname(file.originalname).slice(1).toLowerCase();
     if (!new Set(['jpg', 'jpeg', 'png', 'webp', 'gif']).has(extension)) throw new UnprocessableEntityException({ status: 'error', message: 'The avatar must be a JPEG, PNG, WEBP, or GIF image.' });
     this.rejectExecutablePayload(file.buffer);
@@ -57,7 +55,7 @@ export class MediaService {
     if (!file?.buffer?.length) throw new UnprocessableEntityException({ status: 'error', message: 'The file field is required.' });
     const user = await this.auth.me(userId);
     if (!this.auth.hasAnyRole(user, this.mediaRoles)) throw new ForbiddenException({ status: 'error', message: 'Forbidden. Product media upload permission is required.' });
-    if (file.size > MAX_MEDIA_UPLOAD_BYTES) throw new UnprocessableEntityException({ status: 'error', message: 'The uploaded file may not be greater than 25 MB.' });
+    if (file.size > 102400 * 1024) throw new UnprocessableEntityException({ status: 'error', message: 'The uploaded file may not be greater than 100 MB.' });
     const extension = extname(file.originalname).slice(1).toLowerCase();
     if (!this.extensions.has(extension)) throw new UnprocessableEntityException({ status: 'error', message: 'Disallowed file extension.' });
     this.rejectExecutablePayload(file.buffer);
@@ -120,5 +118,5 @@ export class MediaService {
   private safeFolder(value: unknown): string { const folder = String(value ?? 'uploads').trim().replace(/\\/g, '/').replace(/\.\./g, '').replace(/^\/+|\/+$/g, ''); if (folder && !/^[a-zA-Z0-9_\-/]+$/.test(folder)) throw new UnprocessableEntityException({ status: 'error', message: 'The folder field is invalid.' }); return folder || 'uploads'; }
   private safeRelativePath(value: string | string[]): string { const raw = Array.isArray(value) ? value.join('/') : value; const relativePath = String(raw ?? '').replace(/\\/g, '/').replace(/\0/g, '').replace(/^\/+/, ''); const extension = extname(relativePath).slice(1).toLowerCase(); if (!relativePath || relativePath.split('/').some((part) => !part || part === '.' || part === '..') || !this.extensions.has(extension) || basename(relativePath).startsWith('.')) throw new UnprocessableEntityException({ status: 'error', message: 'Access to requested file type is forbidden by security policy.' }); const root = this.storageRoot(); const absolute = resolve(root, normalize(relativePath)); if (!this.s3 && !this.isWithin(root, absolute)) throw new UnprocessableEntityException({ status: 'error', message: 'The media path is invalid.' }); return relativePath; }
   private isWithin(root: string, target: string): boolean { const rootPath = resolve(root); return target === rootPath || relative(rootPath, target) !== '' && !relative(rootPath, target).startsWith('..') && !relative(rootPath, target).includes(':'); }
-  private contentType(extension: string): string { const types: Record<string, string> = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', ico: 'image/x-icon', avif: 'image/avif', mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime', pdf: 'application/pdf', doc: 'application/msword', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', csv: 'text/csv' }; return types[extension] ?? 'application/octet-stream'; }
+  private contentType(extension: string): string { const types: Record<string, string> = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', svg: 'image/svg+xml', ico: 'image/x-icon', avif: 'image/avif', mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime', pdf: 'application/pdf', doc: 'application/msword', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', csv: 'text/csv' }; return types[extension] ?? 'application/octet-stream'; }
 }

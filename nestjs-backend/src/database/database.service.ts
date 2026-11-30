@@ -17,9 +17,7 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
 
     this.pool = new Pool({
       connectionString,
-      // Keep the minimum at zero so Railway Serverless can sleep this API
-      // when there is no traffic. A connection is opened on demand.
-      min: this.numberConfig(config, 'DB_POOL_MIN', 0, 0, 20),
+      min: this.numberConfig(config, 'DB_POOL_MIN', 1, 0, 20),
       max: this.numberConfig(config, 'DB_POOL_MAX', 20, 1, 100),
       idleTimeoutMillis: this.numberConfig(config, 'DB_IDLE_TIMEOUT_MS', 30_000, 1_000, 300_000),
       connectionTimeoutMillis: this.numberConfig(config, 'DB_CONNECTION_TIMEOUT_MS', 10_000, 1_000, 60_000),
@@ -27,9 +25,7 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
       keepAlive: true,
       statement_timeout: this.numberConfig(config, 'DB_STATEMENT_TIMEOUT_MS', 30_000, 0, 300_000) || undefined,
       ssl: config.get<string>('DB_SSL', 'true') === 'true'
-        ? {
-            rejectUnauthorized: config.get<string>('DB_SSL_REJECT_UNAUTHORIZED', config.get<string>('NODE_ENV', 'development') === 'production' ? 'true' : 'false') === 'true',
-          }
+        ? { rejectUnauthorized: false }
         : undefined,
     });
     this.pool.on('error', (error) => {

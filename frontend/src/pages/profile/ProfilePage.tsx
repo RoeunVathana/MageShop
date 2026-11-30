@@ -35,7 +35,6 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useToast } from '@/components/ui/toast'
 import { useShopEngagement } from '@/context/ShopEngagementContext'
-import { MAX_AVATAR_UPLOAD_BYTES, MAX_AVATAR_UPLOAD_MB } from '@/constants/upload'
 import { authService, UpdateProfilePayload } from '@/services/auth.service'
 import type { User } from '@/types/user.types'
 
@@ -120,10 +119,10 @@ export function ProfilePage() {
     const file = e.target.files?.[0]
     if (!file) return
 
-    if (file.size > MAX_AVATAR_UPLOAD_BYTES) {
+    if (file.size > 5 * 1024 * 1024) {
       toast({
         title: t('Image Too Large', 'ទំហំរូបភាពធំពេក'),
-        description: t(`Please select an image no larger than ${MAX_AVATAR_UPLOAD_MB}MB.`, `សូមជ្រើសរើសរូបភាពមិនលើស ${MAX_AVATAR_UPLOAD_MB}MB។`),
+        description: t('Please select an image smaller than 5MB.', 'សូមជ្រើសរើសរូបភាពក្រោម 5MB។'),
         type: 'error',
       })
       return

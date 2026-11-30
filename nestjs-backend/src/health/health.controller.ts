@@ -40,15 +40,18 @@ export class HealthController {
     if (this.readinessCache && this.readinessCache.expiresAt > Date.now()) return this.readinessCache;
     const start = Date.now();
     let databaseStatus = 'healthy';
+    let databaseError: string | null = null;
     let databaseLatency = 0;
     if (!this.database.enabled) {
       databaseStatus = 'unconfigured';
+      databaseError = 'DATABASE_URL is not configured.';
     } else {
       try {
         await this.database.query('SELECT 1');
         databaseLatency = Date.now() - start;
-      } catch {
+      } catch (error) {
         databaseStatus = 'unhealthy';
+        databaseError = error instanceof Error ? error.message : String(error);
         databaseLatency = Date.now() - start;
       }
     }
@@ -61,8 +64,8 @@ export class HealthController {
         version: '1.0.0-nestjs',
         timestamp: new Date().toISOString(),
         dependencies: {
-          database: { driver: 'postgres', status: databaseStatus, latency_ms: databaseLatency },
-          redis: { status: redis.status, latency_ms: redis.latency_ms },
+          database: { driver: 'postgres', status: databaseStatus, latency_ms: databaseLatency, error: databaseError, pool: this.database.poolStats },
+          redis,
           storage: { status: 'available' },
         },
       } as Record<string, unknown>,

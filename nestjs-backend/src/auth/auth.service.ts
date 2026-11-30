@@ -1,6 +1,5 @@
 import { ConflictException, Injectable, UnauthorizedException, UnprocessableEntityException } from '@nestjs/common';
 import * as bcrypt from 'bcryptjs';
-import { ConfigService } from '@nestjs/config';
 import { createHash, randomBytes } from 'node:crypto';
 
 import { DatabaseService } from '../database/database.service';
@@ -41,11 +40,7 @@ interface TokenRow {
 
 @Injectable()
 export class AuthService {
-  constructor(
-    private readonly database: DatabaseService,
-    private readonly security: SecurityService,
-    private readonly config: ConfigService,
-  ) {}
+  constructor(private readonly database: DatabaseService, private readonly security: SecurityService) {}
 
   async register(payload: Record<string, unknown>): Promise<{ token: string; user: AuthUser }> {
     const name = this.requiredString(payload.name, 'name', 100);
@@ -208,17 +203,13 @@ export class AuthService {
       SELECT id, tokenable_id AS user_id, token, expires_at
       FROM personal_access_tokens
       WHERE id = $1 AND token = $2
-        AND expires_at > NOW()
+        AND (expires_at IS NULL OR expires_at > NOW())
       LIMIT 1
     `, [Number(tokenId), tokenHash]);
     const token = result.rows[0];
     if (!token) return null;
 
-    await this.database.query(`
-      UPDATE personal_access_tokens
-      SET last_used_at = NOW(), updated_at = NOW()
-      WHERE id = $1 AND (last_used_at IS NULL OR last_used_at < NOW() - INTERVAL '5 minutes')
-    `, [token.id]);
+    await this.database.query('UPDATE personal_access_tokens SET last_used_at = NOW(), updated_at = NOW() WHERE id = $1', [token.id]);
     return { userId: token.user_id, tokenId: token.id };
   }
 
@@ -289,13 +280,11 @@ export class AuthService {
   async createToken(userId: number, name = 'auth-token'): Promise<string> {
     const secret = randomBytes(30).toString('hex');
     const tokenHash = createHash('sha256').update(secret).digest('hex');
-    const configuredTtl = Number(this.config.get<string>('AUTH_TOKEN_TTL_DAYS', '30'));
-    const ttlDays = Number.isFinite(configuredTtl) ? Math.min(365, Math.max(1, Math.floor(configuredTtl))) : 30;
     const inserted = await this.database.query<{ id: number }>(`
-      INSERT INTO personal_access_tokens (tokenable_type, tokenable_id, name, token, abilities, expires_at, created_at, updated_at)
-      VALUES ('App\\Models\\User', $1, $3, $2, '["*"]', NOW() + ($4::int * INTERVAL '1 day'), NOW(), NOW())
+      INSERT INTO personal_access_tokens (tokenable_type, tokenable_id, name, token, abilities, created_at, updated_at)
+      VALUES ('App\\Models\\User', $1, $3, $2, '["*"]', NOW(), NOW())
       RETURNING id
-    `, [userId, tokenHash, name, ttlDays]);
+    `, [userId, tokenHash, name]);
     return `${inserted.rows[0]?.id}|${secret}`;
   }
 

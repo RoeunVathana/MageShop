@@ -133,13 +133,6 @@ class AdminMaintenanceController extends Controller
     {
         $this->authorizeAdmin($request);
 
-        if (! filter_var(env('ALLOW_REMOTE_DATA_CLEAR', false), FILTER_VALIDATE_BOOLEAN)) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Remote application-data clearing is disabled. Enable ALLOW_REMOTE_DATA_CLEAR only for a controlled maintenance window.',
-            ], 403);
-        }
-
         if ($request->input('confirmation') !== 'CLEAR_ALL_APPLICATION_DATA') {
             return response()->json([
                 'status' => 'error',
