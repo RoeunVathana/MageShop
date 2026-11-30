@@ -1,4 +1,5 @@
 import { ForbiddenException, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { createHash, randomBytes } from 'node:crypto';
 
 import { AuthService } from '../auth/auth.service';
@@ -8,7 +9,7 @@ interface TokenRow { id: number; name: string; abilities: string | string[] | nu
 
 @Injectable()
 export class ApiTokenService {
-  constructor(private readonly database: DatabaseService, private readonly auth: AuthService) {}
+  constructor(private readonly database: DatabaseService, private readonly auth: AuthService, private readonly config: ConfigService) {}
 
   async list(query: Record<string, unknown>, userId: number): Promise<Record<string, unknown>> {
     await this.authorize(userId); const values: unknown[] = []; const filters: string[] = [];
@@ -23,7 +24,7 @@ export class ApiTokenService {
 
   async create(body: Record<string, unknown>, actorId: number): Promise<Record<string, unknown>> {
     await this.authorize(actorId); const name = this.required(body.name, 'name', 100); const targetId = this.number(body.user_id) ?? actorId; const user = await this.database.query<{ id: number; name: string; email: string }>('SELECT id,name,email FROM users WHERE id=$1 LIMIT 1', [targetId]); if (!user.rows[0]) throw new UnprocessableEntityException({ status: 'error', message: 'The selected user is invalid.' });
-    const abilities = this.abilities(body.abilities); const expiresDays = this.number(body.expires_in_days); const secret = randomBytes(30).toString('hex'); const expiresAt = expiresDays ? new Date(Date.now() + expiresDays * 86400000) : null;
+    const abilities = this.abilities(body.abilities); const expiresDays = Math.min(365, this.number(body.expires_in_days) ?? this.defaultTokenTtlDays()); const secret = randomBytes(30).toString('hex'); const expiresAt = new Date(Date.now() + expiresDays * 86400000);
     const inserted = await this.database.query<{ id: number; name: string; abilities: string; expires_at: Date | null; created_at: Date }>(`INSERT INTO personal_access_tokens (tokenable_type,tokenable_id,name,token,abilities,expires_at,created_at,updated_at) VALUES ('App\\Models\\User',$1,$2,$3,$4,$5,NOW(),NOW()) RETURNING id,name,abilities,expires_at,created_at`, [targetId, name, createHash('sha256').update(secret).digest('hex'), JSON.stringify(abilities), expiresAt]);
     const token = inserted.rows[0]; return { status: 'success', message: 'API token key generated successfully. Copy this key now as it will not be displayed again.', data: { id: token.id, name: token.name, plain_text_token: `${token.id}|${secret}`, abilities, expires_at: token.expires_at?.toISOString() ?? null, created_at: token.created_at?.toISOString() ?? null, user: user.rows[0] } };
   }
@@ -32,7 +33,7 @@ export class ApiTokenService {
 
   async regenerate(id: number, actorId: number): Promise<Record<string, unknown>> {
     await this.authorize(actorId); const old = await this.database.query<{ id: number; name: string; abilities: string | null; expires_at: Date | null; user_id: number; user_name: string; user_email: string }>(`SELECT pat.id,pat.name,pat.abilities,pat.expires_at,u.id AS user_id,u.name AS user_name,u.email AS user_email FROM personal_access_tokens pat JOIN users u ON u.id=pat.tokenable_id AND pat.tokenable_type='App\\Models\\User' WHERE pat.id=$1 LIMIT 1`, [id]); const current = old.rows[0]; if (!current) throw new NotFoundException({ status: 'error', message: 'API token not found.' });
-    const secret = randomBytes(30).toString('hex'); const inserted = await this.database.transaction(async (client) => { await client.query('DELETE FROM personal_access_tokens WHERE id=$1', [id]); return client.query<{ id: number; created_at: Date }>(`INSERT INTO personal_access_tokens (tokenable_type,tokenable_id,name,token,abilities,expires_at,created_at,updated_at) VALUES ('App\\Models\\User',$1,$2,$3,$4,$5,NOW(),NOW()) RETURNING id,created_at`, [current.user_id, current.name, createHash('sha256').update(secret).digest('hex'), current.abilities ?? '["*"]', current.expires_at]); });
+    const secret = randomBytes(30).toString('hex'); const expiresAt = current.expires_at && new Date(current.expires_at).getTime() > Date.now() ? current.expires_at : new Date(Date.now() + this.defaultTokenTtlDays() * 86400000); const inserted = await this.database.transaction(async (client) => { await client.query('DELETE FROM personal_access_tokens WHERE id=$1', [id]); return client.query<{ id: number; created_at: Date }>(`INSERT INTO personal_access_tokens (tokenable_type,tokenable_id,name,token,abilities,expires_at,created_at,updated_at) VALUES ('App\\Models\\User',$1,$2,$3,$4,$5,NOW(),NOW()) RETURNING id,created_at`, [current.user_id, current.name, createHash('sha256').update(secret).digest('hex'), current.abilities ?? '["*"]', expiresAt]); });
     return { status: 'success', message: 'API token key regenerated successfully. Store the new key securely.', data: { id: inserted.rows[0].id, name: current.name, plain_text_token: `${inserted.rows[0].id}|${secret}`, abilities: this.parseAbilities(current.abilities), expires_at: current.expires_at?.toISOString() ?? null, created_at: inserted.rows[0].created_at?.toISOString() ?? null, user: { id: current.user_id, name: current.user_name, email: current.user_email } } };
   }
 
@@ -43,4 +44,5 @@ export class ApiTokenService {
   private required(value: unknown, field: string, max: number): string { const text = this.text(value); if (!text || text.length > max) throw new UnprocessableEntityException({ status: 'error', message: `The ${field} field is invalid.` }); return text; }
   private text(value: unknown): string { return value === undefined || value === null ? '' : String(value).trim(); }
   private number(value: unknown, fallback?: number): number | null { if (value === undefined || value === null || value === '') return fallback ?? null; const result = Number(value); return Number.isInteger(result) && result > 0 ? result : null; }
+  private defaultTokenTtlDays(): number { const value = Number(this.config.get<string>('AUTH_TOKEN_TTL_DAYS', '30')); return Number.isFinite(value) ? Math.min(365, Math.max(1, Math.floor(value))) : 30; }
 }

@@ -1,4 +1,5 @@
 import { api, API_ORIGIN } from '@/lib/api'
+import { MAX_IMAGE_UPLOAD_BYTES, MAX_IMAGE_UPLOAD_MB } from '@/constants/upload'
 
 export interface UploadMediaResponse {
   key: string
@@ -11,7 +12,7 @@ export interface UploadMediaResponse {
 }
 
 const ALLOWED_UPLOAD_EXTENSIONS = new Set([
-  'jpg', 'jpeg', 'png', 'webp', 'gif', 'svg', 'ico', 'avif',
+  'jpg', 'jpeg', 'png', 'webp', 'gif', 'ico', 'avif',
   'mp4', 'webm', 'mov', 'pdf', 'doc', 'docx', 'xlsx', 'csv',
 ])
 
@@ -27,11 +28,11 @@ export const mediaService = {
   async uploadMedia(file: File, folder: string = 'banners'): Promise<UploadMediaResponse> {
     const extension = getFileExtension(file.name)
     if (!ALLOWED_UPLOAD_EXTENSIONS.has(extension)) {
-      throw new Error(`Unsupported file type .${extension || '(none)'}. Use JPG, PNG, WebP, GIF, SVG, ICO, or AVIF.`)
+      throw new Error(`Unsupported file type .${extension || '(none)'}. Use JPG, PNG, WebP, GIF, ICO, or AVIF.`)
     }
 
-    if (file.size > 100 * 1024 * 1024) {
-      throw new Error(`File "${file.name}" is larger than the 100 MB upload limit.`)
+    if (file.size > MAX_IMAGE_UPLOAD_BYTES) {
+      throw new Error(`File "${file.name}" is larger than the ${MAX_IMAGE_UPLOAD_MB} MB upload limit.`)
     }
 
     const formData = new FormData()

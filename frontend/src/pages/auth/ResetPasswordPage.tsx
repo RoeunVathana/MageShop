@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -33,12 +33,22 @@ type ResetFormData = z.infer<typeof resetSchema>
 export function ResetPasswordPage() {
   const [searchParams] = useSearchParams()
   const email = searchParams.get('email') || ''
-  const token = searchParams.get('token') || ''
+  const hashToken = new URLSearchParams(window.location.hash.replace(/^#/, '')).get('token') || ''
+  const token = searchParams.get('token') || hashToken
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const navigate = useNavigate()
   const { toast } = useToast()
   const { t } = useShopEngagement()
+
+  useEffect(() => {
+    if (!searchParams.has('token') && !hashToken) return
+
+    const cleanUrl = new URL(window.location.href)
+    cleanUrl.searchParams.delete('token')
+    cleanUrl.hash = ''
+    window.history.replaceState(window.history.state, '', `${cleanUrl.pathname}${cleanUrl.search}`)
+  }, [hashToken, searchParams])
 
   const {
     register,

@@ -739,7 +739,7 @@ export function ProductEditPage() {
                     <span>{uploadingMedia ? (uploadProgress || 'Uploading to Cloud S3...') : '☁️ Upload Multiple Images'}</span>
                     <input
                       type="file"
-                      accept=".jpg,.jpeg,.png,.webp,.gif,.svg,.ico,.avif,image/jpeg,image/png,image/webp,image/gif,image/svg+xml,image/x-icon,image/avif"
+                      accept=".jpg,.jpeg,.png,.webp,.gif,.ico,.avif,image/jpeg,image/png,image/webp,image/gif,image/x-icon,image/avif"
                       multiple
                       className="hidden"
                       disabled={uploadingMedia}

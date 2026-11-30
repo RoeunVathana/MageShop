@@ -4,7 +4,7 @@ import type { Request, Response } from 'express';
 
 import type { AuthenticatedRequest } from '../auth/auth.types';
 import { SanctumGuard } from '../auth/sanctum.guard';
-import { MediaService, type UploadedMediaFile } from './media.service';
+import { MAX_AVATAR_UPLOAD_BYTES, MAX_MEDIA_UPLOAD_BYTES, MediaService, type UploadedMediaFile } from './media.service';
 
 @Controller('api/v1')
 export class MediaController {
@@ -12,14 +12,14 @@ export class MediaController {
 
   @Post('admin/media/upload')
   @UseGuards(SanctumGuard)
-  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 100 * 1024 * 1024 } }))
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_MEDIA_UPLOAD_BYTES } }))
   async upload(@UploadedFile() file: UploadedMediaFile | undefined, @Req() request: AuthenticatedRequest): Promise<Record<string, unknown>> {
     return this.media.upload(file, (request as Request & { body?: Record<string, unknown> }).body?.folder, request.authUserId as number);
   }
 
   @Post(['auth/avatar', 'auth/profile/avatar', 'user/avatar'])
   @UseGuards(SanctumGuard)
-  @UseInterceptors(FileInterceptor('avatar', { limits: { fileSize: 5 * 1024 * 1024 } }))
+  @UseInterceptors(FileInterceptor('avatar', { limits: { fileSize: MAX_AVATAR_UPLOAD_BYTES } }))
   async uploadAvatar(@UploadedFile() file: UploadedMediaFile | undefined, @Req() request: AuthenticatedRequest): Promise<Record<string, unknown>> {
     return this.media.uploadAvatar(file, request.authUserId as number);
   }

@@ -81,7 +81,9 @@ export function VerifyOtpPage() {
         description: t('Code confirmed. Please set your new password.', 'កូដត្រូវបានបញ្ជាក់។ សូមកំណត់ពាក្យសម្ងាត់ថ្មី។'),
         type: 'success',
       })
-      navigate(`/reset-password?email=${encodeURIComponent(email)}&token=${encodeURIComponent(token)}`)
+      // Keep the short-lived reset token in the URL fragment. Fragments are
+      // not sent in requests or referrers, unlike query-string credentials.
+      navigate(`/reset-password?email=${encodeURIComponent(email)}#token=${encodeURIComponent(token)}`)
     } catch (err: any) {
       toast({
         title: t('Verification Failed', 'ការផ្ទៀងផ្ទាត់បរាជ័យ'),

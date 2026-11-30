@@ -632,7 +632,7 @@ export function BrandListPage() {
                       <span>{uploadingLogo ? 'Uploading to Cloud S3...' : '☁️ Upload Logo to S3'}</span>
                       <input
                         type="file"
-                        accept="image/*,.svg"
+                        accept="image/jpeg,image/png,image/webp,image/gif,image/x-icon,image/avif"
                         className="hidden"
                         disabled={uploadingLogo}
                         onChange={async (e) => {

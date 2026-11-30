@@ -110,10 +110,13 @@ export class AuthController {
   }
 
   private async profileResponse(body: Record<string, unknown>, request: AuthenticatedRequest): Promise<Record<string, unknown>> {
+    const changedPassword = body.new_password !== undefined && String(body.new_password ?? '').trim() !== '';
+    const user = await this.auth.updateProfile(request.authUserId as number, body);
+    if (changedPassword) await this.auth.revokeOtherTokens(request.authUserId as number, request.authTokenId);
     return {
       status: 'success',
       message: 'Profile updated successfully.',
-      data: { user: await this.auth.updateProfile(request.authUserId as number, body) },
+      data: { user },
     };
   }
 

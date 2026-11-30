@@ -39,7 +39,9 @@ export class TelegramWebhookService {
 
   async verify(secret: string | undefined): Promise<void> {
     const configured = await this.setting('telegram_webhook_secret', this.config.get<string>('TELEGRAM_WEBHOOK_SECRET', ''));
-    if (!configured) return;
+    if (!configured || configured.length < 32) {
+      throw new ForbiddenException({ status: 'error', message: 'Telegram webhook secret is missing or too weak.' });
+    }
     const received = String(secret ?? '');
     const expected = Buffer.from(configured);
     const actual = Buffer.from(received);

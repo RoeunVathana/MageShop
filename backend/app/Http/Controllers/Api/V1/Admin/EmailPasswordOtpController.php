@@ -619,6 +619,7 @@ class EmailPasswordOtpController extends Controller
         } elseif (! empty($rawToken)) {
             $maskedToken = '********';
         }
+        $rawWebhookSecret = (string) StoreSetting::get('telegram_webhook_secret', config('telegram.webhook_secret', ''));
 
         return response()->json([
             'status' => 'success',
@@ -627,7 +628,9 @@ class EmailPasswordOtpController extends Controller
                 'telegram_bot_token_masked' => $maskedToken,
                 'telegram_bot_username' => (string) StoreSetting::get('telegram_bot_username', config('telegram.bot_username', 'TYUSHOP_Bot')),
                 'telegram_admin_chat_id' => (string) StoreSetting::get('telegram_admin_chat_id', config('telegram.admin_chat_id', '')),
-                'telegram_webhook_secret' => (string) StoreSetting::get('telegram_webhook_secret', config('telegram.webhook_secret', 'tyushop_sec_token_99182a')),
+                'telegram_webhook_secret' => '',
+                'telegram_webhook_secret_set' => $rawWebhookSecret !== '',
+                'telegram_webhook_secret_masked' => $rawWebhookSecret !== '' ? '********' : '',
                 'telegram_mini_app_url' => (string) StoreSetting::get('telegram_mini_app_url', config('telegram.mini_app_url', 'https://tyushop.blog/telegram-app')),
                 'telegram_webhook_url' => (string) StoreSetting::get('telegram_webhook_url', rtrim(config('app.url', 'https://mageshop-production.up.railway.app'), '/').'/api/v1/telegram/webhook'),
             ],
@@ -645,7 +648,7 @@ class EmailPasswordOtpController extends Controller
             'telegram_bot_token' => ['nullable', 'string', 'max:255'],
             'telegram_bot_username' => ['nullable', 'string', 'max:100'],
             'telegram_admin_chat_id' => ['nullable', 'string', 'max:100'],
-            'telegram_webhook_secret' => ['nullable', 'string', 'max:255'],
+            'telegram_webhook_secret' => ['nullable', 'string', 'min:32', 'max:255'],
             'telegram_mini_app_url' => ['nullable', 'url', 'max:255'],
             'telegram_webhook_url' => ['nullable', 'url', 'max:255'],
             'register_webhook' => ['nullable', 'boolean'],
@@ -665,7 +668,7 @@ class EmailPasswordOtpController extends Controller
         Config::set('telegram.webhook_secret', $webhookSecret);
 
         $webhookStatus = null;
-        if (! empty($validated['register_webhook']) && ! empty($activeToken) && ! empty($webhookUrl)) {
+        if (! empty($validated['register_webhook']) && ! empty($activeToken) && ! empty($webhookUrl) && strlen($webhookSecret) >= 32) {
             try {
                 $resp = Http::timeout(8)->post("https://api.telegram.org/bot{$activeToken}/setWebhook", [
                     'url' => $webhookUrl,
@@ -692,7 +695,9 @@ class EmailPasswordOtpController extends Controller
                 'telegram_bot_token_masked' => $maskedToken,
                 'telegram_bot_username' => (string) StoreSetting::get('telegram_bot_username', 'TYUSHOP_Bot'),
                 'telegram_admin_chat_id' => (string) StoreSetting::get('telegram_admin_chat_id', ''),
-                'telegram_webhook_secret' => $webhookSecret,
+                'telegram_webhook_secret' => '',
+                'telegram_webhook_secret_set' => $webhookSecret !== '',
+                'telegram_webhook_secret_masked' => $webhookSecret !== '' ? '********' : '',
                 'telegram_mini_app_url' => (string) StoreSetting::get('telegram_mini_app_url', 'https://tyushop.blog/telegram-app'),
                 'telegram_webhook_url' => $webhookUrl,
                 'webhook_status' => $webhookStatus,

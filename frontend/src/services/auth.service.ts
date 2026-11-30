@@ -1,4 +1,5 @@
 import { api, initCsrf } from '@/lib/api'
+import { MAX_AVATAR_UPLOAD_BYTES, MAX_AVATAR_UPLOAD_MB } from '@/constants/upload'
 import type { ApiResponse } from '@/types/api.types'
 import type { User } from '@/types/user.types'
 
@@ -369,6 +370,9 @@ export const authService = {
    * Upload an avatar picture for the authenticated user.
    */
   uploadAvatar: async (file: File): Promise<ApiResponse<{ avatar_url: string; user: User }>> => {
+    if (file.size > MAX_AVATAR_UPLOAD_BYTES) {
+      throw new Error(`File "${file.name}" is larger than the ${MAX_AVATAR_UPLOAD_MB} MB avatar upload limit.`)
+    }
     const formData = new FormData()
     formData.append('avatar', file)
     const res = await api.post<ApiResponse<{ avatar_url: string; user: User }>>('/auth/avatar', formData, {
