@@ -14,6 +14,11 @@ interface LoginFailureWindow {
   firstAt: number;
 }
 
+interface ViolationWindow {
+  count: number;
+  firstAt: number;
+}
+
 interface LoginCheckResult {
   allowed: boolean;
   retryAfterSeconds: number;
@@ -24,8 +29,16 @@ export class SecurityService {
   private readonly logger = new Logger(SecurityService.name);
   private readonly requestBuckets = new Map<string, RequestBucket>();
   private readonly loginFailures = new Map<string, LoginFailureWindow>();
+  private readonly loginIpFailures = new Map<string, ViolationWindow>();
+  private readonly rateLimitViolations = new Map<string, ViolationWindow>();
   private readonly loginCooldowns = new Map<string, number>();
+  private readonly blockedIps = new Map<string, number>();
   private readonly alertDedupe = new Map<string, number>();
+
+  private readonly violationWindowSeconds = 15 * 60;
+  private readonly ipBlockSeconds = 60 * 60;
+  private readonly rateLimitBlockAfter = 3;
+  private readonly loginIpBlockAfter = 12;
 
   constructor(
     private readonly database: DatabaseService,
@@ -40,6 +53,9 @@ export class SecurityService {
 
     if (method.toUpperCase() === 'OPTIONS') return { allowed: true, retryAfterSeconds: 0 };
 
+    const blockedRetryAfter = await this.blockedRetryAfter(ip, now);
+    if (blockedRetryAfter > 0) return { allowed: false, retryAfterSeconds: blockedRetryAfter };
+
     const isAuthRoute = /^\/api\/v1\/auth\/(login|register|forgot-password|verify-otp|reset-password|google)/i.test(path);
     const routeGroup = isAuthRoute ? 'auth' : method.toUpperCase() === 'GET' ? 'read' : 'write';
     const limit = isAuthRoute ? 20 : routeGroup === 'write' ? 120 : 300;
@@ -51,8 +67,9 @@ export class SecurityService {
 
     if (distributedCount !== null) {
       if (distributedCount <= limit) return { allowed: true, retryAfterSeconds: 0 };
+      const blockRetryAfter = await this.recordRateLimitViolation(ip);
       await this.alert('rate_limit', ip, { method: method.toUpperCase(), path: this.safePath(path), limit, window_seconds: 60 });
-      return { allowed: false, retryAfterSeconds: 60 };
+      return { allowed: false, retryAfterSeconds: blockRetryAfter || 60 };
     }
 
     const current = this.requestBuckets.get(key);
@@ -63,8 +80,9 @@ export class SecurityService {
 
     if (bucket.count <= limit) return { allowed: true, retryAfterSeconds: 0 };
 
+    const blockRetryAfter = await this.recordRateLimitViolation(ip);
     await this.alert('rate_limit', ip, { method: method.toUpperCase(), path: this.safePath(path), limit, window_seconds: 60 });
-    return { allowed: false, retryAfterSeconds: Math.max(1, Math.ceil((bucket.resetAt - now) / 1000)) };
+    return { allowed: false, retryAfterSeconds: blockRetryAfter || Math.max(1, Math.ceil((bucket.resetAt - now) / 1000)) };
   }
 
   async recordFailedLogin(ipAddress: string, email: string): Promise<void> {
@@ -72,6 +90,16 @@ export class SecurityService {
     const now = Date.now();
     const normalizedEmail = this.normalizeLoginEmail(email);
     const key = this.loginKey(ip, normalizedEmail);
+
+    const ipFailureCount = await this.recordLoginIpFailure(ip);
+    if (ipFailureCount >= this.loginIpBlockAfter) {
+      await this.blockIp(ip, 'repeated_login_failures', {
+        failed_attempts: ipFailureCount,
+        window_seconds: this.violationWindowSeconds,
+        threshold: this.loginIpBlockAfter,
+      });
+      return;
+    }
 
     if (this.redis.configured) {
       const distributedCount = await this.redis.incrementWithTtl(this.loginFailureKey(ip, normalizedEmail), 15 * 60);
@@ -127,6 +155,8 @@ export class SecurityService {
     const normalizedEmail = this.normalizeLoginEmail(email);
     const key = this.loginKey(ip, normalizedEmail);
     const now = Date.now();
+    const blockedRetryAfter = await this.blockedRetryAfter(ip, now);
+    if (blockedRetryAfter > 0) return { allowed: false, retryAfterSeconds: blockedRetryAfter };
     const localCooldownUntil = this.loginCooldowns.get(key) ?? 0;
     const distributedCooldownUntil = this.redis.configured
       ? Number(await this.redis.get(this.loginCooldownKey(ip, normalizedEmail)) || 0)
@@ -190,11 +220,67 @@ export class SecurityService {
     }
   }
 
+  private async blockedRetryAfter(ipAddress: string, now = Date.now()): Promise<number> {
+    const localUntil = this.blockedIps.get(ipAddress) ?? 0;
+    const distributedUntil = this.redis.configured
+      ? Number(await this.redis.get(this.blockedIpKey(ipAddress)) || 0)
+      : 0;
+    const until = Math.max(localUntil, Number.isFinite(distributedUntil) ? distributedUntil : 0);
+    if (until <= now) {
+      if (localUntil > 0) this.blockedIps.delete(ipAddress);
+      return 0;
+    }
+    return Math.max(1, Math.ceil((until - now) / 1000));
+  }
+
+  private async recordRateLimitViolation(ipAddress: string): Promise<number> {
+    const distributedCount = this.redis.configured
+      ? await this.redis.incrementWithTtl(this.rateLimitViolationKey(ipAddress), this.violationWindowSeconds)
+      : null;
+    const count = distributedCount ?? this.incrementLocalWindow(this.rateLimitViolations, ipAddress);
+    if (count < this.rateLimitBlockAfter) return 0;
+    return this.blockIp(ipAddress, 'repeated_rate_limits', {
+      violations: count,
+      window_seconds: this.violationWindowSeconds,
+      threshold: this.rateLimitBlockAfter,
+    });
+  }
+
+  private async recordLoginIpFailure(ipAddress: string): Promise<number> {
+    const distributedCount = this.redis.configured
+      ? await this.redis.incrementWithTtl(this.loginIpFailureKey(ipAddress), this.violationWindowSeconds)
+      : null;
+    return distributedCount ?? this.incrementLocalWindow(this.loginIpFailures, ipAddress);
+  }
+
+  private async blockIp(ipAddress: string, reason: string, details: Record<string, unknown>): Promise<number> {
+    const retryAfterSeconds = this.ipBlockSeconds;
+    const blockedUntil = Date.now() + retryAfterSeconds * 1000;
+    this.blockedIps.set(ipAddress, blockedUntil);
+    if (this.redis.configured) await this.redis.set(this.blockedIpKey(ipAddress), String(blockedUntil), retryAfterSeconds);
+    this.logger.warn(`Blocked IP ${ipAddress} for ${retryAfterSeconds}s: ${reason}.`);
+    await this.alert('ip_blocked', ipAddress, { reason, ...details, block_seconds: retryAfterSeconds });
+    return retryAfterSeconds;
+  }
+
+  private incrementLocalWindow(store: Map<string, ViolationWindow>, key: string): number {
+    const now = Date.now();
+    const current = store.get(key);
+    const next = !current || current.firstAt + this.violationWindowSeconds * 1000 <= now
+      ? { count: 1, firstAt: now }
+      : { count: current.count + 1, firstAt: current.firstAt };
+    store.set(key, next);
+    return next.count;
+  }
+
   private cleanup(now: number): void {
     for (const [key, bucket] of this.requestBuckets) if (bucket.resetAt <= now) this.requestBuckets.delete(key);
     for (const [key, until] of this.loginCooldowns) if (until <= now) this.loginCooldowns.delete(key);
+    for (const [key, until] of this.blockedIps) if (until <= now) this.blockedIps.delete(key);
     for (const [key, until] of this.alertDedupe) if (until <= now) this.alertDedupe.delete(key);
     for (const [key, failure] of this.loginFailures) if (failure.firstAt + 15 * 60_000 <= now) this.loginFailures.delete(key);
+    for (const [key, failure] of this.loginIpFailures) if (failure.firstAt + this.violationWindowSeconds * 1000 <= now) this.loginIpFailures.delete(key);
+    for (const [key, failure] of this.rateLimitViolations) if (failure.firstAt + this.violationWindowSeconds * 1000 <= now) this.rateLimitViolations.delete(key);
   }
 
   private normalizeIp(ipAddress: string): string {
@@ -215,6 +301,18 @@ export class SecurityService {
 
   private loginCooldownKey(ipAddress: string, email: string): string {
     return `tyushop:security:login-cooldown:${ipAddress}:${email.toLowerCase()}`;
+  }
+
+  private blockedIpKey(ipAddress: string): string {
+    return `tyushop:security:blocked-ip:${ipAddress}`;
+  }
+
+  private rateLimitViolationKey(ipAddress: string): string {
+    return `tyushop:security:rate-limit-violations:${ipAddress}`;
+  }
+
+  private loginIpFailureKey(ipAddress: string): string {
+    return `tyushop:security:login-ip-failures:${ipAddress}`;
   }
 
   private loginKey(ipAddress: string, email: string): string {
