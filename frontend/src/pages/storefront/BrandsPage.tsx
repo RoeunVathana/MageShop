@@ -7,7 +7,6 @@ import {
   RefreshCw,
   ArrowRight,
   ShieldCheck,
-  Star,
   Search,
   CheckCircle2,
   Sparkles,
@@ -225,6 +224,15 @@ const getBrandInitials = (brandName: string) =>
     .map((part) => part[0])
     .join('')
     .toUpperCase()
+
+const getWebsiteLabel = (website?: string | null) => {
+  if (!website) return null
+  try {
+    return new URL(website).hostname.replace(/^www\./, '')
+  } catch {
+    return website.replace(/^https?:\/\//, '').replace(/\/$/, '')
+  }
+}
 
 export function BrandsPage() {
   const [brands, setBrands] = useState<Brand[]>([])
@@ -458,18 +466,12 @@ export function BrandsPage() {
             const countryMeta = getCountryMeta(b.country)
 
             // Keep square logo assets out of the wide cover banner.
-            const coverImage = preset?.cover || getBrandFallbackCover(b.name)
+            const coverImage = b.featured_image_url || preset?.cover || getBrandFallbackCover(b.name)
             const hasUsableLogo = Boolean(b.logo_url && !b.logo_url.includes(GENERIC_BRAND_IMAGE_MARKER))
+            const websiteLabel = getWebsiteLabel(b.website)
 
-            // Dynamic specialty tags
-            const tags =
-              preset?.tags || [
-                b.country ? `${b.country} Flagship` : 'Verified Flagship',
-                'Official Store',
-              ]
-
-            // Dynamic Rating
-            const rating = preset?.rating || 4.9
+            // Show only API-backed brand metadata in the card.
+            const tags = [b.country, websiteLabel].filter((value): value is string => Boolean(value))
 
             // Product count: use live count, or minimum 1 if catalog item exists
             const itemCount = typeof b.products_count === 'number' && b.products_count > 0 ? b.products_count : null
@@ -499,12 +501,12 @@ export function BrandsPage() {
                     <div className="absolute top-4 left-4 right-4 flex items-center justify-between pointer-events-none">
                       <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-black/60 backdrop-blur-md text-white border border-white/15 shadow-sm">
                         <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-                        <span>{t('Official', 'ផ្លូវការ')}</span>
+                        <span>{b.website ? t('Official site', 'គេហទំព័រផ្លូវការ') : t('Brand', 'ម៉ាក')}</span>
                       </span>
 
                       <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-white/95 dark:bg-slate-900/90 backdrop-blur-md text-foreground border border-border shadow-sm">
-                        <span className="text-xs">{preset?.flag || countryMeta.flag}</span>
-                        <span>{preset?.shortCountry || countryMeta.label}</span>
+                        <span className="text-xs">{countryMeta.flag}</span>
+                        <span>{countryMeta.label}</span>
                       </span>
                     </div>
 
@@ -538,10 +540,12 @@ export function BrandsPage() {
                           <span>{b.name}</span>
                           <CheckCircle2 className="w-4 h-4 text-blue-500 shrink-0 fill-blue-500/20" />
                         </h3>
-                        <div className="flex items-center gap-1 text-[11px] font-bold text-amber-500 bg-amber-500/10 px-2 py-0.5 rounded-full shrink-0">
-                          <Star className="w-3 h-3 fill-amber-500" />
-                          <span>{rating.toFixed(1)}</span>
-                        </div>
+                        {websiteLabel && (
+                          <div className="flex max-w-[132px] items-center gap-1 rounded-full bg-primary/10 px-2 py-1 text-[10px] font-bold text-primary shrink-0">
+                            <Globe className="h-3 w-3" />
+                            <span className="truncate">{websiteLabel}</span>
+                          </div>
+                        )}
                       </div>
 
                       {/* Khmer Translation Name if exists */}
@@ -555,6 +559,12 @@ export function BrandsPage() {
                       <p className="text-xs text-muted-foreground line-clamp-2 leading-[1.7] min-h-10">
                         {b.description || t('Premium official partner brand available with nationwide fast delivery.', 'ម៉ាកយីហោដៃគូផ្លូវការជាមួយការដឹកជញ្ជូនរហ័សទូទាំងប្រទេស។')}
                       </p>
+
+                      {b.featured_product_name && (
+                        <p className="truncate text-[10px] font-semibold text-primary/80" title={b.featured_product_name}>
+                          {t('Featured product:', 'ផលិតផលសំខាន់៖')} {b.featured_product_name}
+                        </p>
+                      )}
 
                       {/* Category Specialty Tags */}
                       <div className="flex flex-wrap gap-1.5 pt-2 min-h-7">

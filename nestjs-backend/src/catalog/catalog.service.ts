@@ -32,6 +32,8 @@ interface BrandRow {
   description: string | null;
   country: string | null;
   website: string | null;
+  featured_image_url: string | null;
+  featured_product_name: string | null;
   status: string;
   is_active: boolean;
   sort_order: number;
@@ -172,6 +174,19 @@ export class CatalogService {
       SELECT b.id, b.name, b.slug, b.logo_url, b.description, b.country,
              b.website, b.status, b.is_active, b.sort_order, b.seo_title,
              b.seo_description, b.seo_keywords,
+             (SELECT p2.image_url
+                FROM products p2
+               WHERE p2.brand_id = b.id
+                 AND p2.is_active = TRUE
+                 AND p2.image_url IS NOT NULL
+               ORDER BY p2.is_featured DESC, p2.is_best_seller DESC, p2.created_at DESC, p2.id DESC
+               LIMIT 1) AS featured_image_url,
+             (SELECT p2.name
+                FROM products p2
+               WHERE p2.brand_id = b.id
+                 AND p2.is_active = TRUE
+               ORDER BY p2.is_featured DESC, p2.is_best_seller DESC, p2.created_at DESC, p2.id DESC
+               LIMIT 1) AS featured_product_name,
              COUNT(p.id)::int AS products_count,
              b.created_at, b.updated_at,
              COUNT(*) OVER()::int AS full_count
@@ -435,6 +450,8 @@ export class CatalogService {
       description: row.description,
       country: row.country,
       website: row.website,
+      featured_image_url: row.featured_image_url,
+      featured_product_name: row.featured_product_name,
       status: row.status,
       is_active: Boolean(row.is_active),
       sort_order: Number(row.sort_order),

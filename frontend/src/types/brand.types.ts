@@ -13,6 +13,8 @@ export interface Brand {
   description?: string | null
   country?: string | null
   website?: string | null
+  featured_image_url?: string | null
+  featured_product_name?: string | null
   status: 'active' | 'inactive' | 'archived'
   is_active: boolean
   sort_order: number
