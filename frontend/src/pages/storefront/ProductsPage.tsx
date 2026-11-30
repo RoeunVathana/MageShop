@@ -257,8 +257,8 @@ export function ProductsPage() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-7 xl:gap-8">
         {/* Filters Sidebar */}
         <aside className={cn('space-y-6 lg:sticky lg:top-24 lg:self-start', isMobileFilterOpen ? 'block' : 'hidden lg:block')}>
-          <div className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto">
-            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-border/70 bg-card px-5 py-4">
+          <div className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm">
+            <div className="flex items-center justify-between border-b border-border/70 bg-card px-5 py-4">
               <div className="flex items-center gap-2 text-base font-bold">
                 <span>{t('Filter', 'តម្រង')}</span>
                 {activeFilterCount > 0 && <Badge className="h-5 rounded-full px-2 text-[10px]">{activeFilterCount}</Badge>}
@@ -273,6 +273,26 @@ export function ProductsPage() {
                 </button>
               )}
             </div>
+
+            {hasActiveFilters && (
+              <div className="flex flex-wrap gap-1.5 border-b border-primary/10 bg-primary/[0.04] px-5 py-3">
+                {currentCategory && (
+                  <span className="rounded-full bg-primary/10 px-2.5 py-1 text-[10px] font-semibold text-primary">
+                    {selectedCategoryName}
+                  </span>
+                )}
+                {currentBrand && (
+                  <span className="rounded-full bg-primary/10 px-2.5 py-1 text-[10px] font-semibold text-primary">
+                    {currentBrand}
+                  </span>
+                )}
+                {(minPrice || maxPrice) && (
+                  <span className="rounded-full bg-primary/10 px-2.5 py-1 text-[10px] font-semibold text-primary">
+                    ${minPrice || '0'} – ${maxPrice || '∞'}
+                  </span>
+                )}
+              </div>
+            )}
 
             {/* Keyword Search */}
             <form onSubmit={handleSearchSubmit} className="space-y-3 border-b border-border/60 px-5 py-4">
@@ -346,7 +366,7 @@ export function ProductsPage() {
                 )}
               </div>
 
-              <div className="space-y-1 max-h-80 overflow-y-auto pr-1 text-xs">
+              <div className="space-y-1 max-h-60 overflow-y-auto pr-1 text-xs">
                 <button
                   type="button"
                   onClick={() => updateParam('category_id', null)}
