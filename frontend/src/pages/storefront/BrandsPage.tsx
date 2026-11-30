@@ -8,6 +8,9 @@ import {
   ArrowRight,
   ShieldCheck,
   Search,
+  Shuffle,
+  ChevronLeft,
+  ChevronRight,
   CheckCircle2,
   Sparkles,
   ExternalLink,
@@ -234,21 +237,42 @@ const getWebsiteLabel = (website?: string | null) => {
   }
 }
 
+const shuffleBrands = (items: Brand[]) => {
+  const shuffled = [...items]
+  for (let index = shuffled.length - 1; index > 0; index -= 1) {
+    const swapIndex = Math.floor(Math.random() * (index + 1))
+    ;[shuffled[index], shuffled[swapIndex]] = [shuffled[swapIndex], shuffled[index]]
+  }
+  return shuffled
+}
+
+const BRANDS_PER_PAGE = 12
+
 export function BrandsPage() {
   const [brands, setBrands] = useState<Brand[]>([])
   const [loading, setLoading] = useState<boolean>(true)
   const [search, setSearch] = useState('')
   const [selectedCountry, setSelectedCountry] = useState<string>('all')
   const [sortBy, setSortBy] = useState<'featured' | 'name' | 'products'>('featured')
+  const [randomOrderIds, setRandomOrderIds] = useState<number[]>([])
+  const [currentPage, setCurrentPage] = useState(1)
   const { t } = useShopEngagement()
 
   useEffect(() => {
     brandService
-      .getBrands({ per_page: 50, is_active: true })
-      .then((res) => setBrands(res.data || []))
+      .getBrands({ per_page: 100, is_active: true })
+      .then((res) => {
+        const nextBrands = res.data || []
+        setBrands(nextBrands)
+        setRandomOrderIds(shuffleBrands(nextBrands).map((brand) => brand.id))
+      })
       .catch(() => setBrands([]))
       .finally(() => setLoading(false))
   }, [])
+
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [search, selectedCountry, sortBy])
 
   // Filtered and Sorted Brands
   const filteredBrands = useMemo(() => {
@@ -285,11 +309,23 @@ export function BrandsPage() {
     } else if (sortBy === 'products') {
       result.sort((a, b) => (b.products_count || 0) - (a.products_count || 0))
     } else {
-      result.sort((a, b) => (a.sort_order || 99) - (b.sort_order || 99))
+      const randomRank = new Map(randomOrderIds.map((id, index) => [id, index]))
+      result.sort((a, b) => (randomRank.get(a.id) ?? Number.MAX_SAFE_INTEGER) - (randomRank.get(b.id) ?? Number.MAX_SAFE_INTEGER))
     }
 
     return result
-  }, [brands, search, selectedCountry, sortBy])
+  }, [brands, randomOrderIds, search, selectedCountry, sortBy])
+
+  const totalPages = Math.max(1, Math.ceil(filteredBrands.length / BRANDS_PER_PAGE))
+  const paginatedBrands = useMemo(() => {
+    const start = (currentPage - 1) * BRANDS_PER_PAGE
+    return filteredBrands.slice(start, start + BRANDS_PER_PAGE)
+  }, [filteredBrands, currentPage])
+
+  const shuffleVisibleBrands = () => {
+    setRandomOrderIds(shuffleBrands(brands).map((brand) => brand.id))
+    setCurrentPage(1)
+  }
 
   // Get unique countries for filter pills
   const totalPartnerCount = brands.length
@@ -458,8 +494,25 @@ export function BrandsPage() {
           </Button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-          {filteredBrands.map((b) => {
+        <>
+          <div className="mb-5 flex flex-col gap-3 rounded-2xl border border-border/70 bg-card/70 p-3 sm:flex-row sm:items-center sm:justify-between sm:px-4">
+            <p className="text-xs text-muted-foreground">
+              {t('Showing', 'កំពុងបង្ហាញ')} {((currentPage - 1) * BRANDS_PER_PAGE) + 1}-{Math.min(currentPage * BRANDS_PER_PAGE, filteredBrands.length)} {t('of', 'នៃ')} {filteredBrands.length} {t('brands', 'ម៉ាកយីហោ')}
+            </p>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={shuffleVisibleBrands}
+              className="h-9 rounded-xl gap-2 text-xs"
+            >
+              <Shuffle className="h-3.5 w-3.5" />
+              {t('Shuffle cards', 'ប្ដូរលំដាប់កាត')}
+            </Button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+          {paginatedBrands.map((b) => {
             const slugKey = b.slug?.toLowerCase() || b.name.toLowerCase()
             const preset = BRAND_VISUAL_PRESETS[slugKey] || null
             const kmTr = b.translations?.find((t) => t.locale === 'km')
@@ -600,7 +653,50 @@ export function BrandsPage() {
               </Link>
             )
           })}
-        </div>
+          </div>
+
+          {totalPages > 1 && (
+            <nav className="mt-8 flex flex-wrap items-center justify-center gap-2" aria-label={t('Brand pagination', 'ទំព័រម៉ាកយីហោ')}>
+              <Button
+                type="button"
+                size="icon"
+                variant="outline"
+                className="h-9 w-9 rounded-xl"
+                disabled={currentPage === 1}
+                onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
+                aria-label={t('Previous page', 'ទំព័រមុន')}
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+
+              {Array.from({ length: totalPages }, (_, index) => index + 1).map((page) => (
+                <Button
+                  key={page}
+                  type="button"
+                  size="sm"
+                  variant={currentPage === page ? 'default' : 'outline'}
+                  className="h-9 min-w-9 rounded-xl px-3"
+                  onClick={() => setCurrentPage(page)}
+                  aria-current={currentPage === page ? 'page' : undefined}
+                >
+                  {page}
+                </Button>
+              ))}
+
+              <Button
+                type="button"
+                size="icon"
+                variant="outline"
+                className="h-9 w-9 rounded-xl"
+                disabled={currentPage === totalPages}
+                onClick={() => setCurrentPage((page) => Math.min(totalPages, page + 1))}
+                aria-label={t('Next page', 'ទំព័របន្ទាប់')}
+              >
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </nav>
+          )}
+        </>
       )}
     </div>
   )
