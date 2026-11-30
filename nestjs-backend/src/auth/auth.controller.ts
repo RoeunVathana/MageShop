@@ -8,27 +8,31 @@ import { SanctumGuard } from './sanctum.guard';
 
 @Controller('api/v1/auth')
 export class AuthController {
+  private readonly sessionCookie = 'tyushop_session';
+
   constructor(private readonly auth: AuthService, private readonly recovery: AuthRecoveryService) {}
 
   @Post('register')
-  async register(@Body() body: Record<string, unknown>): Promise<Record<string, unknown>> {
+  async register(@Body() body: Record<string, unknown>, @Res({ passthrough: true }) response: Response): Promise<Record<string, unknown>> {
     const result = await this.auth.register(body);
+    this.setSessionCookie(response, result.token);
     return {
       status: 'success',
       message: 'Registration completed successfully.',
-      data: result,
+      data: { user: result.user },
     };
   }
 
   @Post('login')
-  async login(@Body() body: Record<string, unknown>, @Req() request: Request): Promise<Record<string, unknown>> {
+  async login(@Body() body: Record<string, unknown>, @Req() request: Request, @Res({ passthrough: true }) response: Response): Promise<Record<string, unknown>> {
     // Use Express's trusted proxy resolution rather than accepting a raw client header.
     const ipAddress = request.ip || request.socket.remoteAddress || 'unknown';
     const result = await this.auth.login(body, ipAddress);
+    this.setSessionCookie(response, result.token);
     return {
       status: 'success',
       message: 'Authenticated successfully.',
-      data: result,
+      data: { user: result.user },
     };
   }
 
@@ -65,22 +69,23 @@ export class AuthController {
   async googleCallback(@Req() request: Request, @Res() response: Response): Promise<void> {
     try {
       const result = await this.recovery.googleCallback(request.query.code);
+      this.setSessionCookie(response, result.token);
       if (this.wantsJson(request)) {
-        response.json({ status: 'success', data: result });
+        response.json({ status: 'success', data: { user: result.user } });
         return;
       }
       const frontend = (process.env.FRONTEND_URL || 'https://tyushop.blog').replace(/\/$/, '');
-      const userJson = encodeURIComponent(JSON.stringify(result.user));
-      response.redirect(`${frontend}/login?token=${encodeURIComponent(result.token)}&google_user=${userJson}`);
+      response.redirect(`${frontend}/login#google=1`);
     } catch (error) {
       this.googleFailure(request, response, error);
     }
   }
 
   @Post('google/firebase')
-  async googleFirebase(@Body() body: Record<string, unknown>): Promise<Record<string, unknown>> {
+  async googleFirebase(@Body() body: Record<string, unknown>, @Res({ passthrough: true }) response: Response): Promise<Record<string, unknown>> {
     const data = await this.recovery.firebaseGoogle(body);
-    return { status: 'success', message: 'Authenticated successfully with Google.', data };
+    this.setSessionCookie(response, data.token);
+    return { status: 'success', message: 'Authenticated successfully with Google.', data: { user: data.user } };
   }
 
   @Get('me')
@@ -116,13 +121,15 @@ export class AuthController {
   @UseGuards(SanctumGuard)
   async updatePassword(@Body() body: Record<string, unknown>, @Req() request: AuthenticatedRequest): Promise<Record<string, string>> {
     await this.auth.updatePassword(request.authUserId as number, body);
+    await this.auth.revokeOtherTokens(request.authUserId as number, request.authTokenId);
     return { status: 'success', message: 'Password updated successfully.' };
   }
 
   @Post('logout')
   @UseGuards(SanctumGuard)
-  async logout(@Req() request: AuthenticatedRequest): Promise<Record<string, string>> {
+  async logout(@Req() request: AuthenticatedRequest, @Res({ passthrough: true }) response: Response): Promise<Record<string, string>> {
     await this.auth.revokeToken(request.authTokenId);
+    this.clearSessionCookie(response);
     return { status: 'success', message: 'Logged out successfully. Session invalidated.' };
   }
 
@@ -136,6 +143,25 @@ export class AuthController {
   private wantsJson(request: Request): boolean {
     const accept = String(request.headers.accept ?? '');
     return accept.includes('application/json') || request.query.format === 'json';
+  }
+
+  private setSessionCookie(response: Response, token: string): void {
+    response.cookie(this.sessionCookie, token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      maxAge: 30 * 24 * 60 * 60 * 1000,
+      path: '/',
+    });
+  }
+
+  private clearSessionCookie(response: Response): void {
+    response.clearCookie(this.sessionCookie, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: '/',
+    });
   }
 
   private googleFailure(request: Request, response: Response, error: unknown): void {

@@ -132,9 +132,24 @@ export function LoginPage() {
 
   // Process incoming Google OAuth Callback tokens or errors
   useEffect(() => {
-    const token = searchParams.get('token')
+    const callbackParams = new URLSearchParams(window.location.hash.replace(/^#/, ''))
+    const token = searchParams.get('token') || callbackParams.get('token')
+    const cookieLogin = searchParams.get('google') === '1' || callbackParams.get('google') === '1'
     const errorParam = searchParams.get('error')
-    const googleUserParam = searchParams.get('google_user')
+    const googleUserParam = searchParams.get('google_user') || callbackParams.get('google_user')
+
+    if (token || cookieLogin || googleUserParam) {
+      const cleanUrl = new URL(window.location.href)
+      cleanUrl.searchParams.delete('token')
+      cleanUrl.searchParams.delete('google')
+      cleanUrl.searchParams.delete('google_user')
+      cleanUrl.hash = ''
+      window.history.replaceState(
+        window.history.state,
+        '',
+        `${cleanUrl.pathname}${cleanUrl.search}`,
+      )
+    }
 
     if (errorParam) {
       toast({
@@ -146,7 +161,7 @@ export function LoginPage() {
       return
     }
 
-    if (token) {
+    if (token || cookieLogin) {
       setLoading(true)
       let parsedUser: any = null
       if (googleUserParam) {
@@ -158,7 +173,7 @@ export function LoginPage() {
       }
 
       if (parsedUser) {
-        authService.saveSession(parsedUser, token)
+        authService.saveSession(parsedUser, token || undefined)
       }
 
       // Fetch fresh authenticated profile from backend
@@ -167,7 +182,7 @@ export function LoginPage() {
         .then((res) => {
           const freshUser = res?.data?.user || parsedUser
           if (freshUser) {
-            authService.saveSession(freshUser, token)
+            authService.saveSession(freshUser)
           }
 
           toast({

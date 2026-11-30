@@ -16,9 +16,11 @@ const resetSchema = z
   .object({
     password: z
       .string()
-      .min(8, 'Password must be at least 8 characters')
+      .min(12, 'Password must be at least 12 characters')
       .regex(/[A-Z]/, 'Must include at least one uppercase letter')
-      .regex(/[0-9]/, 'Must include at least one number'),
+      .regex(/[a-z]/, 'Must include at least one lowercase letter')
+      .regex(/[0-9]/, 'Must include at least one number')
+      .regex(/[^A-Za-z0-9]/, 'Must include at least one symbol'),
     confirmPassword: z.string().min(1, 'Please confirm your password'),
   })
   .refine((data) => data.password === data.confirmPassword, {

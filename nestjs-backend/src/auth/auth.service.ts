@@ -191,8 +191,8 @@ export class AuthService {
     return user.roles.some((role) => (role.permissions ?? []).some((item) => item.slug.trim().toLowerCase() === expected));
   }
 
-  async authenticate(authorization: string | undefined): Promise<{ userId: number; tokenId: number } | null> {
-    const value = authorization?.trim() ?? '';
+  async authenticate(authorization: string | undefined, cookieToken?: string): Promise<{ userId: number; tokenId: number } | null> {
+    const value = authorization?.trim() || (cookieToken ? `Bearer ${cookieToken.trim()}` : '');
     if (!/^Bearer\s+[^|]+\|.+$/i.test(value)) return null;
     const [, plainToken] = value.split(/\s+/, 2);
     const [tokenId, secret] = plainToken.split('|', 2);
@@ -323,16 +323,16 @@ export class AuthService {
 
   private password(value: unknown): string {
     const password = this.requiredString(value, 'password', 255);
-    if (password.length < 8 || !/[a-z]/.test(password) || !/[A-Z]/.test(password) || !/\d/.test(password)) {
-      throw new UnprocessableEntityException({ status: 'error', message: 'The password must be at least 8 characters and include uppercase, lowercase, and a number.' });
+    if (password.length < 12 || !/[a-z]/.test(password) || !/[A-Z]/.test(password) || !/\d/.test(password) || !/[^A-Za-z0-9]/.test(password)) {
+      throw new UnprocessableEntityException({ status: 'error', message: 'The password must be at least 12 characters and include uppercase, lowercase, a number, and a symbol.' });
     }
     return password;
   }
 
   private profilePassword(value: unknown, field: string): string {
     const password = this.requiredString(value, field, 255);
-    if (password.length < 8) {
-      throw new UnprocessableEntityException({ status: 'error', message: `The ${field} field is invalid.` });
+    if (password.length < 12 || !/[a-z]/.test(password) || !/[A-Z]/.test(password) || !/\d/.test(password) || !/[^A-Za-z0-9]/.test(password)) {
+      throw new UnprocessableEntityException({ status: 'error', message: `The ${field} field must be at least 12 characters and include uppercase, lowercase, a number, and a symbol.` });
     }
     return password;
   }

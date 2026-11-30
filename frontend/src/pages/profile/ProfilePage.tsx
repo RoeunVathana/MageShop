@@ -195,10 +195,10 @@ export function ProfilePage() {
     }
 
     if (showPasswordSection && newPassword) {
-      if (newPassword.length < 8) {
+      if (newPassword.length < 12 || !/[a-z]/.test(newPassword) || !/[A-Z]/.test(newPassword) || !/\d/.test(newPassword) || !/[^A-Za-z0-9]/.test(newPassword)) {
         toast({
           title: t('Password Too Short', 'ពាក្យសម្ងាត់ខ្លីពេក'),
-          description: t('New password must be at least 8 characters long.', 'ពាក្យសម្ងាត់ថ្មីត្រូវមានយ៉ាងហោចណាស់ 8 តួអក្សរ។'),
+          description: t('Use at least 12 characters with uppercase, lowercase, a number, and a symbol.', 'ប្រើយ៉ាងហោចណាស់ ១២ តួអក្សរ មានអក្សរធំ អក្សរតូច លេខ និងនិមិត្តសញ្ញា។'),
           type: 'error',
         })
         return
@@ -719,8 +719,8 @@ export function ProfilePage() {
                     <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                     <span>
                       {t(
-                        'To change your password, provide your current password for security verification. The new password must be at least 8 characters long.',
-                        'ដើម្បីផ្លាស់ប្តូរពាក្យសម្ងាត់ សូមបញ្ចូលពាក្យសម្ងាត់បច្ចុប្បន្នដើម្បីផ្ទៀងផ្ទាត់។ ពាក្យសម្ងាត់ថ្មីត្រូវមានយ៉ាងតិច ៨ តួអក្សរ។'
+                        'To change your password, provide your current password for security verification. The new password must be at least 12 characters with upper/lowercase letters, a number, and a symbol.',
+                        'ដើម្បីផ្លាស់ប្តូរពាក្យសម្ងាត់ សូមបញ្ចូលពាក្យសម្ងាត់បច្ចុប្បន្នដើម្បីផ្ទៀងផ្ទាត់។ ពាក្យសម្ងាត់ថ្មីត្រូវមានយ៉ាងតិច ១២ តួ មានអក្សរធំ តូច លេខ និងនិមិត្តសញ្ញា។'
                       )}
                     </span>
                   </div>
@@ -753,7 +753,7 @@ export function ProfilePage() {
                     {/* New Password */}
                     <div className="space-y-1.5">
                       <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                        {t('New Password (min 8 chars) *', 'ពាក្យសម្ងាត់ថ្មី (យ៉ាងតិច ៨ តួ) *')}
+                        {t('New Password (12+ mixed characters) *', 'ពាក្យសម្ងាត់ថ្មី (១២+ តួចម្រុះ) *')}
                       </label>
                       <div className="relative">
                         <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-3" />

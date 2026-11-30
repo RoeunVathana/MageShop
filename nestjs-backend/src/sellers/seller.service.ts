@@ -109,8 +109,7 @@ export class SellerService implements OnModuleInit {
     if (!this.auth.hasAnyRole(seller, ['SELLER'])) throw new ForbiddenException({ status: 'error', message: 'Only the seller owner can add seller staff.' });
     const name = this.limitRequired(body.name, 'name', 255);
     const email = this.email(body.email);
-    const password = this.limitRequired(body.password, 'password', 255);
-    if (password.length < 8) throw new UnprocessableEntityException({ status: 'error', message: 'The password must be at least 8 characters.' });
+    const password = this.securePassword(body.password);
     const phone = this.limitNullable(body.phone_number, 50, 'phone_number');
     const permissions = this.normalizeStaffPermissions(body.permissions);
 
@@ -219,7 +218,6 @@ export class SellerService implements OnModuleInit {
       const email = this.email(body.email);
       const name = this.limitRequired(body.name, 'name', 255);
       const password = this.limitRequired(body.password, 'password', 255);
-      if (password.length < 6) throw new UnprocessableEntityException({ status: 'error', message: 'The password field is invalid.' });
 
       const existing = await this.database.query<{ id: number; password: string }>('SELECT id, password FROM users WHERE LOWER(email)=LOWER($1) LIMIT 1', [email]);
       if (existing.rows[0]) {
@@ -229,10 +227,11 @@ export class SellerService implements OnModuleInit {
         }
         userId = existing.rows[0].id;
       } else {
+        const newPassword = this.securePassword(password);
         const inserted = await this.database.query<{ id: number }>(`
           INSERT INTO users (name, email, password, status, loyalty_points, email_verified_at, created_at, updated_at)
           VALUES ($1, LOWER($2), $3, 'active', 0, NOW(), NOW(), NOW()) RETURNING id
-        `, [name, email, await bcrypt.hash(password, 12)]);
+        `, [name, email, await bcrypt.hash(newPassword, 12)]);
         userId = inserted.rows[0]?.id;
         if (userId) await this.auth.attachCustomerRole(userId);
       }
@@ -309,8 +308,7 @@ export class SellerService implements OnModuleInit {
 
     const name = this.limitRequired(body.name, 'name', 255);
     const email = this.email(body.email);
-    const password = this.limitRequired(body.password, 'password', 255);
-    if (password.length < 6) throw new UnprocessableEntityException({ status: 'error', message: 'The password must be at least 6 characters.' });
+    const password = this.securePassword(body.password);
     const input = this.applicationInput(body);
 
     const createdUserId = await this.database.transaction(async (client) => {
@@ -498,6 +496,11 @@ export class SellerService implements OnModuleInit {
     return number;
   }
   private limitRequired(value: unknown, field: string, max: number): string { const text = this.text(value); if (!text || text.length > max) throw new UnprocessableEntityException({ status: 'error', message: `The ${field} field is invalid.` }); return text; }
+  private securePassword(value: unknown): string {
+    const password = this.limitRequired(value, 'password', 255);
+    if (password.length < 12 || !/[a-z]/.test(password) || !/[A-Z]/.test(password) || !/\d/.test(password) || !/[^A-Za-z0-9]/.test(password)) throw new UnprocessableEntityException({ status: 'error', message: 'The password must be at least 12 characters and include uppercase, lowercase, a number, and a symbol.' });
+    return password;
+  }
   private limitNullable(value: unknown, max: number, field: string): string | null { const text = this.text(value); if (text.length > max) throw new UnprocessableEntityException({ status: 'error', message: `The ${field} field is invalid.` }); return text || null; }
   private slug(value: string): string { return value.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 230); }
 

@@ -40,15 +40,9 @@ const PUBLIC_AUTH_PATHS = [
   '/verify-otp',
 ]
 
-const EMAIL_AUTH_ENDPOINTS = [
-  '/auth/forgot-password',
-  '/auth/verify-otp',
-  '/auth/reset-password',
-]
-
 const hasExpiredSession = (): boolean => {
   try {
-    return Boolean(localStorage.getItem('tyushop_auth_token'))
+    return Boolean(localStorage.getItem('tyushop_auth_user'))
   } catch {
     return false
   }
@@ -196,19 +190,11 @@ export async function initCsrf(): Promise<void> {
   return csrfRequest
 }
 
-// Request Interceptor: Attach Sanctum Bearer token if present + cookie credentials
+// Request Interceptor: browser sessions use HttpOnly cookie credentials.
 apiClient.interceptors.request.use(
   (config) => {
-    try {
-      const token = localStorage.getItem('tyushop_auth_token')
-      const requestUrl = config.url || ''
-      const isEmailAuthRequest = EMAIL_AUTH_ENDPOINTS.some((endpoint) => requestUrl.includes(endpoint))
-      if (token && !isEmailAuthRequest && config.headers) {
-        config.headers.Authorization = `Bearer ${token}`
-      }
-    } catch {
-      // ignore storage errors
-    }
+    // Never read or attach bearer tokens from browser storage. The server
+    // authenticates the HttpOnly tyushop_session cookie instead.
     return config
   },
   (error) => Promise.reject(normalizeApiError(error))

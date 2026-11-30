@@ -25,13 +25,30 @@ class EmailPasswordOtpController extends Controller
      */
     protected function authorizeAdmin(Request $request): void
     {
-        $user = $request->user('sanctum') ?? $request->user();
+        $user = $this->actingUser($request);
         if (! $user) {
             abort(401, 'Unauthenticated. Administrator credentials and security privileges required.');
         }
 
         if (! ($user->hasRole('SUPER_ADMIN') || $user->hasRole('ADMIN'))) {
             abort(403, 'Unauthorized. Administrator credentials and security privileges required.');
+        }
+    }
+
+    protected function actingUser(Request $request): ?User
+    {
+        return $request->user('sanctum') ?? $request->user();
+    }
+
+    protected function authorizeTarget(Request $request, User $target): void
+    {
+        $actor = $this->actingUser($request);
+        if (! $actor || $actor->id === $target->id || $actor->hasRole('SUPER_ADMIN')) {
+            return;
+        }
+
+        if ($target->hasRole('SUPER_ADMIN') || $target->hasRole('ADMIN')) {
+            abort(403, 'Only SUPER_ADMIN may manage another administrator account.');
         }
     }
 
@@ -104,16 +121,22 @@ class EmailPasswordOtpController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
             'phone_number' => ['nullable', 'string', 'max:50'],
-            'password' => ['nullable', 'string', 'min:8'],
+            'password' => ['required', 'string', Password::min(12)->mixedCase()->numbers()->symbols()],
             'status' => ['nullable', 'string', 'in:active,inactive,pending,suspended'],
             'role' => ['nullable', 'string'],
         ]);
+
+        $actor = $this->actingUser($request);
+        $requestedRole = strtolower(str_replace(' ', '_', trim((string) ($validated['role'] ?? ''))));
+        if ($actor && ! $actor->hasRole('SUPER_ADMIN') && in_array($requestedRole, ['admin', 'super_admin'], true)) {
+            abort(403, 'Only SUPER_ADMIN may create ADMIN or SUPER_ADMIN accounts.');
+        }
 
         $user = User::create([
             'name' => trim($validated['name']),
             'email' => strtolower(trim($validated['email'])),
             'phone_number' => $validated['phone_number'] ?? null,
-            'password' => Hash::make($validated['password'] ?? 'Tyushop@2026!'),
+            'password' => Hash::make($validated['password']),
             'status' => $validated['status'] ?? 'active',
             'email_verified_at' => now(),
         ]);
@@ -152,6 +175,7 @@ class EmailPasswordOtpController extends Controller
     public function updateUser(Request $request, User $user): JsonResponse
     {
         $this->authorizeAdmin($request);
+        $this->authorizeTarget($request, $user);
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -209,8 +233,9 @@ class EmailPasswordOtpController extends Controller
     public function deleteUser(Request $request, User $user): JsonResponse
     {
         $this->authorizeAdmin($request);
+        $this->authorizeTarget($request, $user);
 
-        $currentUserId = $request->user() ? $request->user()->id : null;
+        $currentUserId = $this->actingUser($request)?->id;
         if ($currentUserId && $user->id === $currentUserId) {
             return response()->json([
                 'status' => 'error',
@@ -240,6 +265,7 @@ class EmailPasswordOtpController extends Controller
     public function updateEmail(Request $request, User $user): JsonResponse
     {
         $this->authorizeAdmin($request);
+        $this->authorizeTarget($request, $user);
 
         $validated = $request->validate([
             'email' => [
@@ -285,9 +311,10 @@ class EmailPasswordOtpController extends Controller
     public function updatePassword(Request $request, User $user): JsonResponse
     {
         $this->authorizeAdmin($request);
+        $this->authorizeTarget($request, $user);
 
         $validated = $request->validate([
-            'password' => ['required', 'string', Password::min(8)->mixedCase()->numbers()],
+            'password' => ['required', 'string', Password::min(12)->mixedCase()->numbers()->symbols()],
             'revoke_tokens' => ['nullable', 'boolean'],
         ]);
 
@@ -318,6 +345,7 @@ class EmailPasswordOtpController extends Controller
     public function sendUserOtp(Request $request, User $user, PasswordResetOtpService $otpService): JsonResponse
     {
         $this->authorizeAdmin($request);
+        $this->authorizeTarget($request, $user);
 
         $otpService->sendOtp($user->email);
 

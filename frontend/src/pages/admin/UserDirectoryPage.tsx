@@ -263,6 +263,7 @@ export function UserDirectoryPage() {
     name: '',
     email: '',
     phone: '+855 ',
+    password: '',
     role: 'staff',
     status: 'active' as TeamMember['status'],
   })
@@ -444,6 +445,14 @@ export function UserDirectoryPage() {
       })
       return
     }
+    if (formData.password.length < 12 || !/[a-z]/.test(formData.password) || !/[A-Z]/.test(formData.password) || !/\d/.test(formData.password) || !/[^A-Za-z0-9]/.test(formData.password)) {
+      toast({
+        title: t('Strong Password Required', 'ត្រូវការពាក្យសម្ងាត់ខ្លាំង'),
+        description: t('Use at least 12 characters with uppercase, lowercase, a number, and a symbol.', 'ប្រើយ៉ាងហោចណាស់ ១២ តួអក្សរ មានអក្សរធំ អក្សរតូច លេខ និងនិមិត្តសញ្ញា។'),
+        type: 'error',
+      })
+      return
+    }
 
     setSubmitting(true)
     try {
@@ -451,6 +460,7 @@ export function UserDirectoryPage() {
         name: formData.name.trim(),
         email: formData.email.trim(),
         phone_number: formData.phone.trim(),
+        password: formData.password,
         status: formData.status,
         role: formData.role,
       })
@@ -466,6 +476,7 @@ export function UserDirectoryPage() {
         name: '',
         email: '',
         phone: '+855 ',
+        password: '',
         role: 'staff',
         status: 'active',
       })
@@ -1321,6 +1332,21 @@ export function UserDirectoryPage() {
                       className="rounded-xl h-10 text-xs font-semibold"
                     />
                   </div>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-foreground">{t('Initial Password', 'ពាក្យសម្ងាត់ដំបូង')}</label>
+                  <Input
+                    type="password"
+                    required
+                    minLength={12}
+                    autoComplete="new-password"
+                    placeholder={t('12+ characters, mixed case, number, symbol', '១២+ តួ មានអក្សរធំ តូច លេខ និងនិមិត្តសញ្ញា')}
+                    value={formData.password}
+                    onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                    className="rounded-xl h-10 text-xs font-semibold"
+                  />
+                  <p className="text-[10px] text-muted-foreground">{t('This password is required; no shared default password is used.', 'ត្រូវការពាក្យសម្ងាត់នេះ ហើយប្រព័ន្ធមិនប្រើពាក្យសម្ងាត់លំនាំដើមរួមទេ។')}</p>
                 </div>
 
                 <div className="space-y-1">

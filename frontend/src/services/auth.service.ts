@@ -25,7 +25,6 @@ export interface UpdateProfilePayload {
   new_password?: string
 }
 
-const AUTH_TOKEN_KEY = 'tyushop_auth_token'
 const AUTH_USER_KEY = 'tyushop_auth_user'
 export const GOOGLE_AUTH_SESSION_KEY = 'tyushop_google_auth_verified'
 
@@ -62,12 +61,10 @@ export const authService = {
    * Check whether a user is currently authenticated.
    */
   isAuthenticated: (): boolean => {
-    // The cached profile alone is not enough to authorize API requests. A
-    // previous session can leave the profile behind after its Sanctum token
-    // expires or is cleared, which made checkout appear logged in and then
-    // fail with an unauthenticated API response.
+    // The cached profile is only a routing hint. Protected API calls still
+    // validate the server-issued HttpOnly session cookie.
     try {
-      return Boolean(authService.getStoredUser() && localStorage.getItem(AUTH_TOKEN_KEY))
+      return Boolean(authService.getStoredUser())
     } catch {
       return false
     }
@@ -233,14 +230,14 @@ export const authService = {
   },
 
   /**
-   * Persist authenticated user and token.
+   * Persist only the non-sensitive profile. The authentication token is kept
+   * in the server-issued HttpOnly cookie and is never exposed to JavaScript.
    */
   saveSession: (user: User, token?: string): void => {
     try {
       localStorage.setItem(AUTH_USER_KEY, JSON.stringify(user))
-      if (token) {
-        localStorage.setItem(AUTH_TOKEN_KEY, token)
-      }
+      void token
+      localStorage.removeItem('tyushop_auth_token')
       window.dispatchEvent(new Event('tyushop-auth-changed'))
     } catch {
       // ignore storage errors
@@ -253,7 +250,7 @@ export const authService = {
   clearSession: (): void => {
     try {
       localStorage.removeItem(AUTH_USER_KEY)
-      localStorage.removeItem(AUTH_TOKEN_KEY)
+      localStorage.removeItem('tyushop_auth_token')
       localStorage.removeItem(GOOGLE_AUTH_SESSION_KEY)
       window.dispatchEvent(new Event('tyushop-auth-changed'))
     } catch {

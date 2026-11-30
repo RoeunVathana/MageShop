@@ -31,7 +31,7 @@ class AuthController extends Controller
             'name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
             'phone_number' => ['nullable', 'string', 'max:30', 'unique:users,phone_number'],
-            'password' => ['required', 'string', Password::min(8)->mixedCase()->numbers()],
+            'password' => ['required', 'string', Password::min(12)->mixedCase()->numbers()->symbols()],
         ]);
 
         $phoneNumber = !empty($validated['phone_number']) ? trim($validated['phone_number']) : null;
@@ -264,7 +264,7 @@ class AuthController extends Controller
             'avatar_url' => ['nullable', 'string', 'max:2048'],
             'address' => ['nullable', 'string', 'max:1000'],
             'current_password' => ['nullable', 'string', 'required_with:new_password'],
-            'new_password' => ['nullable', 'string', 'min:8'],
+            'new_password' => ['nullable', 'string', Password::min(12)->mixedCase()->numbers()->symbols()],
         ]);
 
         // If user wants to change their password
@@ -391,7 +391,7 @@ class AuthController extends Controller
 
         $validated = $request->validate([
             'current_password' => ['required', 'string'],
-            'new_password' => ['required', 'string', 'min:8', 'confirmed'],
+            'new_password' => ['required', 'string', Password::min(12)->mixedCase()->numbers()->symbols(), 'confirmed'],
         ]);
 
         if (! Hash::check($validated['current_password'], $user->password)) {
@@ -462,7 +462,7 @@ class AuthController extends Controller
         $validated = $request->validate([
             'email' => ['required', 'email'],
             'reset_token' => ['required', 'string', 'size:64'],
-            'password' => ['required', 'string', Password::min(8)->mixedCase()->numbers()],
+            'password' => ['required', 'string', Password::min(12)->mixedCase()->numbers()->symbols()],
         ]);
 
         $otpService->resetPassword($validated['email'], $validated['reset_token'], $validated['password']);

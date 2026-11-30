@@ -160,6 +160,14 @@ export function JoinSellerPage() {
         })
         return
       }
+      if (guestPassword.length < 12 || !/[a-z]/.test(guestPassword) || !/[A-Z]/.test(guestPassword) || !/\d/.test(guestPassword) || !/[^A-Za-z0-9]/.test(guestPassword)) {
+        toast({
+          title: 'Strong Password Required',
+          description: 'Use at least 12 characters with uppercase, lowercase, a number, and a symbol.',
+          type: 'error',
+        })
+        return
+      }
     }
 
     setSubmitting(true)

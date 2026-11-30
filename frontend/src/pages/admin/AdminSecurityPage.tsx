@@ -407,7 +407,7 @@ export function AdminSecurityPage() {
     } catch (err: any) {
       toast({
         title: 'Password Update Failed',
-        description: err.response?.data?.message || 'Must be at least 8 characters with letters and numbers.',
+        description: err.response?.data?.message || 'Use at least 12 characters with uppercase, lowercase, a number, and a symbol.',
         type: 'error',
       })
     } finally {
@@ -1700,7 +1700,7 @@ export function AdminSecurityPage() {
                     </p>
                   </div>
                   <div>
-                    <label className="font-semibold block mb-1">New Password (Min 8 Chars, Mixed Case, Numbers)</label>
+                    <label className="font-semibold block mb-1">New Password (12+ Chars, Mixed Case, Number, Symbol)</label>
                     <div className="relative">
                       <input
                         type={showPasswordMask ? 'text' : 'password'}

@@ -112,21 +112,24 @@ export class AdminSecurityService {
   }
 
   async createUser(body: Record<string, unknown>, actorId: number): Promise<Record<string, unknown>> {
-    await this.authorizeUserAdmin(actorId);
+    const actor = await this.authorizeUserAdmin(actorId);
     const name = this.required(body.name, 255);
     const email = this.email(body.email);
     const phone = this.optional(body.phone_number, 50);
     const status = this.status(body.status, 'active');
     const duplicate = await this.database.query<{ id: number }>('SELECT id FROM users WHERE LOWER(email)=LOWER($1) OR ($2::text IS NOT NULL AND phone_number=$2) LIMIT 1', [email, phone]);
     if (duplicate.rows[0]) throw new ConflictException({ status: 'error', message: 'The email or phone number has already been taken.' });
-    const passwordText = this.text(body.password) || 'Tyushop@2026!';
-    if (passwordText.length < 8) throw new UnprocessableEntityException({ status: 'error', message: 'The password must be at least 8 characters.' });
+    const passwordText = this.securePassword(body.password);
+    const requestedRole = this.text(body.role);
+    if (requestedRole && !this.auth.hasAnyRole(actor, ['SUPER_ADMIN']) && this.isProtectedRoleName(requestedRole)) {
+      throw new ForbiddenException({ status: 'error', message: 'Only SUPER_ADMIN may create ADMIN or SUPER_ADMIN accounts.' });
+    }
     const password = await bcrypt.hash(passwordText, 12);
     const created = await this.database.transaction(async (client) => {
       const result = await client.query<UserRow>(`INSERT INTO users (name, email, phone_number, password, status, email_verified_at, created_at, updated_at) VALUES ($1,$2,$3,$4,$5,NOW(),NOW(),NOW()) RETURNING id, name, email, phone_number, password, status, email_verified_at, created_at, updated_at`, [name, email, phone, password, status]);
       const user = result.rows[0];
       if (!user) throw new Error('User was not created.');
-      const role = this.text(body.role);
+      const role = requestedRole;
       if (role) await this.assignRoleBySlug(client, user.id, role);
       return user;
     });
@@ -134,8 +137,9 @@ export class AdminSecurityService {
   }
 
   async updateUser(id: number, body: Record<string, unknown>, actorId: number): Promise<Record<string, unknown>> {
-    await this.authorizeUserAdmin(actorId);
+    const actor = await this.authorizeUserAdmin(actorId);
     const current = await this.findUser(id);
+    await this.assertCanManageUser(actor, current.id);
     const name = this.required(body.name, 255);
     const email = this.email(body.email);
     const phone = this.optional(body.phone_number, 50);
@@ -147,17 +151,19 @@ export class AdminSecurityService {
   }
 
   async deleteUser(id: number, actorId: number): Promise<Record<string, unknown>> {
-    await this.authorizeUserAdmin(actorId);
+    const actor = await this.authorizeUserAdmin(actorId);
     if (id === actorId) throw new UnprocessableEntityException({ status: 'error', message: 'You cannot delete your own account.' });
     const current = await this.findUser(id);
+    await this.assertCanManageUser(actor, current.id);
     await this.database.query('DELETE FROM users WHERE id=$1', [id]);
     return { status: 'success', message: `User ${current.name} has been removed.` };
   }
 
   async updateEmail(id: number, body: Record<string, unknown>, actorId: number): Promise<Record<string, unknown>> {
-    await this.authorizeUserAdmin(actorId);
+    const actor = await this.authorizeUserAdmin(actorId);
     const email = this.email(body.email);
     const current = await this.findUser(id);
+    await this.assertCanManageUser(actor, current.id);
     const duplicate = await this.database.query<{ id: number }>('SELECT id FROM users WHERE id<>$1 AND LOWER(email)=LOWER($2) LIMIT 1', [id, email]);
     if (duplicate.rows[0]) throw new ConflictException({ status: 'error', message: 'The email has already been taken.' });
     const result = await this.database.query<UserRow>('UPDATE users SET email=$1, email_verified_at=NOW(), updated_at=NOW() WHERE id=$2 RETURNING id, name, email, phone_number, password, status, email_verified_at, created_at, updated_at', [email, id]);
@@ -165,10 +171,10 @@ export class AdminSecurityService {
   }
 
   async updatePassword(id: number, body: Record<string, unknown>, actorId: number): Promise<Record<string, unknown>> {
-    await this.authorizeUserAdmin(actorId);
-    const password = this.text(body.password);
-    if (password.length < 8) throw new UnprocessableEntityException({ status: 'error', message: 'The password must be at least 8 characters.' });
-    await this.findUser(id);
+    const actor = await this.authorizeUserAdmin(actorId);
+    const password = this.securePassword(body.password);
+    const current = await this.findUser(id);
+    await this.assertCanManageUser(actor, current.id);
     await this.database.transaction(async (client) => {
       await client.query('UPDATE users SET password=$1, updated_at=NOW() WHERE id=$2', [await bcrypt.hash(password, 12), id]);
       if (body.revoke_tokens === undefined || this.boolean(body.revoke_tokens, true)) await client.query('DELETE FROM personal_access_tokens WHERE tokenable_id=$1', [id]);
@@ -177,8 +183,9 @@ export class AdminSecurityService {
   }
 
   async sendUserOtp(id: number, actorId: number): Promise<Record<string, unknown>> {
-    await this.authorizeUserAdmin(actorId);
+    const actor = await this.authorizeUserAdmin(actorId);
     const user = await this.findUser(id);
+    await this.assertCanManageUser(actor, user.id);
     await this.recovery.requestPasswordOtp(user.email);
     return { status: 'success', message: `6-digit OTP code has been dispatched to ${user.email}.` };
   }
@@ -341,6 +348,7 @@ export class AdminSecurityService {
     const actor = await this.authorizeRoleAdmin(actorId);
     const target = await this.findUser(id);
     if (actor.id === target.id) throw new ForbiddenException({ status: 'error', message: 'Administrators cannot modify their own roles.' });
+    await this.assertCanManageUser(actor, target.id);
     const roleIds = await this.resolveRoleIds(body);
     if (!roleIds.length) throw new UnprocessableEntityException({ status: 'error', message: 'Please provide at least one valid role.' });
     const isSuperAdmin = this.auth.hasAnyRole(actor, ['SUPER_ADMIN']);
@@ -387,6 +395,12 @@ export class AdminSecurityService {
   private async authorizeRoleAdmin(userId: number): Promise<AuthUser> { const user = await this.auth.me(userId); if (!this.auth.hasAnyRole(user, this.roleAdminRoles)) throw new ForbiddenException({ status: 'error', message: 'Unauthorized. Administrator role management privileges required.' }); return user; }
   private async authorizeUserAdmin(userId: number): Promise<AuthUser> { const user = await this.auth.me(userId); if (!this.auth.hasAnyRole(user, this.userAdminRoles)) throw new ForbiddenException({ status: 'error', message: 'Unauthorized. Administrator credentials and security privileges required.' }); return user; }
   private async authorizeTelegramSeller(userId: number): Promise<AuthUser> { const user = await this.auth.me(userId); if (!this.auth.hasAnyRole(user, this.telegramSellerRoles)) throw new ForbiddenException({ status: 'error', message: 'Seller or administrator access is required to manage the Telegram bot.' }); return user; }
+  private async assertCanManageUser(actor: AuthUser, targetId: number): Promise<void> {
+    if (actor.id === targetId || this.auth.hasAnyRole(actor, ['SUPER_ADMIN'])) return;
+    const protectedTarget = await this.database.query<{ id: number }>(`SELECT u.id FROM users u INNER JOIN role_user ru ON ru.user_id=u.id INNER JOIN roles r ON r.id=ru.role_id WHERE u.id=$1 AND (LOWER(r.slug) IN ('admin','super_admin') OR UPPER(r.name) IN ('ADMIN','SUPER_ADMIN')) LIMIT 1`, [targetId]);
+    if (protectedTarget.rows[0]) throw new ForbiddenException({ status: 'error', message: 'Only SUPER_ADMIN may manage another administrator account.' });
+  }
+  private isProtectedRoleName(value: string): boolean { return ['admin', 'super_admin'].includes(value.toLowerCase().replace(/ /g, '_')); }
   private async settings(keys: string[]): Promise<Map<string, string>> { const result = await this.database.query<{ setting_key: string; setting_value: string | null }>('SELECT setting_key, setting_value FROM store_settings WHERE setting_key=ANY($1::text[])', [keys]); return new Map(result.rows.map((row) => [row.setting_key, row.setting_value ?? ''])); }
   private async saveSettings(values: Record<string, string>): Promise<void> { if (!Object.keys(values).length) return; await this.database.transaction(async (client) => { for (const [key, value] of Object.entries(values)) await client.query(`INSERT INTO store_settings (store_id, setting_key, setting_value, created_at, updated_at) VALUES ('primary',$1,$2,NOW(),NOW()) ON CONFLICT (setting_key) DO UPDATE SET setting_value=EXCLUDED.setting_value, updated_at=NOW()`, [key, value]); }); }
   private emailSettingsData(settings: Map<string, string>): Record<string, unknown> {
@@ -426,6 +440,13 @@ export class AdminSecurityService {
   private email(value: unknown): string { const text = this.required(value, 255).toLowerCase(); if (!/^\S+@\S+\.\S+$/.test(text)) throw new UnprocessableEntityException({ status: 'error', message: 'The email field is invalid.' }); return text; }
   private optional(value: unknown, max: number): string | null { const text = this.text(value); if (text.length > max) throw new UnprocessableEntityException({ status: 'error', message: 'The given data was invalid.' }); return text || null; }
   private status(value: unknown, fallback: string): string { const status = value === undefined ? fallback : this.text(value); if (!['active', 'inactive', 'pending', 'suspended', 'on_leave'].includes(status)) throw new UnprocessableEntityException({ status: 'error', message: 'The status field is invalid.' }); return status; }
+  private securePassword(value: unknown): string {
+    const password = this.text(value);
+    if (password.length < 12 || password.length > 255 || !/[a-z]/.test(password) || !/[A-Z]/.test(password) || !/\d/.test(password) || !/[^A-Za-z0-9]/.test(password)) {
+      throw new UnprocessableEntityException({ status: 'error', message: 'The password must be at least 12 characters and include uppercase, lowercase, a number, and a symbol.' });
+    }
+    return password;
+  }
   private text(value: unknown): string { return value === undefined || value === null ? '' : String(Array.isArray(value) ? value[0] : value).trim(); }
   private number(value: unknown): number | null { const text = this.text(value); const result = Number(text); return text && Number.isFinite(result) ? result : null; }
   private id(value: unknown): number | null { const result = this.number(value); return result !== null && Number.isInteger(result) && result > 0 ? result : null; }

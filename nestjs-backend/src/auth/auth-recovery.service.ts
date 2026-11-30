@@ -323,7 +323,7 @@ export class AuthRecoveryService {
 
   private password(value: unknown): string {
     const password = String(value ?? '');
-    if (password.length < 8 || password.length > 255 || !/[a-z]/.test(password) || !/[A-Z]/.test(password) || !/\d/.test(password)) throw new UnprocessableEntityException({ status: 'error', message: 'The password must be at least 8 characters and include uppercase, lowercase, and a number.', errors: { password: ['The password must be at least 8 characters and include uppercase, lowercase, and a number.'] } });
+    if (password.length < 12 || password.length > 255 || !/[a-z]/.test(password) || !/[A-Z]/.test(password) || !/\d/.test(password) || !/[^A-Za-z0-9]/.test(password)) throw new UnprocessableEntityException({ status: 'error', message: 'The password must be at least 12 characters and include uppercase, lowercase, a number, and a symbol.', errors: { password: ['The password must be at least 12 characters and include uppercase, lowercase, a number, and a symbol.'] } });
     return password;
   }
 }
