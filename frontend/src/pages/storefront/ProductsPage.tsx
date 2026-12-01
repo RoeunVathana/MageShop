@@ -42,6 +42,25 @@ import { resolveBrandLogoUrl } from '@/lib/brandLogo'
 const PRODUCT_PAGE_SIZE_OPTIONS = [12, 24, 48, 100]
 const DEFAULT_PRODUCT_PAGE_SIZE = PRODUCT_PAGE_SIZE_OPTIONS[0]
 
+function BrandFilterLogo({ brand }: { brand: Brand }) {
+  const [failed, setFailed] = useState(false)
+  const logoUrl = resolveBrandLogoUrl(brand.name, brand.logo_url, brand.website)
+
+  if (!logoUrl || failed) {
+    return <ImageIcon className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+  }
+
+  return (
+    <img
+      src={logoUrl}
+      alt=""
+      loading="lazy"
+      className="h-5 w-10 shrink-0 object-contain"
+      onError={() => setFailed(true)}
+    />
+  )
+}
+
 export function ProductsPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const { toast } = useToast()
@@ -557,20 +576,8 @@ export function ProductsPage() {
                             : 'bg-background hover:bg-muted border-input text-foreground'
                         }`}
                       >
-                        {resolveBrandLogoUrl(b.name, b.logo_url, b.website) ? (
-                          <img
-                            src={resolveBrandLogoUrl(b.name, b.logo_url, b.website) ?? undefined}
-                            alt=""
-                            loading="lazy"
-                            className="h-6 w-14 object-contain"
-                            onError={(event) => {
-                              event.currentTarget.style.display = 'none'
-                            }}
-                          />
-                        ) : (
-                          <ImageIcon className="h-4 w-4" aria-hidden="true" />
-                        )}
-                        <span className="sr-only">{b.name}</span>
+                        <BrandFilterLogo brand={b} />
+                        <span className="max-w-[7rem] truncate">{b.name}</span>
                       </button>
                     )
                   })}
