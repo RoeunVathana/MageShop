@@ -1,4 +1,4 @@
-import { apiClient, initCsrf, publicApiClient } from '@/lib/api'
+import { api, apiClient, initCsrf, publicApiClient } from '@/lib/api'
 import { cachedRead, invalidateReadCache, stableReadKey } from '@/lib/read-cache'
 import type {
   Product,
@@ -9,6 +9,36 @@ import type {
 } from '@/types/product.types'
 
 export const productService = {
+  async searchByImage(imageBase64: string, mimeType: string, language: 'en' | 'km' = 'en'): Promise<{
+    message?: string
+    terms?: string[]
+    confidence?: number
+    products: Product[]
+    configured?: boolean
+    source?: string
+  }> {
+    const response = await api.post<{
+      status?: string
+      data?: {
+        message?: string
+        terms?: string[]
+        confidence?: number
+        products?: Product[]
+        configured?: boolean
+        source?: string
+      }
+    }>('/support/image-search', { imageBase64, mimeType, language }, { preferPublicApi: true, timeout: 45000 })
+    const data = response?.data || {}
+    return {
+      message: data.message,
+      terms: Array.isArray(data.terms) ? data.terms : [],
+      confidence: Number(data.confidence || 0),
+      products: Array.isArray(data.products) ? data.products : [],
+      configured: Boolean(data.configured),
+      source: data.source,
+    }
+  },
+
   async getProductAvailability(ids: number[], slugs: string[] = []): Promise<Array<{
     id: number
     name: string

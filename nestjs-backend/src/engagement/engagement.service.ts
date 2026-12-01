@@ -6,15 +6,24 @@ import { AuthService } from '../auth/auth.service';
 import type { AuthenticatedRequest } from '../auth/auth.types';
 import { DatabaseService } from '../database/database.service';
 import { ReceiptService } from '../receipts/receipt.service';
+import { CatalogService } from '../catalog/catalog.service';
+
+interface ImageSearchExtraction {
+  terms: string[];
+  category_terms: string[];
+  brand_terms: string[];
+  confidence: number;
+}
 
 @Injectable()
 export class EngagementService {
   private readonly lastSupportRequestByKey = new Map<string, number>();
+  private readonly lastImageSearchRequestByKey = new Map<string, number>();
   private readonly supportSettingsCache = new Map<string, { value: string; expiresAt: number }>();
   private readonly speechCache = new Map<string, { response: Record<string, unknown>; expiresAt: number }>();
   private readonly speechInFlight = new Map<string, Promise<Record<string, unknown>>>();
 
-  constructor(private readonly database: DatabaseService, private readonly auth: AuthService, private readonly receipts: ReceiptService, private readonly config: ConfigService) {}
+  constructor(private readonly database: DatabaseService, private readonly auth: AuthService, private readonly receipts: ReceiptService, private readonly config: ConfigService, private readonly catalog: CatalogService) {}
 
   async loyalty(request: AuthenticatedRequest): Promise<Record<string, unknown>> {
     const userId = await this.optionalUserId(request);
@@ -131,6 +140,68 @@ export class EngagementService {
 
     const reply = this.supportFallback(question, language, context);
     return { status: 'ok', data: { answer: reply, reply, source: 'fallback', configured: Boolean(openAiKey || geminiKey), timestamp: new Date().toISOString() } };
+  }
+
+  async imageSearch(body: Record<string, unknown>, authorization?: string): Promise<Record<string, unknown>> {
+    const rawImage = this.required(body.imageBase64, 'imageBase64', 2_000_000);
+    const parsedImage = this.parseImageInput(rawImage, this.text(body.mimeType));
+    const language = this.text(body.language).toLowerCase() === 'km' ? 'Khmer' : 'English';
+    const identity = authorization ? await this.auth.authenticate(authorization) : null;
+    const key = identity?.userId ? `user:${identity.userId}` : 'guest';
+    const now = Date.now();
+    const lastRequest = this.lastImageSearchRequestByKey.get(key) ?? 0;
+    if (now - lastRequest < 1500) {
+      throw new UnprocessableEntityException({ status: 'error', message: 'Please wait a moment before searching another image.' });
+    }
+    this.lastImageSearchRequestByKey.set(key, now);
+
+    const provider = this.text(this.config.get<string>('AI_PROVIDER') || 'gemini').toLowerCase();
+    const compatibilityKey = this.config.get<string>('AI_API_KEY')?.trim() || '';
+    const openAiKey = this.config.get<string>('OPENAI_API_KEY')?.trim() || (provider === 'openai' ? compatibilityKey : '');
+    const geminiKey = this.config.get<string>('GEMINI_API_KEY')?.trim() || (provider === 'gemini' ? compatibilityKey : '');
+    const prompt = this.imageSearchPrompt(language);
+    let extraction: ImageSearchExtraction = { terms: [], category_terms: [], brand_terms: [], confidence: 0 };
+    let source: 'openai-vision' | 'gemini-vision' | 'unconfigured' = 'unconfigured';
+
+    if (openAiKey) {
+      try {
+        extraction = this.parseImageSearchExtraction(await this.openAiImageSearch(openAiKey, prompt, parsedImage.base64, parsedImage.mimeType));
+        source = 'openai-vision';
+      } catch (error) {
+        console.warn(`TYUSHOP OpenAI image search failed: ${error instanceof Error ? error.message : 'unknown error'}`);
+      }
+    }
+
+    if (!extraction.terms.length && !extraction.category_terms.length && !extraction.brand_terms.length && geminiKey) {
+      try {
+        extraction = this.parseImageSearchExtraction(await this.geminiImageSearch(geminiKey, prompt, parsedImage.base64, parsedImage.mimeType));
+        source = 'gemini-vision';
+      } catch (error) {
+        console.warn(`TYUSHOP Gemini image search failed: ${error instanceof Error ? error.message : 'unknown error'}`);
+      }
+    }
+
+    const products = extraction.terms.length || extraction.category_terms.length || extraction.brand_terms.length
+      ? await this.findImageSearchProducts(extraction)
+      : [];
+    const message = products.length
+      ? `Found ${products.length} catalog match${products.length === 1 ? '' : 'es'} from the image.`
+      : source === 'unconfigured'
+        ? 'Image search is not configured yet. Please use the text search for now.'
+        : 'I could not find a close match in the current catalog. Try a clearer product photo.';
+
+    return {
+      status: 'ok',
+      data: {
+        message,
+        terms: [...extraction.brand_terms, ...extraction.terms, ...extraction.category_terms].slice(0, 8),
+        confidence: extraction.confidence,
+        products,
+        source,
+        configured: source !== 'unconfigured',
+        timestamp: new Date().toISOString(),
+      },
+    };
   }
 
   async speech(body: Record<string, unknown>): Promise<Record<string, unknown>> {
@@ -364,6 +435,133 @@ export class EngagementService {
     } finally {
       clearTimeout(timeout);
     }
+  }
+
+  private async openAiImageSearch(apiKey: string, prompt: string, base64: string, mimeType: string): Promise<string> {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 20000);
+    try {
+      const response = await fetch('https://api.openai.com/v1/responses', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: this.config.get<string>('OPENAI_VISION_MODEL', this.config.get<string>('OPENAI_MODEL', 'gpt-4o-mini')),
+          input: [{ role: 'user', content: [
+            { type: 'input_text', text: prompt },
+            { type: 'input_image', image_url: `data:${mimeType};base64,${base64}` },
+          ] }],
+          max_output_tokens: 260,
+        }),
+        signal: controller.signal,
+      });
+      const data = await response.json() as { output_text?: string; output?: Array<{ content?: Array<{ text?: string }> }>; error?: { message?: string } };
+      if (!response.ok) throw new Error(data.error?.message || `OpenAI returned HTTP ${response.status}`);
+      const answer = data.output_text || data.output?.flatMap((item) => item.content || []).map((content) => content.text || '').join('').trim();
+      if (!answer) throw new Error('OpenAI returned no visual search terms.');
+      return answer;
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
+  private async geminiImageSearch(apiKey: string, prompt: string, base64: string, mimeType: string): Promise<string> {
+    const configuredModel = this.config.get<string>('GEMINI_VISION_MODEL', this.config.get<string>('GEMINI_TEXT_MODEL', this.config.get<string>('AI_MODEL', 'gemini-2.5-flash')));
+    const configured = configuredModel.replace(/^models\//u, '').trim();
+    const models = Array.from(new Set([configured || 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-3.5-flash-lite']));
+    let lastError: Error | null = null;
+    for (let index = 0; index < models.length; index += 1) {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 14000);
+      try {
+        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${models[index]}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [
+              { text: prompt },
+              { inline_data: { mime_type: mimeType, data: base64 } },
+            ] }],
+            generationConfig: { temperature: 0.1, maxOutputTokens: 260 },
+          }),
+          signal: controller.signal,
+        });
+        const data = await response.json() as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>; error?: { message?: string } };
+        if (!response.ok) throw new Error(data.error?.message || `Gemini returned HTTP ${response.status}`);
+        const answer = data.candidates?.[0]?.content?.parts?.map((part) => part.text || '').join('').trim();
+        if (!answer) throw new Error('Gemini returned no visual search terms.');
+        return answer;
+      } catch (error) {
+        lastError = error instanceof Error ? error : new Error('Gemini image search failed.');
+        if (index === models.length - 1 || !/not found|unavailable|overloaded|429|500|503|aborted/iu.test(lastError.message)) throw lastError;
+      } finally {
+        clearTimeout(timeout);
+      }
+    }
+    throw lastError || new Error('Gemini image search failed.');
+  }
+
+  private imageSearchPrompt(language: string): string {
+    return `You are a visual catalog search assistant for TYUSHOP. Inspect the uploaded product photo and return JSON only, with this exact shape: {"terms":["..."],"category_terms":["..."],"brand_terms":["..."],"confidence":0.0}. Use short search-ready words or phrases that are likely to match a real product catalog: visible brand, model, product type, and distinctive features. Put the most distinctive terms first. Do not invent an exact model or brand when it is not visible; use generic visual terms instead. Return at most 6 terms total, each under 60 characters. Do not include prices, stock, URLs, markdown, or explanations. The requested response language is ${language}.`;
+  }
+
+  private parseImageInput(rawImage: string, requestedMimeType: string): { base64: string; mimeType: string } {
+    const dataUrlMatch = rawImage.match(/^data:(image\/(?:jpeg|png|webp));base64,(.+)$/u);
+    const base64 = dataUrlMatch?.[2] || rawImage.replace(/\s+/gu, '');
+    const mimeType = dataUrlMatch?.[1] || requestedMimeType.toLowerCase();
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(mimeType) || !/^[A-Za-z0-9+/=_-]+$/u.test(base64) || base64.length < 100) {
+      throw new UnprocessableEntityException({ status: 'error', message: 'Upload a valid JPG, PNG, or WebP product image.' });
+    }
+    if (base64.length > 1_800_000) {
+      throw new UnprocessableEntityException({ status: 'error', message: 'The product image is too large. Please choose a smaller image.' });
+    }
+    return { base64, mimeType };
+  }
+
+  private parseImageSearchExtraction(raw: string): ImageSearchExtraction {
+    const cleaned = raw.replace(/```(?:json)?/giu, '').replace(/```/gu, '').trim();
+    const start = cleaned.indexOf('{');
+    const end = cleaned.lastIndexOf('}');
+    if (start < 0 || end <= start) return { terms: [], category_terms: [], brand_terms: [], confidence: 0 };
+    try {
+      const value = JSON.parse(cleaned.slice(start, end + 1)) as Record<string, unknown>;
+      const terms = this.imageSearchTerms(value.terms);
+      const categoryTerms = this.imageSearchTerms(value.category_terms);
+      const brandTerms = this.imageSearchTerms(value.brand_terms);
+      const confidence = Number(value.confidence);
+      return {
+        terms: terms.slice(0, 6),
+        category_terms: categoryTerms.slice(0, 3),
+        brand_terms: brandTerms.slice(0, 3),
+        confidence: Number.isFinite(confidence) ? Math.min(1, Math.max(0, confidence)) : 0,
+      };
+    } catch {
+      return { terms: [], category_terms: [], brand_terms: [], confidence: 0 };
+    }
+  }
+
+  private imageSearchTerms(value: unknown): string[] {
+    if (!Array.isArray(value)) return [];
+    return value.map((term) => String(term ?? '').trim().replace(/\s+/gu, ' ')).filter((term) => term.length >= 2 && term.length <= 60).filter((term, index, values) => values.findIndex((item) => item.toLowerCase() === term.toLowerCase()) === index);
+  }
+
+  private async findImageSearchProducts(extraction: ImageSearchExtraction): Promise<Array<Record<string, unknown>>> {
+    const searchTerms = [...extraction.brand_terms, ...extraction.terms, ...extraction.category_terms]
+      .filter((term, index, values) => values.findIndex((item) => item.toLowerCase() === term.toLowerCase()) === index)
+      .slice(0, 8);
+    const products: Array<Record<string, unknown>> = [];
+    const seenIds = new Set<number>();
+    for (const term of searchTerms) {
+      const result = await this.catalog.listProducts({ search: term, view: 'card', per_page: 6, page: 1, sort_by: 'created_at' } as never);
+      const rows = Array.isArray(result.data) ? result.data as Array<Record<string, unknown>> : [];
+      for (const product of rows) {
+        const id = Number(product.id);
+        if (!Number.isInteger(id) || seenIds.has(id)) continue;
+        seenIds.add(id);
+        products.push(product);
+        if (products.length >= 8) return products;
+      }
+    }
+    return products;
   }
 
   private async geminiSupport(apiKey: string, prompt: string, language: string): Promise<string> {
