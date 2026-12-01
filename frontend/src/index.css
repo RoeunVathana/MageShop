@@ -66,25 +66,27 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
+    /* Light mode uses a cool canvas so white cards, menus, and forms have
+       gentle separation without looking gray or flat. */
+    --background: 214 38% 97.5%;
+    --foreground: 224 45% 11%;
     --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    --card-foreground: 224 45% 11%;
     --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-    --primary: 221.2 83.2% 53.3%;
+    --popover-foreground: 224 45% 11%;
+    --primary: 225 83% 56%;
     --primary-foreground: 210 40% 98%;
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
+    --secondary: 214 36% 95.5%;
+    --secondary-foreground: 225 40% 18%;
+    --muted: 214 36% 95.5%;
+    --muted-foreground: 215 19% 42%;
+    --accent: 226 75% 96.5%;
+    --accent-foreground: 225 65% 35%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 210 40% 98%;
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 221.2 83.2% 53.3%;
+    --border: 214 26% 88%;
+    --input: 214 26% 86%;
+    --ring: 225 83% 56%;
     --radius: 0.5rem;
   }
 
@@ -126,8 +128,15 @@
     line-height: 1.65;
     font-feature-settings: "rlig" 1, "calt" 1;
     background-image: radial-gradient(circle at 8% 0%, hsl(var(--primary) / 0.07), transparent 28rem),
-      radial-gradient(circle at 92% 12%, hsl(263 83% 58% / 0.05), transparent 24rem);
+      radial-gradient(circle at 92% 12%, hsl(263 83% 58% / 0.07), transparent 24rem);
     background-attachment: fixed;
+  }
+
+  html.light body {
+    background-color: hsl(var(--background));
+    background-image: linear-gradient(180deg, hsl(214 50% 99% / 0.96) 0%, hsl(var(--background) / 0.98) 42%, hsl(218 45% 98% / 0.96) 100%),
+      radial-gradient(circle at 8% 0%, hsl(var(--primary) / 0.09), transparent 28rem),
+      radial-gradient(circle at 92% 12%, hsl(263 83% 58% / 0.07), transparent 24rem);
   }
 
   :focus-visible {
