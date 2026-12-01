@@ -239,21 +239,32 @@ export const SEED_ATTRIBUTES: SeedAttribute[] = [
   { categorySlug: 'books-stationery', name: 'ISBN Number', code: 'isbn', type: 'text', sortOrder: 2 },
 ];
 
-const brand = (name: string, slug: string, country: string, website: string, description: string, sortOrder: number): SeedBrand => ({
-  name,
-  slug,
-  country,
-  website,
-  description,
-  sortOrder,
-  logoUrl: `https://images.unsplash.com/photo-${slug === 'apple' ? '1611186871348-b1ce696e52c9' : slug === 'samsung' ? '1610945265064-0e34e5519bbf' : '1523381294911-8d3cead13475'}?w=300&auto=format&fit=crop&q=80`,
-  seoTitle: `${name} Official Store | TYUSHOP`,
-  seoDescription: description,
-  translations: [
-    { locale: 'en', name, description },
-    { locale: 'km', name: `${name} (${name})`, description },
-  ],
-});
+const brand = (name: string, slug: string, country: string, website: string, description: string, sortOrder: number): SeedBrand => {
+  let domain = slug
+  try {
+    domain = new URL(website).hostname.replace(/^www\./, '')
+  } catch {
+    // Keep the stable brand slug when a seed website is not a valid URL.
+  }
+
+  return {
+    name,
+    slug,
+    country,
+    website,
+    description,
+    sortOrder,
+    // Each brand gets an icon from its own website domain. Do not use a
+    // generic lifestyle photo as a logo: it makes every brand look identical.
+    logoUrl: `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`,
+    seoTitle: `${name} Official Store | TYUSHOP`,
+    seoDescription: description,
+    translations: [
+      { locale: 'en', name, description },
+      { locale: 'km', name: `${name} (${name})`, description },
+    ],
+  }
+}
 
 export const SEED_BRANDS: SeedBrand[] = [
   brand('Apple', 'apple', 'United States', 'https://www.apple.com', 'World-renowned personal technology, MacBook Pro, Apple Watch Ultra, and Apple Silicon ecosystems.', 1),
