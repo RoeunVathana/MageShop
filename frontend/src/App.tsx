@@ -8,6 +8,7 @@ import { SeoHead } from '@/components/seo/SeoHead'
 import { ScrollToTop } from '@/components/routing/ScrollToTop'
 import { AppLoadingScreen } from '@/components/ui/app-loading-screen'
 import { ServerUpdateNotice } from '@/components/system/ServerUpdateNotice'
+import { ServerStatusModal } from '@/components/system/ServerStatusModal'
 
 // Layouts
 import { StorefrontLayout } from '@/components/layout/StorefrontLayout'
@@ -92,6 +93,7 @@ export default function App() {
         <ShopEngagementProvider>
           <ToastProvider>
             <ServerUpdateNotice />
+            <ServerStatusModal />
             <Router>
               <ScrollToTop />
               <SeoHead />

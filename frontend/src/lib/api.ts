@@ -24,6 +24,7 @@ let csrfReady = false
 let csrfRequest: Promise<void> | null = null
 let isRedirectingToLogin = false
 const CSRF_REQUEST_TIMEOUT_MS = 10000
+const SERVER_STATUS_EVENT = 'tyushop:server-status'
 
 type ApiRequestConfig = AxiosRequestConfig & {
   /** Retry a mutation against the direct Railway API when the custom API edge gives no response. */
@@ -111,6 +112,7 @@ export function normalizeApiError(error: unknown): ApiErrorResponse {
     const axiosError = error as AxiosError<any>
     if (axiosError.response) {
       const data = axiosError.response.data
+      const responseRequestId = String(axiosError.response.headers?.['x-request-id'] || '').trim()
       const validationErrors = data?.errors as Record<string, unknown> | undefined
       const validationMessage = validationErrors
         ? Object.values(validationErrors)
@@ -144,7 +146,11 @@ export function normalizeApiError(error: unknown): ApiErrorResponse {
         message: actionableMessage || `Request failed with status ${axiosError.response.status}`,
         errors: validationErrors as ApiErrorResponse['errors'],
         code: axiosError.response.status,
+        security_code: typeof data?.code === 'string' ? data.code : undefined,
+        reason: typeof data?.reason === 'string' ? data.reason : undefined,
         retry_after: Number(data?.retry_after ?? data?.retryAfter ?? 0) || undefined,
+        blocked_until: typeof data?.blocked_until === 'string' ? data.blocked_until : undefined,
+        request_id: typeof data?.request_id === 'string' ? data.request_id : responseRequestId || undefined,
       }
     } else if (axiosError.request) {
       return {
@@ -161,6 +167,38 @@ export function normalizeApiError(error: unknown): ApiErrorResponse {
     code: 500,
   }
 }
+
+function announceServerStatus(error: ApiErrorResponse): void {
+  if (typeof window === 'undefined') return
+
+  const status = Number(error.code || 0)
+  const isSecurityResponse = status === 429
+  const isServerUnavailable = status === 0 || [502, 503, 504].includes(status)
+  if (!isSecurityResponse && !isServerUnavailable) return
+
+  window.dispatchEvent(new CustomEvent(SERVER_STATUS_EVENT, {
+    detail: {
+      kind: isSecurityResponse ? 'security' : 'maintenance',
+      blocked: error.security_code === 'SECURITY_BLOCKED',
+      message: error.message,
+      reason: error.reason,
+      retryAfter: error.retry_after,
+      blockedUntil: error.blocked_until,
+      requestId: error.request_id,
+      status,
+    },
+  }))
+}
+
+// Public catalog reads use a separate client to avoid authenticated CORS
+// preflights. Keep the same service-status UX for those requests as well.
+publicApiClient.interceptors.response.use(
+  (response: AxiosResponse) => response,
+  (error: AxiosError) => {
+    announceServerStatus(normalizeApiError(error))
+    return Promise.reject(error)
+  },
+)
 
 /**
  * Initialize the NestJS-compatible CSRF cookie before mutating requests.
@@ -206,6 +244,7 @@ apiClient.interceptors.response.use(
   async (error: AxiosError) => {
     const status = error.response?.status
     const normalized = normalizeApiError(error)
+    announceServerStatus(normalized)
 
     if (status === 419) {
       // CSRF token mismatch / expired: refresh the cookie and retry the same

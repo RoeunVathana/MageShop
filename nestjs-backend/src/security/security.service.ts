@@ -19,9 +19,25 @@ interface ViolationWindow {
   firstAt: number;
 }
 
+export interface SecurityRequestContext {
+  requestId?: string;
+  userAgent?: string;
+}
+
 interface LoginCheckResult {
   allowed: boolean;
   retryAfterSeconds: number;
+  blocked?: boolean;
+  reason?: string;
+  blockedUntil?: string;
+}
+
+export interface SecurityCheckResult {
+  allowed: boolean;
+  retryAfterSeconds: number;
+  blocked?: boolean;
+  reason?: string;
+  blockedUntil?: string;
 }
 
 @Injectable()
@@ -33,6 +49,7 @@ export class SecurityService {
   private readonly rateLimitViolations = new Map<string, ViolationWindow>();
   private readonly loginCooldowns = new Map<string, number>();
   private readonly blockedIps = new Map<string, number>();
+  private readonly blockedIpReasons = new Map<string, string>();
   private readonly alertDedupe = new Map<string, number>();
 
   private readonly violationWindowSeconds = 15 * 60;
@@ -46,15 +63,28 @@ export class SecurityService {
     private readonly redis: RedisService,
   ) {}
 
-  async checkRequest(ipAddress: string, path: string, method: string): Promise<{ allowed: boolean; retryAfterSeconds: number }> {
+  async checkRequest(
+    ipAddress: string,
+    path: string,
+    method: string,
+    context: SecurityRequestContext = {},
+  ): Promise<SecurityCheckResult> {
     const ip = this.normalizeIp(ipAddress);
     const now = Date.now();
     this.cleanup(now);
 
     if (method.toUpperCase() === 'OPTIONS') return { allowed: true, retryAfterSeconds: 0 };
 
-    const blockedRetryAfter = await this.blockedRetryAfter(ip, now);
-    if (blockedRetryAfter > 0) return { allowed: false, retryAfterSeconds: blockedRetryAfter };
+    const blockedState = await this.blockedState(ip, now);
+    if (blockedState.until > now) {
+      return {
+        allowed: false,
+        retryAfterSeconds: Math.max(1, Math.ceil((blockedState.until - now) / 1000)),
+        blocked: true,
+        reason: blockedState.reason || 'repeated_rate_limits',
+        blockedUntil: new Date(blockedState.until).toISOString(),
+      };
+    }
 
     const isAuthRoute = /^\/api\/v1\/auth\/(login|register|forgot-password|verify-otp|reset-password|google)/i.test(path);
     const routeGroup = isAuthRoute ? 'auth' : method.toUpperCase() === 'GET' ? 'read' : 'write';
@@ -67,9 +97,18 @@ export class SecurityService {
 
     if (distributedCount !== null) {
       if (distributedCount <= limit) return { allowed: true, retryAfterSeconds: 0 };
-      const blockRetryAfter = await this.recordRateLimitViolation(ip);
-      await this.alert('rate_limit', ip, { method: method.toUpperCase(), path: this.safePath(path), limit, window_seconds: 60 });
-      return { allowed: false, retryAfterSeconds: blockRetryAfter || 60 };
+      const requestDetails = this.requestDetails(method, path, context);
+      const blockRetryAfter = await this.recordRateLimitViolation(ip, requestDetails);
+      await this.alert('rate_limit', ip, { ...requestDetails, limit, window_seconds: 60 });
+      return blockRetryAfter > 0
+        ? {
+            allowed: false,
+            retryAfterSeconds: blockRetryAfter,
+            blocked: true,
+            reason: 'repeated_rate_limits',
+            blockedUntil: new Date(Date.now() + blockRetryAfter * 1000).toISOString(),
+          }
+        : { allowed: false, retryAfterSeconds: 60, reason: 'rate_limit_exceeded' };
     }
 
     const current = this.requestBuckets.get(key);
@@ -80,9 +119,22 @@ export class SecurityService {
 
     if (bucket.count <= limit) return { allowed: true, retryAfterSeconds: 0 };
 
-    const blockRetryAfter = await this.recordRateLimitViolation(ip);
-    await this.alert('rate_limit', ip, { method: method.toUpperCase(), path: this.safePath(path), limit, window_seconds: 60 });
-    return { allowed: false, retryAfterSeconds: blockRetryAfter || Math.max(1, Math.ceil((bucket.resetAt - now) / 1000)) };
+    const requestDetails = this.requestDetails(method, path, context);
+    const blockRetryAfter = await this.recordRateLimitViolation(ip, requestDetails);
+    await this.alert('rate_limit', ip, { ...requestDetails, limit, window_seconds: 60 });
+    return blockRetryAfter > 0
+      ? {
+          allowed: false,
+          retryAfterSeconds: blockRetryAfter,
+          blocked: true,
+          reason: 'repeated_rate_limits',
+          blockedUntil: new Date(Date.now() + blockRetryAfter * 1000).toISOString(),
+        }
+      : {
+          allowed: false,
+          retryAfterSeconds: Math.max(1, Math.ceil((bucket.resetAt - now) / 1000)),
+          reason: 'rate_limit_exceeded',
+        };
   }
 
   async recordFailedLogin(ipAddress: string, email: string): Promise<void> {
@@ -155,8 +207,16 @@ export class SecurityService {
     const normalizedEmail = this.normalizeLoginEmail(email);
     const key = this.loginKey(ip, normalizedEmail);
     const now = Date.now();
-    const blockedRetryAfter = await this.blockedRetryAfter(ip, now);
-    if (blockedRetryAfter > 0) return { allowed: false, retryAfterSeconds: blockedRetryAfter };
+    const blockedState = await this.blockedState(ip, now);
+    if (blockedState.until > now) {
+      return {
+        allowed: false,
+        retryAfterSeconds: Math.max(1, Math.ceil((blockedState.until - now) / 1000)),
+        blocked: true,
+        reason: blockedState.reason || 'repeated_login_failures',
+        blockedUntil: new Date(blockedState.until).toISOString(),
+      };
+    }
     const localCooldownUntil = this.loginCooldowns.get(key) ?? 0;
     const distributedCooldownUntil = this.redis.configured
       ? Number(await this.redis.get(this.loginCooldownKey(ip, normalizedEmail)) || 0)
@@ -170,6 +230,7 @@ export class SecurityService {
       return {
         allowed: false,
         retryAfterSeconds: Math.max(1, Math.ceil((cooldownUntil - now) / 1000)),
+        reason: 'login_cooldown',
       };
     }
 
@@ -189,7 +250,19 @@ export class SecurityService {
     if (!token || !chatId || this.isPlaceholder(token) || this.isPlaceholder(chatId)) return;
 
     const detailLines = Object.entries(details).map(([key, value]) => `${key}: ${String(value)}`).join('\n');
-    const message = ['🚨 TYUSHOP Security Alert', `event: ${event}`, `ip: ${ipAddress}`, `time: ${new Date().toISOString()}`, detailLines].filter(Boolean).join('\n');
+    const reason = this.humanizeReason(String(details.reason || event));
+    const message = event === 'ip_blocked'
+      ? [
+          '🚨 TYUSHOP SECURITY ALERT',
+          'Suspicious traffic was blocked automatically.',
+          `IP: ${ipAddress}`,
+          `Reason: ${reason}`,
+          details.method && details.path ? `Request: ${details.method} ${details.path}` : '',
+          `Blocked until: ${String(details.blocked_until || new Date(Date.now() + Number(details.block_seconds || 0) * 1000).toISOString())}`,
+          details.request_id ? `Request ID: ${String(details.request_id)}` : '',
+          details.user_agent ? `User agent: ${String(details.user_agent)}` : '',
+        ].filter(Boolean).join('\n')
+      : ['🚨 TYUSHOP SECURITY ALERT', `Event: ${event}`, `IP: ${ipAddress}`, `Time: ${new Date().toISOString()}`, detailLines].filter(Boolean).join('\n');
 
     try {
       const controller = new AbortController();
@@ -220,7 +293,7 @@ export class SecurityService {
     }
   }
 
-  private async blockedRetryAfter(ipAddress: string, now = Date.now()): Promise<number> {
+  private async blockedState(ipAddress: string, now = Date.now()): Promise<{ until: number; reason: string }> {
     const localUntil = this.blockedIps.get(ipAddress) ?? 0;
     const distributedUntil = this.redis.configured
       ? Number(await this.redis.get(this.blockedIpKey(ipAddress)) || 0)
@@ -228,12 +301,19 @@ export class SecurityService {
     const until = Math.max(localUntil, Number.isFinite(distributedUntil) ? distributedUntil : 0);
     if (until <= now) {
       if (localUntil > 0) this.blockedIps.delete(ipAddress);
-      return 0;
+      this.blockedIpReasons.delete(ipAddress);
+      return { until: 0, reason: '' };
     }
-    return Math.max(1, Math.ceil((until - now) / 1000));
+    const distributedReason = this.redis.configured
+      ? await this.redis.get(this.blockedIpReasonKey(ipAddress))
+      : null;
+    return {
+      until,
+      reason: this.blockedIpReasons.get(ipAddress) || distributedReason || 'repeated_rate_limits',
+    };
   }
 
-  private async recordRateLimitViolation(ipAddress: string): Promise<number> {
+  private async recordRateLimitViolation(ipAddress: string, details: Record<string, unknown>): Promise<number> {
     const distributedCount = this.redis.configured
       ? await this.redis.incrementWithTtl(this.rateLimitViolationKey(ipAddress), this.violationWindowSeconds)
       : null;
@@ -243,6 +323,7 @@ export class SecurityService {
       violations: count,
       window_seconds: this.violationWindowSeconds,
       threshold: this.rateLimitBlockAfter,
+      ...details,
     });
   }
 
@@ -257,9 +338,18 @@ export class SecurityService {
     const retryAfterSeconds = this.ipBlockSeconds;
     const blockedUntil = Date.now() + retryAfterSeconds * 1000;
     this.blockedIps.set(ipAddress, blockedUntil);
-    if (this.redis.configured) await this.redis.set(this.blockedIpKey(ipAddress), String(blockedUntil), retryAfterSeconds);
+    this.blockedIpReasons.set(ipAddress, reason);
+    if (this.redis.configured) {
+      await this.redis.set(this.blockedIpKey(ipAddress), String(blockedUntil), retryAfterSeconds);
+      await this.redis.set(this.blockedIpReasonKey(ipAddress), reason, retryAfterSeconds);
+    }
     this.logger.warn(`Blocked IP ${ipAddress} for ${retryAfterSeconds}s: ${reason}.`);
-    await this.alert('ip_blocked', ipAddress, { reason, ...details, block_seconds: retryAfterSeconds });
+    await this.alert('ip_blocked', ipAddress, {
+      reason,
+      ...details,
+      block_seconds: retryAfterSeconds,
+      blocked_until: new Date(blockedUntil).toISOString(),
+    });
     return retryAfterSeconds;
   }
 
@@ -277,6 +367,7 @@ export class SecurityService {
     for (const [key, bucket] of this.requestBuckets) if (bucket.resetAt <= now) this.requestBuckets.delete(key);
     for (const [key, until] of this.loginCooldowns) if (until <= now) this.loginCooldowns.delete(key);
     for (const [key, until] of this.blockedIps) if (until <= now) this.blockedIps.delete(key);
+    for (const key of this.blockedIpReasons.keys()) if (!this.blockedIps.has(key)) this.blockedIpReasons.delete(key);
     for (const [key, until] of this.alertDedupe) if (until <= now) this.alertDedupe.delete(key);
     for (const [key, failure] of this.loginFailures) if (failure.firstAt + 15 * 60_000 <= now) this.loginFailures.delete(key);
     for (const [key, failure] of this.loginIpFailures) if (failure.firstAt + this.violationWindowSeconds * 1000 <= now) this.loginIpFailures.delete(key);
@@ -289,6 +380,21 @@ export class SecurityService {
 
   private safePath(path: string): string {
     return String(path || '/').split('?')[0].slice(0, 160);
+  }
+
+  private requestDetails(method: string, path: string, context: SecurityRequestContext): Record<string, unknown> {
+    return {
+      method: method.toUpperCase().slice(0, 12),
+      path: this.safePath(path),
+      request_id: String(context.requestId || '').slice(0, 100) || undefined,
+      user_agent: String(context.userAgent || '').slice(0, 240) || undefined,
+    };
+  }
+
+  private humanizeReason(reason: string): string {
+    return reason
+      .replace(/_/g, ' ')
+      .replace(/\b\w/g, (letter) => letter.toUpperCase());
   }
 
   private rateLimitKey(routeGroup: string, ipAddress: string): string {
@@ -305,6 +411,10 @@ export class SecurityService {
 
   private blockedIpKey(ipAddress: string): string {
     return `tyushop:security:blocked-ip:${ipAddress}`;
+  }
+
+  private blockedIpReasonKey(ipAddress: string): string {
+    return `tyushop:security:blocked-ip-reason:${ipAddress}`;
   }
 
   private rateLimitViolationKey(ipAddress: string): string {
