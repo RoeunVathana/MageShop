@@ -164,29 +164,56 @@ export class AdminOrderService {
     return { status: 'success', message: `Order #${current.order_number} deleted successfully.` };
   }
 
-  async stats(userId: number): Promise<Record<string, unknown>> {
+  async stats(userId: number, query: ParsedQs = {}): Promise<Record<string, unknown>> {
     await this.authorize(userId);
+    const date = this.date(query.date);
+    const dateClause = date ? 'WHERE o.created_at::date = $1::date' : '';
+    const dateValues = date ? [date] : [];
     const [counts, products, users, taxonomy, campaigns, recent] = await Promise.all([
-      this.database.query<{ total_orders: number; total_revenue: number | string; pending_orders: number; processing_orders: number; shipped_orders: number; delivered_orders: number; cancelled_orders: number }>(`
+      this.database.query<{ total_orders: number; total_revenue: number | string; total_expenses: number | string; cost_of_goods: number | string; shipping_expense: number | string; pending_orders: number; processing_orders: number; shipped_orders: number; delivered_orders: number; cancelled_orders: number }>(`
         SELECT COUNT(*)::int AS total_orders,
-          COALESCE(SUM(total_amount) FILTER (WHERE payment_status IN ('completed','paid')),0) AS total_revenue,
-          COUNT(*) FILTER (WHERE status='pending')::int AS pending_orders,
-          COUNT(*) FILTER (WHERE status='processing')::int AS processing_orders,
-          COUNT(*) FILTER (WHERE status='shipped')::int AS shipped_orders,
-          COUNT(*) FILTER (WHERE status='delivered')::int AS delivered_orders,
-          COUNT(*) FILTER (WHERE status='cancelled')::int AS cancelled_orders
-        FROM orders`),
+          COALESCE(SUM(o.total_amount) FILTER (WHERE o.payment_status IN ('completed','paid') AND o.status <> 'cancelled'),0) AS total_revenue,
+          COALESCE(SUM(CASE WHEN o.payment_status IN ('completed','paid') AND o.status <> 'cancelled' THEN COALESCE(order_costs.cost_of_goods,0) ELSE 0 END),0) AS cost_of_goods,
+          COALESCE(SUM(CASE WHEN o.payment_status IN ('completed','paid') AND o.status <> 'cancelled' THEN COALESCE(o.shipping_fee,0) ELSE 0 END),0) AS shipping_expense,
+          COALESCE(SUM(CASE WHEN o.payment_status IN ('completed','paid') AND o.status <> 'cancelled' THEN COALESCE(order_costs.cost_of_goods,0) + COALESCE(o.shipping_fee,0) ELSE 0 END),0) AS total_expenses,
+          COUNT(*) FILTER (WHERE o.status='pending')::int AS pending_orders,
+          COUNT(*) FILTER (WHERE o.status='processing')::int AS processing_orders,
+          COUNT(*) FILTER (WHERE o.status='shipped')::int AS shipped_orders,
+          COUNT(*) FILTER (WHERE o.status='delivered')::int AS delivered_orders,
+          COUNT(*) FILTER (WHERE o.status='cancelled')::int AS cancelled_orders
+        FROM orders o
+        LEFT JOIN (
+          SELECT oi.order_id, COALESCE(SUM(oi.quantity * COALESCE(p.cost_price,0)),0) AS cost_of_goods
+          FROM order_items oi
+          LEFT JOIN products p ON p.id=oi.product_id
+          GROUP BY oi.order_id
+        ) order_costs ON order_costs.order_id=o.id
+        ${dateClause}`, dateValues),
       this.database.query<{ total_products: number; low_stock_products: number; active_products: number }>(`SELECT COUNT(*)::int AS total_products, COUNT(*) FILTER (WHERE stock_quantity <= low_stock_threshold)::int AS low_stock_products, COUNT(*) FILTER (WHERE is_active=TRUE)::int AS active_products FROM products`),
       this.database.query<{ total_users: number }>('SELECT COUNT(*)::int AS total_users FROM users'),
       this.database.query<{ total_categories: number; total_brands: number }>('SELECT (SELECT COUNT(*)::int FROM categories) AS total_categories, (SELECT COUNT(*)::int FROM brands) AS total_brands'),
       this.database.query<{ active_coupons: number; active_banners: number }>("SELECT (SELECT COUNT(*)::int FROM coupons WHERE is_active=TRUE) AS active_coupons, (SELECT COUNT(*)::int FROM banners WHERE is_active=TRUE) AS active_banners"),
-      this.database.query<OrderRow>('SELECT id, order_number, status, payment_status, total_amount, currency, customer_name, customer_phone, created_at, updated_at FROM orders ORDER BY id DESC LIMIT 6'),
+      this.database.query<OrderRow>(`SELECT id, order_number, status, payment_status, total_amount, currency, customer_name, customer_phone, created_at, updated_at FROM orders o ${dateClause} ORDER BY id DESC LIMIT 6`, dateValues),
     ]);
-    const count = counts.rows[0] ?? { total_orders: 0, total_revenue: 0, pending_orders: 0, processing_orders: 0, shipped_orders: 0, delivered_orders: 0, cancelled_orders: 0 };
+    const count = counts.rows[0] ?? { total_orders: 0, total_revenue: 0, total_expenses: 0, cost_of_goods: 0, shipping_expense: 0, pending_orders: 0, processing_orders: 0, shipped_orders: 0, delivered_orders: 0, cancelled_orders: 0 };
+    const totalRevenue = Number(count.total_revenue ?? 0);
+    const totalExpenses = Number(count.total_expenses ?? 0);
     return {
       status: 'success',
       data: {
-        overview: { ...count, total_revenue: Number(count.total_revenue ?? 0), ...(products.rows[0] ?? {}), ...(users.rows[0] ?? {}), ...(taxonomy.rows[0] ?? {}), ...(campaigns.rows[0] ?? {}) },
+        overview: {
+          ...count,
+          total_revenue: totalRevenue,
+          total_expenses: totalExpenses,
+          cost_of_goods: Number(count.cost_of_goods ?? 0),
+          shipping_expense: Number(count.shipping_expense ?? 0),
+          net_income: totalRevenue - totalExpenses,
+          financial_date: date,
+          ...(products.rows[0] ?? {}),
+          ...(users.rows[0] ?? {}),
+          ...(taxonomy.rows[0] ?? {}),
+          ...(campaigns.rows[0] ?? {}),
+        },
         recent_orders: await this.hydrate(recent.rows),
       },
     };
@@ -233,6 +260,14 @@ export class AdminOrderService {
   private meta(page: number, perPage: number, total: number): Record<string, unknown> { return { current_page: page, last_page: Math.max(1, Math.ceil(total / perPage)), per_page: perPage, total, has_more_pages: page * perPage < total }; }
   private text(value: unknown): string { return value === undefined || value === null ? '' : String(Array.isArray(value) ? value[0] : value).trim(); }
   private number(value: unknown): number | null { const text = this.text(value); const result = Number(text); return text && Number.isFinite(result) ? result : null; }
+  private date(value: unknown): string | null {
+    const text = this.text(value);
+    if (!text) return null;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) throw new UnprocessableEntityException({ status: 'error', message: 'The date must use YYYY-MM-DD format.' });
+    const parsed = new Date(`${text}T00:00:00Z`);
+    if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== text) throw new UnprocessableEntityException({ status: 'error', message: 'The selected date is invalid.' });
+    return text;
+  }
   private required(value: unknown, fallback: string | null, max: number): string { const text = value === undefined ? (fallback ?? '') : this.text(value); if (!text || text.length > max) throw new UnprocessableEntityException({ status: 'error', message: 'The given data was invalid.' }); return text; }
   private optional(value: unknown, fallback: string | null, max: number): string | null { const text = value === undefined ? fallback : this.text(value); if (text && text.length > max) throw new UnprocessableEntityException({ status: 'error', message: 'The given data was invalid.' }); return text || null; }
 }

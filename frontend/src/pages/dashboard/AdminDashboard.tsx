@@ -17,6 +17,7 @@ import {
   Users,
   Server,
   DollarSign,
+  TrendingUp as TrendingUpIcon,
   AlertTriangle,
   ArrowRight,
   RefreshCw,
@@ -33,6 +34,7 @@ import { adminNavItems } from '@/components/admin/adminNav'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { FinancialDateFilter, type FinancialDate } from '@/components/dashboard/FinancialDateFilter'
 import { useShopEngagement } from '@/context/ShopEngagementContext'
 import { adminOrderService, type SystemOverviewStats, type AdminOrder } from '@/services/adminOrder.service'
 
@@ -42,11 +44,12 @@ export function AdminDashboard() {
   const [stats, setStats] = useState<SystemOverviewStats | null>(null)
   const [recentOrders, setRecentOrders] = useState<AdminOrder[]>([])
   const [loading, setLoading] = useState(true)
+  const [financialDate, setFinancialDate] = useState<FinancialDate>(undefined)
 
   const fetchDashboardData = async () => {
     setLoading(true)
     try {
-      const res = await adminOrderService.getSystemStats()
+      const res = await adminOrderService.getSystemStats(financialDate)
       setStats(res.overview)
       setRecentOrders(res.recent_orders || [])
     } catch (err) {
@@ -58,7 +61,7 @@ export function AdminDashboard() {
 
   useEffect(() => {
     fetchDashboardData()
-  }, [])
+  }, [financialDate])
 
   const systemModules = [
     {
@@ -232,6 +235,8 @@ export function AdminDashboard() {
   ]
 
   const totalRevenueUsd = stats?.total_revenue || 0
+  const totalExpensesUsd = stats?.total_expenses || 0
+  const netIncomeUsd = stats?.net_income ?? totalRevenueUsd - totalExpensesUsd
   const totalRevenueKhr = Math.round(totalRevenueUsd * (usdToKhrRate || 4100))
 
   return (
@@ -308,6 +313,32 @@ export function AdminDashboard() {
               <span>{t('Loyalty & Policies', 'ក្បួនពិន្ទុ & គោលការណ៍')}</span>
             </Button>
           </Link>
+        </div>
+
+        <FinancialDateFilter value={financialDate} onChange={setFinancialDate} loading={loading} />
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <FinancialMetric
+            label={t('Income (Paid Sales)', 'ចំណូល (ការលក់បានទូទាត់)')}
+            value={loading ? '—' : `$${totalRevenueUsd.toFixed(2)}`}
+            detail={`${Math.round(totalRevenueUsd * (usdToKhrRate || 4100)).toLocaleString()} ៛`}
+            icon={DollarSign}
+            tone="emerald"
+          />
+          <FinancialMetric
+            label={t('Expenses (Cost + Delivery)', 'ចំណាយ (ថ្លៃដើម + ដឹកជញ្ជូន)')}
+            value={loading ? '—' : `$${totalExpensesUsd.toFixed(2)}`}
+            detail={t('Product cost and shipping fees', 'ថ្លៃដើមទំនិញ និងថ្លៃដឹកជញ្ជូន')}
+            icon={Coins}
+            tone="amber"
+          />
+          <FinancialMetric
+            label={t('Net Income', 'ចំណូលសុទ្ធ')}
+            value={loading ? '—' : `$${netIncomeUsd.toFixed(2)}`}
+            detail={t('Income minus recorded expenses', 'ចំណូលដកចំណាយដែលបានកត់ត្រា')}
+            icon={TrendingUpIcon}
+            tone={netIncomeUsd >= 0 ? 'blue' : 'rose'}
+          />
         </div>
 
         {/* Top 4 Real Key Metrics */}
@@ -529,5 +560,28 @@ export function AdminDashboard() {
         </div>
       </div>
     </DashboardLayout>
+  )
+}
+
+function FinancialMetric({ label, value, detail, icon: Icon, tone }: { label: string; value: string; detail: string; icon: typeof DollarSign; tone: 'emerald' | 'amber' | 'blue' | 'rose' }) {
+  const colors = {
+    emerald: 'text-emerald-600 bg-emerald-500/10',
+    amber: 'text-amber-600 bg-amber-500/10',
+    blue: 'text-blue-600 bg-blue-500/10',
+    rose: 'text-rose-600 bg-rose-500/10',
+  }
+  return (
+    <Card className="rounded-2xl border shadow-sm">
+      <CardContent className="flex items-center justify-between p-4">
+        <div className="min-w-0">
+          <p className="truncate text-xs font-bold text-muted-foreground">{label}</p>
+          <p className={`mt-1 text-xl font-black ${colors[tone].split(' ')[0]}`}>{value}</p>
+          <p className="mt-0.5 truncate text-[10px] font-semibold text-muted-foreground">{detail}</p>
+        </div>
+        <div className={`shrink-0 rounded-xl p-2.5 ${colors[tone]}`}>
+          <Icon className="h-5 w-5" />
+        </div>
+      </CardContent>
+    </Card>
   )
 }

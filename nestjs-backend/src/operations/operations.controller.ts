@@ -10,8 +10,8 @@ export class OperationsController {
 
   @Get('overview')
   @UseGuards(SanctumGuard)
-  async overview(@Req() request: AuthenticatedRequest): Promise<Record<string, unknown>> {
-    return this.operations.overview(request.authUserId as number);
+  async overview(@Query() query: Record<string, unknown>, @Req() request: AuthenticatedRequest): Promise<Record<string, unknown>> {
+    return this.operations.overview(query, request.authUserId as number);
   }
 
   @Get('drivers')

@@ -13,6 +13,9 @@ import {
   AlertTriangle,
   ArrowUpRight,
   CheckCircle2,
+  DollarSign,
+  Coins,
+  TrendingUp,
 } from 'lucide-react'
 import { DashboardLayout, NavItem } from '@/components/dashboard/DashboardLayout'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -22,6 +25,7 @@ import { useToast } from '@/components/ui/toast'
 import { authService } from '@/services/auth.service'
 import { staffService, type StaffOverview } from '@/services/staff.service'
 import { useShopEngagement } from '@/context/ShopEngagementContext'
+import { FinancialDateFilter, type FinancialDate } from '@/components/dashboard/FinancialDateFilter'
 
 const baseStaffNav: NavItem[] = [
   { label: 'Work Queue', labelKm: 'បញ្ជីការងារ', href: '/dashboard/staff', icon: Layers },
@@ -39,6 +43,7 @@ export function StaffDashboard() {
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [updatingOrder, setUpdatingOrder] = useState<string | null>(null)
+  const [financialDate, setFinancialDate] = useState<FinancialDate>(undefined)
   const isAdmin = authService.isAdmin()
 
   const navItems = useMemo(() => {
@@ -50,7 +55,7 @@ export function StaffDashboard() {
     if (showSpinner) setLoading(true)
     else setRefreshing(true)
     try {
-      const response = await staffService.getOverview()
+      const response = await staffService.getOverview(financialDate)
       setOverview(response.data)
     } catch (error: any) {
       toast({
@@ -66,7 +71,7 @@ export function StaffDashboard() {
 
   useEffect(() => {
     loadOverview()
-  }, [])
+  }, [financialDate])
 
   const getNextAction = (status: string) => {
     if (status === 'pending' || status === 'confirmed') return { status: 'processing', label: 'Start processing' }
@@ -152,6 +157,14 @@ export function StaffDashboard() {
               </Button>
             </Link>
           </div>
+        </div>
+
+        <FinancialDateFilter value={financialDate} onChange={setFinancialDate} loading={loading || refreshing} />
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <MetricCard label={t('Income (Paid Sales)', 'ចំណូល (ការលក់បានទូទាត់)')} value={loading ? '—' : `$${Number(stats?.income || 0).toFixed(2)}`} icon={DollarSign} tone="emerald" />
+          <MetricCard label={t('Expenses (Cost + Delivery)', 'ចំណាយ (ថ្លៃដើម + ដឹកជញ្ជូន)')} value={loading ? '—' : `$${Number(stats?.expenses || 0).toFixed(2)}`} icon={Coins} tone="amber" />
+          <MetricCard label={t('Net Income', 'ចំណូលសុទ្ធ')} value={loading ? '—' : `$${Number(stats?.net_income || 0).toFixed(2)}`} icon={TrendingUp} tone={Number(stats?.net_income || 0) >= 0 ? 'indigo' : 'rose'} />
         </div>
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">

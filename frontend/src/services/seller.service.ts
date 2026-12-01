@@ -73,6 +73,10 @@ export interface SellerDashboardData {
   }
   stats: {
     gross_revenue: number
+    expenses: number
+    cost_of_goods: number
+    net_income: number
+    financial_date?: string | null
     pending_orders: number
     active_listings: number
     total_listings: number
@@ -118,8 +122,8 @@ export interface SellerLocation {
 }
 
 export const sellerService = {
-  async getDashboard(): Promise<{ data: SellerDashboardData }> {
-    return api.get('/seller/dashboard')
+  async getDashboard(date?: string): Promise<{ data: SellerDashboardData }> {
+    return api.get('/seller/dashboard', { params: date ? { date } : undefined })
   },
 
   async getStaff(): Promise<{ data: SellerStaffMember[]; seller_user_id: number }> {

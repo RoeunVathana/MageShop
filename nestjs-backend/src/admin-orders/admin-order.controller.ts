@@ -11,10 +11,10 @@ export class AdminOrderController {
   constructor(private readonly orders: AdminOrderService) {}
 
   @Get('stats')
-  stats(@Req() request: AuthenticatedRequest): Promise<Record<string, unknown>> { return this.orders.stats(request.authUserId as number); }
+  stats(@Query() query: ParsedQs, @Req() request: AuthenticatedRequest): Promise<Record<string, unknown>> { return this.orders.stats(request.authUserId as number, query); }
 
   @Get('overview')
-  overview(@Req() request: AuthenticatedRequest): Promise<Record<string, unknown>> { return this.orders.stats(request.authUserId as number); }
+  overview(@Query() query: ParsedQs, @Req() request: AuthenticatedRequest): Promise<Record<string, unknown>> { return this.orders.stats(request.authUserId as number, query); }
 
   @Get('orders')
   list(@Query() query: ParsedQs, @Req() request: AuthenticatedRequest): Promise<Record<string, unknown>> { return this.orders.list(query, request.authUserId as number); }

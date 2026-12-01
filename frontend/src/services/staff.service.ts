@@ -31,6 +31,12 @@ export interface StaffDriver {
 
 export interface StaffOverview {
   stats: {
+    income: number
+    expenses: number
+    cost_of_goods: number
+    shipping_expense: number
+    net_income: number
+    financial_date?: string | null
     pending_orders: number
     processing_orders: number
     open_tickets: number
@@ -44,8 +50,8 @@ export interface StaffOverview {
 }
 
 export const staffService = {
-  async getOverview(): Promise<{ data: StaffOverview }> {
-    return api.get('/operations/overview')
+  async getOverview(date?: string): Promise<{ data: StaffOverview }> {
+    return api.get('/operations/overview', { params: date ? { date } : undefined })
   },
 
   async getDrivers(): Promise<{ data: StaffDriver[] }> {

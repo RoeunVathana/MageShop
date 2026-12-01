@@ -51,6 +51,11 @@ export interface AdminOrder {
 
 export interface SystemOverviewStats {
   total_revenue: number
+  total_expenses: number
+  cost_of_goods: number
+  shipping_expense: number
+  net_income: number
+  financial_date?: string | null
   total_orders: number
   pending_orders: number
   processing_orders: number
@@ -174,8 +179,10 @@ export const adminOrderService = {
   /**
    * Get overall system metrics and recent orders
    */
-  async getSystemStats(): Promise<SystemStatsResponse> {
-    const res = await api.get<{ status: string; data: SystemStatsResponse }>('/admin/stats')
+  async getSystemStats(date?: string): Promise<SystemStatsResponse> {
+    const res = await api.get<{ status: string; data: SystemStatsResponse }>('/admin/stats', {
+      params: date ? { date } : undefined,
+    })
     return res.data
   },
 }

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import {
   Store,
   DollarSign,
+  Coins as CoinsIcon,
   Package,
   TrendingUp,
   PlusCircle,
@@ -24,6 +25,7 @@ import { useToast } from '@/components/ui/toast'
 import { authService } from '@/services/auth.service'
 import { sellerService, type SellerDashboardData } from '@/services/seller.service'
 import { PaymentAccountsPanel } from '@/components/dashboard/PaymentAccountsPanel'
+import { FinancialDateFilter, type FinancialDate } from '@/components/dashboard/FinancialDateFilter'
 import { useShopEngagement } from '@/context/ShopEngagementContext'
 
 export const sellerNav: NavItem[] = [
@@ -44,13 +46,14 @@ export function SellerDashboard() {
   const [dashboard, setDashboard] = useState<SellerDashboardData | null>(null)
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
+  const [financialDate, setFinancialDate] = useState<FinancialDate>(undefined)
   const user = authService.getStoredUser()
 
   const loadDashboard = async (showSpinner = true) => {
     if (showSpinner) setLoading(true)
     else setRefreshing(true)
     try {
-      const response = await sellerService.getDashboard()
+      const response = await sellerService.getDashboard(financialDate)
       setDashboard(response.data)
     } catch (error: any) {
       toast({
@@ -66,7 +69,7 @@ export function SellerDashboard() {
 
   useEffect(() => {
     loadDashboard()
-  }, [])
+  }, [financialDate])
 
   const storeName = dashboard?.store.name || user?.name || 'Your Store'
   const storeStatus = dashboard?.store.status || 'pending'
@@ -114,8 +117,12 @@ export function SellerDashboard() {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <SellerMetric label={t('Gross Volume', 'ចំណូលសរុប')} value={loading ? '—' : `$${Number(stats?.gross_revenue || 0).toFixed(2)}`} icon={DollarSign} tone="emerald" />
+        <FinancialDateFilter value={financialDate} onChange={setFinancialDate} loading={loading || refreshing} />
+
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
+          <SellerMetric label={t('Income (Paid)', 'ចំណូល (បានទូទាត់)')} value={loading ? '—' : `$${Number(stats?.gross_revenue || 0).toFixed(2)}`} icon={DollarSign} tone="emerald" />
+          <SellerMetric label={t('Product Expenses', 'ចំណាយទំនិញ')} value={loading ? '—' : `$${Number(stats?.expenses || 0).toFixed(2)}`} icon={CoinsIcon} tone="rose" />
+          <SellerMetric label={t('Net Income', 'ចំណូលសុទ្ធ')} value={loading ? '—' : `$${Number(stats?.net_income || 0).toFixed(2)}`} icon={TrendingUp} tone="blue" />
           <SellerMetric label={t('Pending Orders', 'ការបញ្ជាទិញរង់ចាំ')} value={loading ? '—' : String(stats?.pending_orders ?? 0)} icon={Clock} tone="amber" />
           <SellerMetric label={t('Active Listings', 'មុខទំនិញសកម្ម')} value={loading ? '—' : String(stats?.active_listings ?? 0)} icon={Package} tone="blue" />
           <SellerMetric label={t('Payout Balance', 'សមតុល្យទូទាត់ចំណូល')} value={loading ? '—' : `$${Number(stats?.payout_balance || 0).toFixed(2)}`} icon={TrendingUp} tone="indigo" />
@@ -173,12 +180,13 @@ export function SellerDashboard() {
   )
 }
 
-function SellerMetric({ label, value, icon: Icon, tone }: { label: string; value: string; icon: typeof DollarSign; tone: 'emerald' | 'amber' | 'blue' | 'indigo' }) {
+function SellerMetric({ label, value, icon: Icon, tone }: { label: string; value: string; icon: typeof DollarSign; tone: 'emerald' | 'amber' | 'blue' | 'indigo' | 'rose' }) {
   const colors = {
     emerald: 'text-emerald-600 bg-emerald-500/10',
     amber: 'text-amber-600 bg-amber-500/10',
     blue: 'text-blue-600 bg-blue-500/10',
     indigo: 'text-indigo-600 bg-indigo-500/10',
+    rose: 'text-rose-600 bg-rose-500/10',
   }
   return (
     <Card>
