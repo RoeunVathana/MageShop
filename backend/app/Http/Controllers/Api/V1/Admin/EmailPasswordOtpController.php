@@ -141,7 +141,7 @@ class EmailPasswordOtpController extends Controller
             'email_verified_at' => now(),
         ]);
 
-        if (!empty($validated['role'])) {
+        if (! empty($validated['role'])) {
             $role = Role::where('slug', $validated['role'])->orWhere('name', $validated['role'])->first();
             if ($role) {
                 $user->roles()->syncWithoutDetaching([$role->id]);

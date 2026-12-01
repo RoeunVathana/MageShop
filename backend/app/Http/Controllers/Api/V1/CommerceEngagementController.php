@@ -13,12 +13,13 @@ use App\Models\Receipt;
 use App\Models\StoreSetting;
 use App\Services\Receipt\PaymentReceiptPdfService;
 use App\Services\Telegram\TelegramService;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Database\QueryException;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -184,10 +185,10 @@ class CommerceEngagementController extends Controller
                     $sub->where('selling_price', '<=', $freeItemMaxPrice)
                         ->orWhere('price', '<=', $freeItemMaxPrice);
                 })
-                ->orWhere(function ($q2) use ($freeItemMaxPrice) {
-                    $q2->whereNotNull('discount_price')
-                        ->where('discount_price', '<=', $freeItemMaxPrice);
-                });
+                    ->orWhere(function ($q2) use ($freeItemMaxPrice) {
+                        $q2->whereNotNull('discount_price')
+                            ->where('discount_price', '<=', $freeItemMaxPrice);
+                    });
             })
             ->where('status', '!=', 'archived')
             ->orderBy('selling_price', 'asc')
@@ -503,110 +504,110 @@ class CommerceEngagementController extends Controller
                 $availablePoints,
                 $hasIdempotencyColumn
             ): array {
-            $orderAttributes = [
-                'order_number' => $orderNumber,
-                'user_id' => $user->id,
-                'status' => 'pending',
-                'subtotal' => $subtotal,
-                'discount' => $discount,
-                'coupon_code' => $appliedCouponCode,
-                'points_earned' => $pointsEarned,
-                'points_redeemed' => $pointsRedeemed,
-                'free_reward_product_id' => $freeProduct ? $freeProduct->id : null,
-                'shipping_fee' => $shippingFee,
-                'tax' => $tax,
-                'total_amount' => $totalAmount,
-                'currency' => 'USD',
-                'payment_status' => $paymentStatus,
-                'payment_method' => $paymentMethod,
-                'customer_name' => $validated['customer_name'],
-                'customer_email' => $validated['customer_email'] ?? $user->email,
-                'customer_phone' => $validated['customer_phone'],
-                'delivery_address' => $validated['delivery_address'],
-                'notes' => $validated['notes'] ?? null,
-                'dest_lat' => isset($validated['dest_lat']) ? (float) $validated['dest_lat'] : null,
-                'dest_lng' => isset($validated['dest_lng']) ? (float) $validated['dest_lng'] : null,
-                'current_lat' => null,
-                'current_lng' => null,
-                'estimated_arrival' => null,
-            ];
-
-            if ($hasIdempotencyColumn && $idempotencyKey !== '') {
-                $orderAttributes['checkout_idempotency_key'] = $idempotencyKey;
-            }
-
-            $order = Order::create($orderAttributes);
-
-            foreach ($orderItems as $item) {
-                OrderItem::create([
-                    'order_id' => $order->id,
-                    'product_id' => $item['product_id'],
-                    'product_name' => $item['product_name'],
-                    'product_sku' => $item['product_sku'],
-                    'quantity' => $item['quantity'],
-                    'unit_price' => $item['unit_price'],
-                    'total_price' => $item['total_price'],
-                ]);
-            }
-
-            // If a 100-point free item was redeemed, include it in OrderItems at $0.00
-            if ($freeProduct) {
-                OrderItem::create([
-                    'order_id' => $order->id,
-                    'product_id' => $freeProduct->id,
-                    'product_name' => '[FREE 100-PT REWARD] '.$freeProduct->name,
-                    'product_sku' => $freeProduct->sku,
-                    'quantity' => 1,
-                    'unit_price' => 0.00,
-                    'total_price' => 0.00,
-                ]);
-            }
-
-            $payment = Payment::create([
-                'order_id' => $order->id,
-                'transaction_reference' => $txnRef,
-                'payment_method' => $order->payment_method,
-                'amount' => $totalAmount,
-                'currency' => 'USD',
-                'status' => $isCashOnArrival ? 'pending_arrival' : ($initiateQr ? 'pending_qr' : 'completed'),
-                'verified_at' => ($isCashOnArrival || $initiateQr) ? null : now(),
-                'khqr_string' => $qrPaymentData['qr_string'] ?? null,
-                'khqr_md5' => $qrPaymentData['md5'] ?? null,
-                'merchant_account' => $qrPaymentData['merchant_account'] ?? null,
-                'merchant_name' => $qrPaymentData['merchant_name'] ?? null,
-                'merchant_city' => $qrPaymentData['merchant_city'] ?? null,
-                'merchant_payment_account_id' => $merchantAccountRecordId,
-            ]);
-
-            // Deduct redeemed points immediately, but award purchase points only after payment is final.
-            $pointsAwardedNow = $paymentStatus === 'paid';
-            $newPointsBalance = max(0, $availablePoints - $pointsRedeemed + ($pointsAwardedNow ? $pointsEarned : 0));
-            $user->loyalty_points = $newPointsBalance;
-            $user->save();
-
-            if ($pointsRedeemed > 0 && $freeProduct) {
-                DB::table('loyalty_transactions')->insert([
+                $orderAttributes = [
+                    'order_number' => $orderNumber,
                     'user_id' => $user->id,
-                    'order_id' => $order->id,
-                    'type' => 'redeemed',
-                    'points' => -$pointsRedeemed,
-                    'description' => "Redeemed 100 points for FREE item: {$freeProduct->name}",
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
-            }
+                    'status' => 'pending',
+                    'subtotal' => $subtotal,
+                    'discount' => $discount,
+                    'coupon_code' => $appliedCouponCode,
+                    'points_earned' => $pointsEarned,
+                    'points_redeemed' => $pointsRedeemed,
+                    'free_reward_product_id' => $freeProduct ? $freeProduct->id : null,
+                    'shipping_fee' => $shippingFee,
+                    'tax' => $tax,
+                    'total_amount' => $totalAmount,
+                    'currency' => 'USD',
+                    'payment_status' => $paymentStatus,
+                    'payment_method' => $paymentMethod,
+                    'customer_name' => $validated['customer_name'],
+                    'customer_email' => $validated['customer_email'] ?? $user->email,
+                    'customer_phone' => $validated['customer_phone'],
+                    'delivery_address' => $validated['delivery_address'],
+                    'notes' => $validated['notes'] ?? null,
+                    'dest_lat' => isset($validated['dest_lat']) ? (float) $validated['dest_lat'] : null,
+                    'dest_lng' => isset($validated['dest_lng']) ? (float) $validated['dest_lng'] : null,
+                    'current_lat' => null,
+                    'current_lng' => null,
+                    'estimated_arrival' => null,
+                ];
 
-            if ($pointsAwardedNow) {
-                DB::table('loyalty_transactions')->insert([
-                    'user_id' => $user->id,
+                if ($hasIdempotencyColumn && $idempotencyKey !== '') {
+                    $orderAttributes['checkout_idempotency_key'] = $idempotencyKey;
+                }
+
+                $order = Order::create($orderAttributes);
+
+                foreach ($orderItems as $item) {
+                    OrderItem::create([
+                        'order_id' => $order->id,
+                        'product_id' => $item['product_id'],
+                        'product_name' => $item['product_name'],
+                        'product_sku' => $item['product_sku'],
+                        'quantity' => $item['quantity'],
+                        'unit_price' => $item['unit_price'],
+                        'total_price' => $item['total_price'],
+                    ]);
+                }
+
+                // If a 100-point free item was redeemed, include it in OrderItems at $0.00
+                if ($freeProduct) {
+                    OrderItem::create([
+                        'order_id' => $order->id,
+                        'product_id' => $freeProduct->id,
+                        'product_name' => '[FREE 100-PT REWARD] '.$freeProduct->name,
+                        'product_sku' => $freeProduct->sku,
+                        'quantity' => 1,
+                        'unit_price' => 0.00,
+                        'total_price' => 0.00,
+                    ]);
+                }
+
+                $payment = Payment::create([
                     'order_id' => $order->id,
-                    'type' => 'earned',
-                    'points' => $pointsEarned,
-                    'description' => "Earned +{$pointsEarned} points from Order #{$order->order_number}",
-                    'created_at' => now(),
-                    'updated_at' => now(),
+                    'transaction_reference' => $txnRef,
+                    'payment_method' => $order->payment_method,
+                    'amount' => $totalAmount,
+                    'currency' => 'USD',
+                    'status' => $isCashOnArrival ? 'pending_arrival' : ($initiateQr ? 'pending_qr' : 'completed'),
+                    'verified_at' => ($isCashOnArrival || $initiateQr) ? null : now(),
+                    'khqr_string' => $qrPaymentData['qr_string'] ?? null,
+                    'khqr_md5' => $qrPaymentData['md5'] ?? null,
+                    'merchant_account' => $qrPaymentData['merchant_account'] ?? null,
+                    'merchant_name' => $qrPaymentData['merchant_name'] ?? null,
+                    'merchant_city' => $qrPaymentData['merchant_city'] ?? null,
+                    'merchant_payment_account_id' => $merchantAccountRecordId,
                 ]);
-            }
+
+                // Deduct redeemed points immediately, but award purchase points only after payment is final.
+                $pointsAwardedNow = $paymentStatus === 'paid';
+                $newPointsBalance = max(0, $availablePoints - $pointsRedeemed + ($pointsAwardedNow ? $pointsEarned : 0));
+                $user->loyalty_points = $newPointsBalance;
+                $user->save();
+
+                if ($pointsRedeemed > 0 && $freeProduct) {
+                    DB::table('loyalty_transactions')->insert([
+                        'user_id' => $user->id,
+                        'order_id' => $order->id,
+                        'type' => 'redeemed',
+                        'points' => -$pointsRedeemed,
+                        'description' => "Redeemed 100 points for FREE item: {$freeProduct->name}",
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                }
+
+                if ($pointsAwardedNow) {
+                    DB::table('loyalty_transactions')->insert([
+                        'user_id' => $user->id,
+                        'order_id' => $order->id,
+                        'type' => 'earned',
+                        'points' => $pointsEarned,
+                        'description' => "Earned +{$pointsEarned} points from Order #{$order->order_number}",
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                }
 
                 return [$order, $payment, $newPointsBalance];
             });
@@ -809,7 +810,7 @@ class CommerceEngagementController extends Controller
      * without an account, and mixed-seller carts safely fall back to the
      * platform admin account instead of sending money to the wrong merchant.
      *
-     * @param \Illuminate\Support\Collection<int, Product> $products
+     * @param  Collection<int, Product>  $products
      * @return array<string, int|string|null>
      */
     protected function resolveCheckoutMerchantAccount($products): array
@@ -1041,6 +1042,7 @@ class CommerceEngagementController extends Controller
                 }
             }
         }
+
         return strtoupper(str_pad(dechex($crc), 4, '0', STR_PAD_LEFT));
     }
 
@@ -1053,8 +1055,7 @@ class CommerceEngagementController extends Controller
         float $amountUsd,
         string $txnRef,
         ?array $merchantAccount = null
-    ): array
-    {
+    ): array {
         $merchantAccountId = (string) ($merchantAccount['account_id']
             ?? $this->bakongSetting('bakong_account_id', 'bakong.account_id'));
         $merchantName = (string) ($merchantAccount['merchant_name']
@@ -1260,11 +1261,11 @@ class CommerceEngagementController extends Controller
         $distanceRemainingKm = null;
         if ($hasCoordinates) {
             try {
-            $theta = $lng - $destLng;
-            $dist = sin(deg2rad($lat)) * sin(deg2rad($destLat)) + cos(deg2rad($lat)) * cos(deg2rad($destLat)) * cos(deg2rad($theta));
-            $dist = acos(max(-1, min(1, $dist)));
-            $dist = rad2deg($dist) * 60 * 1.1515 * 1.609344;
-            $distanceRemainingKm = max(0.1, round($dist, 2));
+                $theta = $lng - $destLng;
+                $dist = sin(deg2rad($lat)) * sin(deg2rad($destLat)) + cos(deg2rad($lat)) * cos(deg2rad($destLat)) * cos(deg2rad($theta));
+                $dist = acos(max(-1, min(1, $dist)));
+                $dist = rad2deg($dist) * 60 * 1.1515 * 1.609344;
+                $distanceRemainingKm = max(0.1, round($dist, 2));
             } catch (\Throwable $e) {
                 $distanceRemainingKm = null;
             }
@@ -1450,6 +1451,7 @@ class CommerceEngagementController extends Controller
                     'payment_id' => $payment->id,
                     'error' => $e->getMessage(),
                 ]);
+
                 return response()->json([
                     'status' => 'error',
                     'message' => 'Bakong verification is temporarily unavailable. Please try again.',
@@ -1531,6 +1533,7 @@ class CommerceEngagementController extends Controller
                 $alreadyConfirmedDuringRace = true;
                 $order = $lockedOrder->load('items');
                 $payment = Payment::where('order_id', $lockedOrder->id)->latest('id')->first();
+
                 return;
             }
 

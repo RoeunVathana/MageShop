@@ -3,11 +3,11 @@
 namespace Tests\Feature;
 
 use App\Mail\PaymentReceiptMail;
-use App\Models\Product;
 use App\Models\MerchantPaymentAccount;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Payment;
+use App\Models\Product;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;

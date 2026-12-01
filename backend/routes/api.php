@@ -361,4 +361,3 @@ Route::prefix('admin/sellers')->middleware('auth:sanctum')->group(function () {
     Route::post('/{id}/reject', [SellerController::class, 'adminReject']);
     Route::patch('/{id}/status', [SellerController::class, 'adminUpdateStatus']);
 });
-

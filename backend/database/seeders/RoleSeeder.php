@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Permission;
 use App\Models\Role;
+use App\Models\SellerApplication;
 use App\Models\StoreSetting;
 use App\Models\User;
 use Illuminate\Database\Seeder;
@@ -239,10 +240,10 @@ class RoleSeeder extends Seeder
             }
 
             // Seed initial demo seller applications if empty
-            if (Schema::hasTable('seller_applications') && \App\Models\SellerApplication::count() === 0) {
+            if (Schema::hasTable('seller_applications') && SellerApplication::count() === 0) {
                 $sellerUser = User::where('email', 'seller@megacommerce.local')->first() ?? $masterAdmin;
                 if ($sellerUser) {
-                    \App\Models\SellerApplication::create([
+                    SellerApplication::create([
                         'user_id' => $sellerUser->id,
                         'store_name' => 'Phnom Penh Tech & Gadgets',
                         'slug' => 'phnom-penh-tech',
@@ -258,7 +259,7 @@ class RoleSeeder extends Seeder
                         'approved_at' => now(),
                     ]);
 
-                    \App\Models\SellerApplication::create([
+                    SellerApplication::create([
                         'user_id' => $sellerUser->id,
                         'store_name' => 'Angkor Silk & Crafts Studio',
                         'slug' => 'angkor-silk-crafts',

@@ -81,7 +81,7 @@ class ProductGallerySeeder extends Seeder
         // Also ensure any other remaining products in the catalog are active and have gallery_urls
         Product::all()->each(function (Product $p) {
             $gallery = $p->gallery_urls;
-            if (empty($gallery) && !empty($p->image_url)) {
+            if (empty($gallery) && ! empty($p->image_url)) {
                 $gallery = [$p->image_url];
             }
             $p->update([

@@ -92,7 +92,7 @@ class AdminMaintenanceController extends Controller
 
             $duration = round(microtime(true) - $startTime, 2);
 
-            Log::info("Remote seeder all executed successfully in {$duration}s by " . ($request->user()?->email ?? 'admin'));
+            Log::info("Remote seeder all executed successfully in {$duration}s by ".($request->user()?->email ?? 'admin'));
 
             // Gather summary counts of seeded data
             $counts = [
@@ -116,7 +116,7 @@ class AdminMaintenanceController extends Controller
             ], 200);
 
         } catch (\Throwable $e) {
-            Log::error("Remote seeder failed: " . $e->getMessage());
+            Log::error('Remote seeder failed: '.$e->getMessage());
 
             return response()->json([
                 'status' => 'error',

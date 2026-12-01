@@ -54,10 +54,11 @@ class Coupon extends Model
     {
         if ($this->discount_type === 'percentage') {
             $val = round((float) $this->discount_value, 2);
-            return (floor($val) == $val ? (int) $val : $val) . '% OFF';
+
+            return (floor($val) == $val ? (int) $val : $val).'% OFF';
         }
 
-        return '$' . number_format((float) $this->discount_value, 2) . ' OFF';
+        return '$'.number_format((float) $this->discount_value, 2).' OFF';
     }
 
     /**
@@ -69,7 +70,8 @@ class Coupon extends Model
         $min = (float) $this->min_order_amount;
 
         if ($min > 0) {
-            $minFormatted = (floor($min) == $min) ? '$' . (int) $min : '$' . number_format($min, 2);
+            $minFormatted = (floor($min) == $min) ? '$'.(int) $min : '$'.number_format($min, 2);
+
             return "{$base} (≥{$minFormatted})";
         }
 

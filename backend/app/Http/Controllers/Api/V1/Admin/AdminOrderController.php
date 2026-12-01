@@ -15,7 +15,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
 
 class AdminOrderController extends Controller
 {
@@ -29,6 +28,7 @@ class AdminOrderController extends Controller
             if ($strict) {
                 abort(401, 'Unauthenticated. Please sign in as an administrator.');
             }
+
             return;
         }
 
@@ -331,4 +331,3 @@ class AdminOrderController extends Controller
         }
     }
 }
-

@@ -154,7 +154,7 @@ class StoreSettingsController extends Controller
 
         // Google OAuth Settings & Callback Helper
         $appUrl = env('APP_URL', 'https://api.tyushop.blog');
-        $all['google_callback_url'] = env('GOOGLE_REDIRECT_URI') ?: (rtrim($appUrl, '/') . '/api/v1/auth/google/callback');
+        $all['google_callback_url'] = env('GOOGLE_REDIRECT_URI') ?: (rtrim($appUrl, '/').'/api/v1/auth/google/callback');
         $all['google_client_id'] = $all['google_client_id'] ?? (env('GOOGLE_CLIENT_ID') !== 'your-google-client-id' ? env('GOOGLE_CLIENT_ID') : '');
         $all['google_is_configured'] = ! empty($all['google_client_id']) && ! empty($all['google_client_secret'] ?? env('GOOGLE_CLIENT_SECRET'));
 
@@ -252,6 +252,7 @@ class StoreSettingsController extends Controller
             if ($strict) {
                 abort(401, 'Unauthenticated.');
             }
+
             return;
         }
 
@@ -284,7 +285,7 @@ class StoreSettingsController extends Controller
         $settings['bakong_api_enabled'] = $settings['bakong_api_enabled'] ?? (config('bakong.enabled', true) ? 'true' : 'false');
         $bakongToken = $this->resolveBakongApiToken($settings);
         $settings['bakong_api_token_configured'] = $bakongToken !== '';
-        $settings['bakong_api_token_masked'] = $bakongToken === '' ? '' : '••••••••' . substr($bakongToken, -4);
+        $settings['bakong_api_token_masked'] = $bakongToken === '' ? '' : '••••••••'.substr($bakongToken, -4);
         unset($settings['bakong_api_token'], $settings['bakong_api_token_encrypted']);
 
         return $settings;

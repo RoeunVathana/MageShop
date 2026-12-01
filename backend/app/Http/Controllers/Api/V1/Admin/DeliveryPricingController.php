@@ -310,4 +310,3 @@ class DeliveryPricingController extends Controller
         }
     }
 }
-

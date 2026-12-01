@@ -20,8 +20,7 @@ class OrderConfirmationMail extends Mailable
         public Order $order,
         public Receipt $receipt,
         public ?Payment $payment = null,
-    ) {
-    }
+    ) {}
 
     public function envelope(): Envelope
     {

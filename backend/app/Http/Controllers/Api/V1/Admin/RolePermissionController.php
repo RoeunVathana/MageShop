@@ -22,6 +22,7 @@ class RolePermissionController extends Controller
             if ($strict) {
                 abort(401, 'Unauthenticated. Administrator session required.');
             }
+
             return;
         }
 
@@ -187,7 +188,7 @@ class RolePermissionController extends Controller
                 foreach ($names as $name) {
                     $slug = strtolower(str_replace(' ', '_', trim($name)));
                     $q->orWhere('name', 'ilike', $name)
-                      ->orWhere('slug', 'ilike', $slug);
+                        ->orWhere('slug', 'ilike', $slug);
                 }
             })->pluck('id')->toArray();
             $roleIds = array_merge($roleIds, $found);
@@ -264,7 +265,7 @@ class RolePermissionController extends Controller
                 $permIds = Permission::whereIn('slug', $permNames)->orWhereIn('name', $permNames)->pluck('id')->toArray();
             }
 
-            if (!empty($permIds) && !empty($roleIds)) {
+            if (! empty($permIds) && ! empty($roleIds)) {
                 $primaryRole = Role::find($roleIds[0]);
                 if ($primaryRole) {
                     $primaryRole->permissions()->syncWithoutDetaching($permIds);

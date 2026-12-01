@@ -66,7 +66,7 @@ class SellerController extends Controller
             'banner_url' => 'nullable|string|max:1000',
         ]);
 
-        $baseSlug = Str::slug($validated['store_name']) ?: 'store-' . $user->id;
+        $baseSlug = Str::slug($validated['store_name']) ?: 'store-'.$user->id;
         $slug = $baseSlug;
         $counter = 1;
         while (SellerApplication::where('slug', $slug)->where('user_id', '!=', $user->id)->exists()) {
@@ -160,12 +160,12 @@ class SellerController extends Controller
         if ($search = $request->input('search')) {
             $query->where(function ($q) use ($search) {
                 $q->where('store_name', 'ILIKE', "%{$search}%")
-                  ->orWhere('phone', 'ILIKE', "%{$search}%")
-                  ->orWhere('city', 'ILIKE', "%{$search}%")
-                  ->orWhereHas('user', function ($uq) use ($search) {
-                      $uq->where('name', 'ILIKE', "%{$search}%")
-                         ->orWhere('email', 'ILIKE', "%{$search}%");
-                  });
+                    ->orWhere('phone', 'ILIKE', "%{$search}%")
+                    ->orWhere('city', 'ILIKE', "%{$search}%")
+                    ->orWhereHas('user', function ($uq) use ($search) {
+                        $uq->where('name', 'ILIKE', "%{$search}%")
+                            ->orWhere('email', 'ILIKE', "%{$search}%");
+                    });
             });
         }
 
@@ -275,7 +275,7 @@ class SellerController extends Controller
         ]);
 
         $application = SellerApplication::findOrFail($id);
-        $baseSlug = Str::slug($validated['store_name']) ?: 'store-' . $application->user_id;
+        $baseSlug = Str::slug($validated['store_name']) ?: 'store-'.$application->user_id;
         $slug = $baseSlug;
         $counter = 1;
 

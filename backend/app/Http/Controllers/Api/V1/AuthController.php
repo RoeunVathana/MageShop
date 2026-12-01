@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\PersonalAccessToken;
 
 class AuthController extends Controller
@@ -34,12 +35,12 @@ class AuthController extends Controller
             'password' => ['required', 'string', Password::min(12)->mixedCase()->numbers()->symbols()],
         ]);
 
-        $phoneNumber = !empty($validated['phone_number']) ? trim($validated['phone_number']) : null;
+        $phoneNumber = ! empty($validated['phone_number']) ? trim($validated['phone_number']) : null;
 
         try {
             // Find default customer role
             $customerRole = Role::where('slug', 'customer')->orWhere('name', 'CUSTOMER')->first();
-            if (!$customerRole) {
+            if (! $customerRole) {
                 $customerRole = Role::create([
                     'slug' => 'customer',
                     'name' => 'CUSTOMER',
@@ -70,7 +71,7 @@ class AuthController extends Controller
                     'ip' => $request->ip(),
                 ]);
             } catch (\Throwable $secEx) {
-                error_log('[SECURITY_AUDIT_LOG_ERROR] ' . $secEx->getMessage());
+                error_log('[SECURITY_AUDIT_LOG_ERROR] '.$secEx->getMessage());
             }
 
             // Sanctum personal access token (fail-safe)
@@ -78,7 +79,7 @@ class AuthController extends Controller
             try {
                 $token = $user->createToken('auth-token')->plainTextToken;
             } catch (\Throwable $tokenEx) {
-                error_log('[SANCTUM_TOKEN_ERROR] ' . $tokenEx->getMessage());
+                error_log('[SANCTUM_TOKEN_ERROR] '.$tokenEx->getMessage());
             }
 
             return response()->json([
@@ -96,10 +97,10 @@ class AuthController extends Controller
                     ],
                 ],
             ], 201);
-        } catch (\Illuminate\Validation\ValidationException $valEx) {
+        } catch (ValidationException $valEx) {
             throw $valEx;
         } catch (\Throwable $e) {
-            error_log('[AUTH_REGISTER_FATAL] ' . $e->getMessage() . ' at ' . $e->getFile() . ':' . $e->getLine());
+            error_log('[AUTH_REGISTER_FATAL] '.$e->getMessage().' at '.$e->getFile().':'.$e->getLine());
             throw $e;
         }
     }
@@ -337,8 +338,8 @@ class AuthController extends Controller
 
         $file = $request->file('avatar');
         $ext = strtolower($file->getClientOriginalExtension() ?: ($file->guessExtension() ?? 'jpg'));
-        $filename = 'avatar_' . $user->id . '_' . time() . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
-        $key = 'avatars/' . $filename;
+        $filename = 'avatar_'.$user->id.'_'.time().'_'.bin2hex(random_bytes(4)).'.'.$ext;
+        $key = 'avatars/'.$filename;
 
         $disk = config('filesystems.disks.s3.key') ? 's3' : config('filesystems.default', 'public');
         $stream = fopen($file->getRealPath(), 'r');
@@ -499,6 +500,7 @@ class AuthController extends Controller
             }
 
             $msg = urlencode($e->getMessage());
+
             return redirect()->to("{$frontendUrl}/login?error={$msg}");
         }
     }
@@ -523,6 +525,7 @@ class AuthController extends Controller
             }
 
             $userJson = urlencode(json_encode($result['user']));
+
             return redirect()->to("{$frontendUrl}/login?token={$result['token']}&google_user={$userJson}");
         } catch (\Throwable $e) {
             if ($request->wantsJson()) {
@@ -533,6 +536,7 @@ class AuthController extends Controller
             }
 
             $msg = urlencode($e->getMessage());
+
             return redirect()->to("{$frontendUrl}/login?error={$msg}");
         }
     }
@@ -565,7 +569,7 @@ class AuthController extends Controller
                 'data' => $result,
             ], 200);
         } catch (\Throwable $e) {
-            Log::error('Firebase Google Auth error: ' . $e->getMessage());
+            Log::error('Firebase Google Auth error: '.$e->getMessage());
 
             return response()->json([
                 'status' => 'error',

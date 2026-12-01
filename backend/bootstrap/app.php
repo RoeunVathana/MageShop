@@ -1,7 +1,7 @@
 <?php
 
-use App\Http\Middleware\SecurityHeadersMiddleware;
 use App\Http\Middleware\AdminMiddleware;
+use App\Http\Middleware\SecurityHeadersMiddleware;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\QueryException;
@@ -11,6 +11,7 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -114,8 +115,8 @@ return Application::configure(dirname(__DIR__))
             if ($request->is('api/*')) {
                 error_log(sprintf('[API_ERROR] %s: %s at %s:%d', get_class($e), $e->getMessage(), $e->getFile(), $e->getLine()));
                 try {
-                    \Illuminate\Support\Facades\Log::error($e->getMessage(), ['exception' => $e]);
-                } catch (\Throwable $logEx) {
+                    Log::error($e->getMessage(), ['exception' => $e]);
+                } catch (Throwable $logEx) {
                     // Ignore storage logger issues
                 }
 

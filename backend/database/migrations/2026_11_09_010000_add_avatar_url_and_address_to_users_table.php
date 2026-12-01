@@ -20,7 +20,7 @@ return new class extends Migration
         try {
             DB::statement('ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_url VARCHAR(1000) NULL');
             DB::statement('ALTER TABLE users ADD COLUMN IF NOT EXISTS address TEXT NULL');
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             if (Schema::hasTable('users')) {
                 Schema::table('users', function (Blueprint $table) {
                     if (! Schema::hasColumn('users', 'avatar_url')) {
@@ -42,7 +42,7 @@ return new class extends Migration
         try {
             DB::statement('ALTER TABLE users DROP COLUMN IF EXISTS avatar_url');
             DB::statement('ALTER TABLE users DROP COLUMN IF EXISTS address');
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             if (Schema::hasTable('users')) {
                 Schema::table('users', function (Blueprint $table) {
                     if (Schema::hasColumn('users', 'avatar_url')) {

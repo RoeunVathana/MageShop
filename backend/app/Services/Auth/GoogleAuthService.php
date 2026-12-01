@@ -42,7 +42,7 @@ class GoogleAuthService
         $redirectUri = env('GOOGLE_REDIRECT_URI');
         if (! $redirectUri || str_contains($redirectUri, 'localhost')) {
             $appUrl = env('APP_URL', 'https://api.tyushop.blog');
-            $redirectUri = rtrim($appUrl, '/') . '/api/v1/auth/google/callback';
+            $redirectUri = rtrim($appUrl, '/').'/api/v1/auth/google/callback';
         }
 
         config([
@@ -100,7 +100,7 @@ class GoogleAuthService
         } catch (\Throwable $e) {
             Log::error("Google OAuth token exchange failed: {$e->getMessage()}");
             throw ValidationException::withMessages([
-                'oauth' => ['Google authentication failed: ' . $e->getMessage()],
+                'oauth' => ['Google authentication failed: '.$e->getMessage()],
             ]);
         }
 
@@ -249,7 +249,7 @@ class GoogleAuthService
 
         $email = strtolower(trim((string) $email));
         $name = trim((string) ($name ?: 'Google User'));
-        $googleId = (string) ($googleId ?: ('firebase_' . md5($email)));
+        $googleId = (string) ($googleId ?: ('firebase_'.md5($email)));
         $avatar = (string) ($avatar ?: '');
 
         // 1. Find or create user by unique email

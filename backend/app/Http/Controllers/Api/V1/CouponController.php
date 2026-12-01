@@ -7,7 +7,6 @@ use App\Models\Coupon;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 
 class CouponController extends Controller
@@ -45,7 +44,7 @@ class CouponController extends Controller
             $search = trim($search);
             $query->where(function ($q) use ($search) {
                 $q->where('code', 'ILIKE', "%{$search}%")
-                  ->orWhere('description', 'ILIKE', "%{$search}%");
+                    ->orWhere('description', 'ILIKE', "%{$search}%");
             });
         }
 

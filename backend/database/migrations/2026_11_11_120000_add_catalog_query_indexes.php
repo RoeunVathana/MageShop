@@ -48,6 +48,7 @@ return new class extends Migration
             ));
 
             DB::statement("CREATE INDEX IF NOT EXISTS {$quotedIndex} ON {$quotedTable} ({$quotedColumns})");
+
             return;
         }
 
