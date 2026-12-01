@@ -257,7 +257,7 @@ export function InventoryListPage() {
         {/* Inventory Table */}
         <div className="border rounded-lg bg-card overflow-hidden">
           <div className="dashboard-table-scroll">
-            <table className="dashboard-data-table w-full text-left text-xs">
+            <table className="dashboard-data-table dashboard-table-fill w-full text-left text-xs">
               <thead className="bg-muted/50 border-b text-muted-foreground font-semibold">
                 <tr>
                   <th className="p-3 w-12">#</th>

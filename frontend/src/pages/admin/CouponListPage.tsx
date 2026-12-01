@@ -372,7 +372,7 @@ export function CouponListPage({ isSellerView = false }: CouponListPageProps) {
         {/* KPI Summary Cards */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <Card className="rounded-2xl border shadow-sm bg-card/60 backdrop-blur-sm">
-            <CardContent className="p-4 flex items-center justify-between">
+            <CardContent className="p-5 sm:p-6 flex items-center justify-between">
               <div>
                 <p className="text-[11px] font-medium text-muted-foreground">
                   {t('Total Coupons', 'គូប៉ុងសរុប')}
@@ -386,7 +386,7 @@ export function CouponListPage({ isSellerView = false }: CouponListPageProps) {
           </Card>
 
           <Card className="rounded-2xl border shadow-sm bg-card/60 backdrop-blur-sm">
-            <CardContent className="p-4 flex items-center justify-between">
+            <CardContent className="p-5 sm:p-6 flex items-center justify-between">
               <div>
                 <p className="text-[11px] font-medium text-muted-foreground">
                   {t('Active Coupons', 'កំពុងដំណើរការ')}
@@ -402,7 +402,7 @@ export function CouponListPage({ isSellerView = false }: CouponListPageProps) {
           </Card>
 
           <Card className="rounded-2xl border shadow-sm bg-card/60 backdrop-blur-sm">
-            <CardContent className="p-4 flex items-center justify-between">
+            <CardContent className="p-5 sm:p-6 flex items-center justify-between">
               <div>
                 <p className="text-[11px] font-medium text-muted-foreground">
                   {t('Percentage Deals', 'បញ្ចុះជាភាគរយ')}
@@ -418,7 +418,7 @@ export function CouponListPage({ isSellerView = false }: CouponListPageProps) {
           </Card>
 
           <Card className="rounded-2xl border shadow-sm bg-card/60 backdrop-blur-sm">
-            <CardContent className="p-4 flex items-center justify-between">
+            <CardContent className="p-5 sm:p-6 flex items-center justify-between">
               <div>
                 <p className="text-[11px] font-medium text-muted-foreground">
                   {t('Fixed Cash Deals', 'បញ្ចុះជាសាច់ប្រាក់')}
@@ -436,7 +436,7 @@ export function CouponListPage({ isSellerView = false }: CouponListPageProps) {
 
         {/* Filter & Search Bar */}
         <Card className="rounded-2xl border shadow-sm bg-card/60">
-          <CardContent className="p-3.5">
+          <CardContent className="p-4 sm:p-5">
             <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
               <form onSubmit={handleSearchSubmit} className="relative flex-1">
                 <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />

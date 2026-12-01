@@ -971,7 +971,7 @@ export function AdminSecurityPage() {
               </CardHeader>
               <CardContent className="p-0">
                 <div className="dashboard-table-scroll">
-                  <table className="dashboard-data-table w-full text-left text-xs">
+                  <table className="dashboard-data-table dashboard-table-fill w-full text-left text-xs">
                     <thead className="bg-muted/50 border-y text-muted-foreground font-semibold">
                       <tr>
                         <th className="py-2.5 px-4">{t('Token Name & Scopes', 'ឈ្មោះ Token និងសិទ្ធិ')}</th>
@@ -1115,7 +1115,7 @@ export function AdminSecurityPage() {
               </CardHeader>
               <CardContent className="p-0">
                 <div className="dashboard-table-scroll">
-                  <table className="dashboard-data-table w-full text-left text-xs">
+                  <table className="dashboard-data-table dashboard-table-fill w-full text-left text-xs">
                     <thead className="bg-muted/50 border-y text-muted-foreground font-semibold">
                       <tr>
                         <th className="py-2.5 px-4">{t('User Details', 'ព័ត៌មានអ្នកប្រើប្រាស់')}</th>
@@ -1453,7 +1453,7 @@ export function AdminSecurityPage() {
 
                     {/* Sent OTP Table */}
                     <div className="dashboard-table-scroll max-h-[460px] overflow-y-auto">
-                      <table className="dashboard-data-table w-full text-left text-xs">
+                      <table className="dashboard-data-table dashboard-table-fill w-full text-left text-xs">
                         <thead className="bg-muted/50 border-b text-muted-foreground font-semibold sticky top-0">
                           <tr>
                             <th className="py-2 px-3">{t('Recipient', 'អ្នកទទួល')}</th>
