@@ -446,7 +446,7 @@ export class CatalogService {
       id: Number(row.id),
       name: row.name,
       slug: row.slug,
-      logo_url: row.logo_url,
+      logo_url: this.brandLogoUrl(row),
       description: row.description,
       country: row.country,
       website: row.website,
@@ -462,6 +462,23 @@ export class CatalogService {
       created_at: row.created_at,
       updated_at: row.updated_at,
     };
+  }
+
+  private brandLogoUrl(row: Pick<BrandRow, 'logo_url' | 'website'>): string | null {
+    const storedLogo = row.logo_url?.trim() ?? '';
+    // Older seed runs stored the same Unsplash clothing photo for almost every
+    // brand. Treat all Unsplash brand images as placeholders and derive a
+    // distinct favicon from the brand website instead.
+    if (storedLogo && !storedLogo.includes('images.unsplash.com')) return storedLogo;
+
+    try {
+      const domain = new URL(row.website ?? '').hostname.replace(/^www\./, '');
+      return domain
+        ? `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`
+        : storedLogo || null;
+    } catch {
+      return storedLogo || null;
+    }
   }
 
   private productResource(row: ProductRow): Record<string, unknown> {
