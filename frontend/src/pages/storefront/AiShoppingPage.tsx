@@ -208,7 +208,7 @@ export function AiShoppingPage() {
             </Link>
           </div>
 
-          <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+          <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start">
             <section className="min-w-0">
               <form onSubmit={handleSearchSubmit} className="flex items-center gap-2 rounded-2xl border border-primary/15 bg-card p-2 shadow-sm focus-within:border-primary/40 focus-within:ring-4 focus-within:ring-primary/10">
                 <Search className="ml-2 h-5 w-5 shrink-0 text-muted-foreground" />
@@ -271,7 +271,7 @@ export function AiShoppingPage() {
               )}
             </section>
 
-            <aside className="flex min-h-[34rem] flex-col overflow-hidden rounded-3xl border border-primary/15 bg-card shadow-xl shadow-primary/10 lg:sticky lg:top-28 lg:h-[calc(100vh-9rem)] lg:max-h-[44rem]">
+            <aside className="flex min-h-[28rem] flex-col overflow-hidden rounded-3xl border border-primary/15 bg-card shadow-xl shadow-primary/10 lg:sticky lg:top-28 lg:h-[32rem] lg:max-h-[32rem]">
               <header className="relative shrink-0 overflow-hidden bg-gradient-to-br from-primary via-blue-600 to-indigo-700 px-4 py-4 text-white">
                 <div className="pointer-events-none absolute -right-10 -top-12 h-32 w-32 rounded-full bg-white/10 blur-2xl" />
                 <div className="relative flex items-start justify-between gap-3">
