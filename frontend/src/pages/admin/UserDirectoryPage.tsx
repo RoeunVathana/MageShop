@@ -796,7 +796,7 @@ export function UserDirectoryPage() {
               </div>
             ) : (
               <div className="dashboard-table-scroll">
-                <table className="dashboard-data-table w-full text-left text-xs border-collapse">
+                <table className="dashboard-data-table dashboard-table-fill w-full text-left text-xs border-collapse">
                   <thead>
                     <tr className="border-b bg-muted/40 text-muted-foreground font-bold uppercase tracking-wider text-[10.5px]">
                       <th className="py-3 px-4">{t('Member Account', 'គណនីសមាជិក')}</th>

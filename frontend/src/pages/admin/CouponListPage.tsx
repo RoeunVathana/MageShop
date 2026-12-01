@@ -561,7 +561,7 @@ export function CouponListPage({ isSellerView = false }: CouponListPageProps) {
               </div>
             ) : (
               <div className="dashboard-table-scroll">
-                <table className="dashboard-data-table w-full text-xs">
+                <table className="dashboard-data-table dashboard-table-fill w-full text-xs">
                   <thead className="bg-muted/40 text-muted-foreground border-b text-[11px] font-semibold">
                     <tr>
                       <th className="py-3 px-4 text-left">{t('Coupon Code & Preview', 'កូដគូប៉ុង & ទម្រង់បង្ហាញ')}</th>

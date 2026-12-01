@@ -723,6 +723,13 @@ html.khmer-mode .dashboard-breadcrumb-role {
   table-layout: fixed;
 }
 
+/* Use the full card for compact admin tables while preserving natural column
+   sizing and horizontal scrolling when their content genuinely needs more room. */
+.dashboard-shell .dashboard-data-table.dashboard-table-fill {
+  width: 100% !important;
+  min-width: 100%;
+}
+
 /* Dashboard tables are intentionally single-line data grids. Long names,
    emails, Khmer labels, IDs, and action buttons must widen the grid and be
    reached with the table scrollbar instead of breaking into false-looking
