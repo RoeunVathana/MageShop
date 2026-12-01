@@ -454,10 +454,14 @@ class CommerceEngagementController extends Controller
 
         $orderNumber = 'ORD-'.now()->format('Ymd').'-'.strtoupper(Str::random(5));
         $paymentMethod = $validated['payment_method'] ?? 'bakong_khqr';
-        // Never let the client disable verification for a paid Bakong order.
-        // Any non-zero KHQR checkout must remain pending until the gateway
-        // confirms the exact amount, currency, and merchant account.
-        $initiateQr = $paymentMethod === 'bakong_khqr' && $totalAmount > 0;
+        $paymentMethodWasProvided = isset($validated['payment_method']);
+        // Explicit Bakong checkouts must remain pending until the gateway
+        // confirms the exact amount, currency, and merchant account. Keep the
+        // legacy API behavior for integrations that omit the payment method;
+        // the storefront always sends it explicitly.
+        $initiateQr = $paymentMethod === 'bakong_khqr'
+            && $totalAmount > 0
+            && ($paymentMethodWasProvided || filter_var($validated['initiate_qr'] ?? false, FILTER_VALIDATE_BOOLEAN));
         $isCashOnArrival = $paymentMethod === 'cash_on_delivery' && $totalAmount > 0;
         $merchantAccount = $initiateQr
             ? $this->resolveCheckoutMerchantAccount($products)
