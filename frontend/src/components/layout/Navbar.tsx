@@ -84,6 +84,7 @@ export function Navbar() {
     { label: t('All Products', 'ផលិតផលទាំងអស់'), path: '/products' },
     { label: t('Categories', 'ប្រភេទទំនិញ'), path: '/categories' },
     { label: t('Brands', 'ម៉ាកយីហោ'), path: '/brands' },
+    { label: t('AI Shopping', 'ទិញជាមួយ AI'), path: '/ai-shopping', isAi: true },
     { label: t('Track Live Delivery', 'តាមដានការដឹកជញ្ជូន GPS'), path: '/track-order', isHighlight: true },
     { label: t('About Us', 'អំពីយើង'), path: '/about' },
     { label: t('Contact & Support', 'ទំនាក់ទំនងជំនួយ'), path: '/contact' },
@@ -187,7 +188,8 @@ export function Navbar() {
                   isActive
                     ? 'bg-primary/10 font-bold text-primary'
                     : 'text-muted-foreground hover:-translate-y-0.5 hover:bg-muted/70 hover:text-foreground',
-                  link.isHighlight && 'text-amber-600 dark:text-amber-400 font-bold hover:text-amber-700'
+                  link.isHighlight && 'text-amber-600 dark:text-amber-400 font-bold hover:text-amber-700',
+                  link.isAi && 'text-primary font-bold hover:text-primary'
                 )}
               >
                 {link.isHighlight ? (
@@ -195,7 +197,7 @@ export function Navbar() {
                     <Radio className="w-3.5 h-3.5 text-emerald-500 animate-pulse" />
                     <span className="absolute h-2 w-2 rounded-full bg-emerald-400 animate-ping opacity-75" />
                   </span>
-                ) : null}
+                ) : link.isAi ? <Sparkles className="h-3.5 w-3.5 text-violet-500" /> : null}
 
                 <span className="transition-transform duration-200 group-hover:scale-102">
                   {link.label}

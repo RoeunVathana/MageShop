@@ -27,6 +27,7 @@ import {
 // dashboard, and Telegram code only when the user actually opens those areas.
 const HomePage = lazy(() => import('@/pages/storefront/HomePage').then((m) => ({ default: m.HomePage })))
 const ProductsPage = lazy(() => import('@/pages/storefront/ProductsPage').then((m) => ({ default: m.ProductsPage })))
+const AiShoppingPage = lazy(() => import('@/pages/storefront/AiShoppingPage').then((m) => ({ default: m.AiShoppingPage })))
 const ProductDetailPage = lazy(() => import('@/pages/storefront/ProductDetailPage').then((m) => ({ default: m.ProductDetailPage })))
 const CategoriesPage = lazy(() => import('@/pages/storefront/CategoriesPage').then((m) => ({ default: m.CategoriesPage })))
 const BrandsPage = lazy(() => import('@/pages/storefront/BrandsPage').then((m) => ({ default: m.BrandsPage })))
@@ -107,6 +108,7 @@ export default function App() {
                 <Route element={<StorefrontLayout />}>
                   <Route path="/" element={<HomePage />} />
                   <Route path="/products" element={<ProductsPage />} />
+                  <Route path="/ai-shopping" element={<AiShoppingPage />} />
                   <Route path="/products/:slug" element={<ProductDetailPage />} />
                   <Route path="/categories" element={<CategoriesPage />} />
                   <Route path="/brands" element={<BrandsPage />} />
