@@ -74,6 +74,9 @@ export function ProductsPage() {
   const [reloadKey, setReloadKey] = useState(0)
   const [totalProducts, setTotalProducts] = useState<number>(0)
   const [totalPages, setTotalPages] = useState<number>(1)
+  // Make the default catalog order fresh on every full page visit. The seed is
+  // part of the read-cache key, so a refresh cannot reuse the previous cards.
+  const [randomSeed] = useState(() => `${Date.now()}-${Math.random().toString(36).slice(2)}`)
 
   // Filters state from searchParams
   const currentPage = Number(searchParams.get('page') || '1')
@@ -85,7 +88,7 @@ export function ProductsPage() {
   const currentPerPage = PRODUCT_PAGE_SIZE_OPTIONS.includes(requestedPerPage)
     ? requestedPerPage
     : DEFAULT_PRODUCT_PAGE_SIZE
-  const currentSort = searchParams.get('sort_by') || 'created_at'
+  const currentSort = searchParams.get('sort_by') || 'random'
   const currentSortDir = (searchParams.get('sort_direction') as 'asc' | 'desc') || 'desc'
   const minPrice = searchParams.get('min_price') || ''
   const maxPrice = searchParams.get('max_price') || ''
@@ -140,6 +143,7 @@ export function ProductsPage() {
     if (maxPrice) params.max_price = Number(maxPrice)
     if (currentSort) params.sort_by = currentSort
     if (currentSortDir) params.sort_direction = currentSortDir
+    if (currentSort === 'random') params.random_seed = randomSeed
 
     productService
       .getProducts(params, { signal: controller.signal, public: true })
@@ -170,7 +174,7 @@ export function ProductsPage() {
       })
 
     return () => controller.abort()
-  }, [searchParams, reloadKey])
+  }, [searchParams, reloadKey, randomSeed])
 
   const updateParam = (key: string, value: string | null) => {
     const nextParams = new URLSearchParams(searchParams)
@@ -643,6 +647,7 @@ export function ProductsPage() {
                 }}
                 className="h-8 rounded-lg border border-input bg-background px-2.5 text-xs font-medium focus:outline-none focus:ring-1 focus:ring-ring"
               >
+                <option value="random:desc">{t('Random Picks', 'ជ្រើសរើសចៃដន្យ')}</option>
                 <option value="created_at:desc">{t('Newest Arrivals', 'ទំនិញថ្មីៗ')}</option>
                 <option value="selling_price:asc">{t('Price: Low to High', 'តម្លៃ៖ ទាបទៅខ្ពស់')}</option>
                 <option value="selling_price:desc">{t('Price: High to Low', 'តម្លៃ៖ ខ្ពស់ទៅទាប')}</option>
