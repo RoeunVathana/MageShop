@@ -93,7 +93,7 @@ export function AboutPage() {
       {/* Core Pillars */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <Card>
-          <CardContent className="p-6 space-y-2">
+          <CardContent className="h-full space-y-3 p-7 sm:p-8">
             <div className="p-3 w-fit rounded-xl bg-amber-500/10 text-amber-500">
               <Gift className="w-6 h-6" />
             </div>
@@ -108,7 +108,7 @@ export function AboutPage() {
         </Card>
 
         <Card>
-          <CardContent className="p-6 space-y-2">
+          <CardContent className="h-full space-y-3 p-7 sm:p-8">
             <div className="p-3 w-fit rounded-xl bg-emerald-500/10 text-emerald-500">
               <Truck className="w-6 h-6" />
             </div>
@@ -123,7 +123,7 @@ export function AboutPage() {
         </Card>
 
         <Card>
-          <CardContent className="p-6 space-y-2">
+          <CardContent className="h-full space-y-3 p-7 sm:p-8">
             <div className="p-3 w-fit rounded-xl bg-purple-500/10 text-purple-500">
               <ShieldCheck className="w-6 h-6" />
             </div>
@@ -138,7 +138,7 @@ export function AboutPage() {
         </Card>
 
         <Card>
-          <CardContent className="p-6 space-y-2">
+          <CardContent className="h-full space-y-3 p-7 sm:p-8">
             <div className="p-3 w-fit rounded-xl bg-primary/10 text-primary">
               <Headphones className="w-6 h-6" />
             </div>
