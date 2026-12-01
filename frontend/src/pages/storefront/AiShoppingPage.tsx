@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
   ArrowRight,
   Bot,
   Check,
   ChevronRight,
+  ImageUp,
   LoaderCircle,
   MessageCircle,
   Search,
@@ -18,9 +19,11 @@ import { ProductCard } from '@/components/storefront/ProductCard'
 import { Button } from '@/components/ui/button'
 import { useShopEngagement } from '@/context/ShopEngagementContext'
 import { brandService } from '@/services/brand.service'
+import { categoryService } from '@/services/category.service'
 import { productService } from '@/services/product.service'
 import { resolveBrandLogoUrl } from '@/lib/brandLogo'
 import type { Brand } from '@/types/brand.types'
+import type { Category } from '@/types/category.types'
 import type { Product } from '@/types/product.types'
 import { SeoHead } from '@/components/seo/SeoHead'
 
@@ -33,6 +36,49 @@ const POPULAR_PROMPTS = [
   'Best-selling electronics',
   'Everyday leather bag',
 ]
+
+const prepareAiImageSearch = (file: File): Promise<{ imageBase64: string; mimeType: string }> => new Promise((resolve, reject) => {
+  const reader = new FileReader()
+  reader.onerror = () => reject(new Error('The image could not be read.'))
+  reader.onload = () => {
+    const image = new window.Image()
+    image.onerror = () => reject(new Error('The selected file is not a readable image.'))
+    image.onload = () => {
+      const maxDimension = 768
+      const scale = Math.min(1, maxDimension / Math.max(image.naturalWidth || image.width, image.naturalHeight || image.height))
+      const canvas = document.createElement('canvas')
+      canvas.width = Math.max(1, Math.round((image.naturalWidth || image.width) * scale))
+      canvas.height = Math.max(1, Math.round((image.naturalHeight || image.height) * scale))
+      const context = canvas.getContext('2d')
+      if (!context) {
+        reject(new Error('Image processing is not available in this browser.'))
+        return
+      }
+      context.drawImage(image, 0, 0, canvas.width, canvas.height)
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.7)
+      const comma = dataUrl.indexOf(',')
+      if (comma < 0) {
+        reject(new Error('The image could not be prepared for search.'))
+        return
+      }
+      resolve({ imageBase64: dataUrl.slice(comma + 1), mimeType: 'image/jpeg' })
+    }
+    image.src = String(reader.result || '')
+  }
+  reader.readAsDataURL(file)
+})
+
+const flattenCategories = (items: Category[]): Category[] => items.flatMap((category) => [category, ...flattenCategories(category.children || [])])
+
+const normalizedSearch = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/gu, ' ').trim()
+
+const matchesSearchTerm = (query: string, value: string) => {
+  const normalizedQuery = normalizedSearch(query)
+  const normalizedValue = normalizedSearch(value)
+  if (!normalizedQuery || !normalizedValue) return false
+  if (normalizedQuery.includes(normalizedValue) || normalizedValue.includes(normalizedQuery)) return true
+  return normalizedQuery.split(' ').filter((term) => term.length >= 3).some((term) => normalizedValue.includes(term))
+}
 
 function BrandChip({ brand, active, onClick }: { brand: Brand; active: boolean; onClick: () => void }) {
   const [failed, setFailed] = useState(false)
@@ -66,12 +112,17 @@ export function AiShoppingPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const [query, setQuery] = useState(searchParams.get('q') || '')
   const [products, setProducts] = useState<Product[]>([])
+  const [imageSearchProducts, setImageSearchProducts] = useState<Product[] | null>(null)
   const [brands, setBrands] = useState<Brand[]>([])
+  const [categories, setCategories] = useState<Category[]>([])
   const [totalProducts, setTotalProducts] = useState(0)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [sortMode, setSortMode] = useState<SortMode>('best')
+  const [imageLoading, setImageLoading] = useState(false)
+  const [imageTerms, setImageTerms] = useState<string[]>([])
   const [assistantInput, setAssistantInput] = useState('')
+  const imageInputRef = useRef<HTMLInputElement>(null)
   const [messages, setMessages] = useState<AssistantMessage[]>([
     {
       role: 'assistant',
@@ -81,6 +132,7 @@ export function AiShoppingPage() {
 
   const currentQuery = searchParams.get('q') || ''
   const currentBrand = searchParams.get('brand') || ''
+  const currentCategory = searchParams.get('category_id') || ''
 
   useEffect(() => {
     setQuery(currentQuery)
@@ -88,13 +140,19 @@ export function AiShoppingPage() {
 
   useEffect(() => {
     let cancelled = false
-    brandService
-      .getBrands({ per_page: 8, is_active: true, sort_by: 'products_count', sort_direction: 'desc' }, { public: true })
-      .then((response) => {
-        if (!cancelled) setBrands(response.data || [])
+    Promise.all([
+      brandService.getBrands({ per_page: 8, is_active: true, sort_by: 'products_count', sort_direction: 'desc' }, { public: true }),
+      categoryService.getCategories({ tree: true, is_active: true }, { public: true }),
+    ])
+      .then(([brandResponse, categoryResponse]) => {
+        if (cancelled) return
+        setBrands(brandResponse.data || [])
+        setCategories(flattenCategories(categoryResponse || []))
       })
       .catch(() => {
-        if (!cancelled) setBrands([])
+        if (cancelled) return
+        setBrands([])
+        setCategories([])
       })
 
     return () => {
@@ -118,6 +176,7 @@ export function AiShoppingPage() {
     }
     if (currentQuery) params.search = currentQuery
     if (currentBrand) params.brand = currentBrand
+    if (currentCategory) params.category_id = Number(currentCategory)
 
     productService
       .getProducts(params as any, { public: true, signal: controller.signal })
@@ -137,22 +196,40 @@ export function AiShoppingPage() {
       })
 
     return () => controller.abort()
-  }, [currentBrand, currentQuery, sortMode, t])
+  }, [currentBrand, currentCategory, currentQuery, sortMode, t])
+
+  useEffect(() => {
+    setImageSearchProducts(null)
+    setImageTerms([])
+  }, [currentBrand, currentCategory, currentQuery, sortMode])
 
   const visibleBrands = useMemo(() => brands.slice(0, 5), [brands])
+  const activeCategory = useMemo(() => categories.find((category) => String(category.id) === currentCategory), [categories, currentCategory])
+  const displayedProducts = imageSearchProducts ?? products
+  const displayedTotal = imageSearchProducts !== null ? displayedProducts.length : totalProducts
 
   const updateQuery = (value: string, addMessage = true) => {
     const cleaned = value.trim()
     const next = new URLSearchParams(searchParams)
-    if (cleaned) next.set('q', cleaned)
+    const matchedBrand = cleaned ? brands.find((brand) => matchesSearchTerm(cleaned, brand.name)) : undefined
+    const matchedCategory = cleaned ? categories.find((category) => matchesSearchTerm(cleaned, category.name) || matchesSearchTerm(cleaned, category.slug)) : undefined
+
+    next.delete('brand')
+    next.delete('category_id')
+    if (matchedBrand) next.set('brand', matchedBrand.name)
+    if (matchedCategory) next.set('category_id', String(matchedCategory.id))
+    if (cleaned && !matchedBrand && !matchedCategory) next.set('q', cleaned)
     else next.delete('q')
     next.delete('page')
+    setImageSearchProducts(null)
+    setImageTerms([])
     setSearchParams(next)
     if (addMessage && cleaned) {
+      const scope = [matchedBrand?.name && `brand ${matchedBrand.name}`, matchedCategory?.name && `category ${matchedCategory.name}`].filter(Boolean).join(' and ')
       setMessages((current) => [
         ...current,
         { role: 'user', text: cleaned },
-        { role: 'assistant', text: `I am searching TYUSHOP for “${cleaned}”. You can refine the results by brand or price.` },
+        { role: 'assistant', text: scope ? `I am searching the ${scope} for “${cleaned}”. You can refine the results by brand or price.` : `I am searching TYUSHOP for “${cleaned}”. You can refine the results by brand or price.` },
       ])
     }
   }
@@ -171,8 +248,44 @@ export function AiShoppingPage() {
     const next = new URLSearchParams(searchParams)
     if (currentBrand === brand.name) next.delete('brand')
     else next.set('brand', brand.name)
+    next.delete('q')
+    next.delete('category_id')
     next.delete('page')
+    setImageSearchProducts(null)
+    setImageTerms([])
     setSearchParams(next)
+  }
+
+  const handleImageSearch = async (file?: File) => {
+    if (!file || imageLoading) return
+    if (!new Set(['image/jpeg', 'image/png', 'image/webp']).has(file.type)) {
+      setLoadError(t('Use a JPG, PNG, or WebP product image.', 'សូមប្រើរូបភាពផលិតផល JPG, PNG ឬ WebP។'))
+      return
+    }
+
+    setImageLoading(true)
+    setLoading(true)
+    setLoadError(null)
+    setImageSearchProducts([])
+    setImageTerms([])
+    setMessages((current) => [...current, { role: 'user', text: 'Find products from this image' }, { role: 'assistant', text: 'I am scanning the image for a product name, category, brand, and visual features…' }])
+
+    try {
+      const prepared = await prepareAiImageSearch(file)
+      const result = await productService.searchByImage(prepared.imageBase64, prepared.mimeType, 'en')
+      const matches = Array.isArray(result.products) ? result.products : []
+      const terms = Array.isArray(result.terms) ? result.terms : []
+      setImageSearchProducts(matches)
+      setImageTerms(terms)
+      setMessages((current) => [...current, { role: 'assistant', text: result.message || (matches.length ? `Found ${matches.length} catalog matches from the image.` : 'I could not find a close catalog match. Try a clearer product photo.') }])
+    } catch (error) {
+      setImageSearchProducts([])
+      setLoadError(error instanceof Error ? error.message : t('Image search failed. Please try again.', 'ការស្វែងរកតាមរូបភាពបរាជ័យ។ សូមព្យាយាមម្ដងទៀត។'))
+      setMessages((current) => [...current, { role: 'assistant', text: 'I could not scan that image. Please try a JPG, PNG, or WebP product photo.' }])
+    } finally {
+      setImageLoading(false)
+      setLoading(false)
+    }
   }
 
   const handleAssistantSubmit = (event: React.FormEvent) => {
@@ -210,11 +323,23 @@ export function AiShoppingPage() {
 
           <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start">
             <section className="min-w-0">
+              <input ref={imageInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(event) => { const file = event.target.files?.[0]; event.currentTarget.value = ''; void handleImageSearch(file) }} />
               <form onSubmit={handleSearchSubmit} className="flex items-center gap-2 rounded-2xl border border-primary/15 bg-card p-2 shadow-sm focus-within:border-primary/40 focus-within:ring-4 focus-within:ring-primary/10">
                 <Search className="ml-2 h-5 w-5 shrink-0 text-muted-foreground" />
                 <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t('What are you looking for?', 'តើអ្នកកំពុងស្វែងរកអ្វី?')} className="h-11 min-w-0 flex-1 bg-transparent px-1 text-sm text-foreground outline-none placeholder:text-muted-foreground" />
+                <button type="button" onClick={() => imageInputRef.current?.click()} disabled={imageLoading} className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl border border-primary/20 bg-primary/5 px-2.5 text-xs font-bold text-primary transition hover:border-primary/40 hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-50" aria-label="Search by product image">
+                  {imageLoading ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <ImageUp className="h-4 w-4" />}
+                  <span className="hidden sm:inline">Image</span>
+                </button>
                 <Button type="submit" className="h-11 rounded-xl px-4 font-bold"><Search className="mr-2 h-4 w-4" />{t('Find products', 'ស្វែងរកទំនិញ')}</Button>
               </form>
+
+              {imageTerms.length > 0 && (
+                <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+                  <span className="font-bold text-foreground">Image matches:</span>
+                  {imageTerms.map((term) => <span key={term} className="rounded-full bg-primary/10 px-2 py-1 font-semibold text-primary">{term}</span>)}
+                </div>
+              )}
 
               <div className="mt-3 flex flex-wrap gap-2">
                 {POPULAR_PROMPTS.map((prompt) => (
@@ -226,13 +351,13 @@ export function AiShoppingPage() {
 
               <div className="mt-7 flex items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-base font-black sm:text-lg">{currentQuery ? `Results for “${currentQuery}”` : 'Recommended for you'}</h2>
-                  <p className="mt-0.5 text-xs text-muted-foreground">{totalProducts} products matched</p>
+                  <h2 className="text-base font-black sm:text-lg">{imageSearchProducts !== null ? 'Visual matches' : activeCategory ? `Category: ${activeCategory.name}` : currentBrand ? `Brand: ${currentBrand}` : currentQuery ? `Results for “${currentQuery}”` : 'Recommended for you'}</h2>
+                  <p className="mt-0.5 text-xs text-muted-foreground">{displayedTotal} products matched</p>
                 </div>
                 <div className="flex items-center gap-1 rounded-xl border border-border bg-card p-1 text-xs">
                   <SlidersHorizontal className="ml-1.5 h-3.5 w-3.5 text-muted-foreground" />
                   {(['best', 'new', 'price'] as SortMode[]).map((mode) => (
-                    <button key={mode} type="button" onClick={() => setSortMode(mode)} className={`rounded-lg px-2.5 py-1.5 font-bold transition ${sortMode === mode ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}>
+                    <button key={mode} type="button" onClick={() => { setImageSearchProducts(null); setImageTerms([]); setSortMode(mode) }} className={`rounded-lg px-2.5 py-1.5 font-bold transition ${sortMode === mode ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}>
                       {mode === 'best' ? 'Best match' : mode === 'new' ? 'Newest' : 'Lowest price'}
                     </button>
                   ))}
@@ -257,7 +382,7 @@ export function AiShoppingPage() {
                 </div>
               ) : loadError ? (
                 <div className="mt-5 rounded-2xl border border-rose-500/20 bg-rose-500/5 p-6 text-center text-sm text-rose-700 dark:text-rose-300">{loadError}</div>
-              ) : products.length === 0 ? (
+              ) : displayedProducts.length === 0 ? (
                 <div className="mt-5 rounded-2xl border border-dashed border-border bg-card p-10 text-center">
                   <Bot className="mx-auto h-9 w-9 text-primary/60" />
                   <h3 className="mt-3 font-black">No exact matches yet</h3>
@@ -266,7 +391,7 @@ export function AiShoppingPage() {
                 </div>
               ) : (
                 <div className="grid grid-cols-2 gap-3 pt-5 md:grid-cols-3 xl:grid-cols-4">
-                  {products.map((product) => <ProductCard key={product.id} product={product} />)}
+                  {displayedProducts.map((product) => <ProductCard key={product.id} product={product} />)}
                 </div>
               )}
             </section>
@@ -298,7 +423,7 @@ export function AiShoppingPage() {
                     </div>
                   </div>
                 ))}
-                {products.length > 0 && <div className="rounded-2xl border border-primary/15 bg-card p-3 text-xs leading-5 text-muted-foreground"><MessageCircle className="mr-1.5 inline h-3.5 w-3.5 text-primary" />I found <strong className="text-foreground">{products.length}</strong> visible matches. Open a card to view details or add it to your cart.</div>}
+                {displayedProducts.length > 0 && <div className="rounded-2xl border border-primary/15 bg-card p-3 text-xs leading-5 text-muted-foreground"><MessageCircle className="mr-1.5 inline h-3.5 w-3.5 text-primary" />I found <strong className="text-foreground">{displayedProducts.length}</strong> visible matches. Open a card to view details or add it to your cart.</div>}
               </div>
 
               <form onSubmit={handleAssistantSubmit} className="shrink-0 border-t border-border/70 bg-card p-2.5">

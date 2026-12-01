@@ -545,13 +545,18 @@ export class EngagementService {
   }
 
   private async findImageSearchProducts(extraction: ImageSearchExtraction): Promise<Array<Record<string, unknown>>> {
-    const searchTerms = [...extraction.brand_terms, ...extraction.terms, ...extraction.category_terms]
-      .filter((term, index, values) => values.findIndex((item) => item.toLowerCase() === term.toLowerCase()) === index)
-      .slice(0, 8);
+    const searches = [
+      ...extraction.brand_terms.map((term) => ({ brand: term })),
+      ...extraction.category_terms.map((term) => ({ category: term })),
+      ...extraction.terms.map((term) => ({ search: term })),
+    ].filter((search, index, values) => {
+      const key = `${Object.keys(search)[0]}:${Object.values(search)[0]}`.toLowerCase();
+      return values.findIndex((item) => `${Object.keys(item)[0]}:${Object.values(item)[0]}`.toLowerCase() === key) === index;
+    }).slice(0, 8);
     const products: Array<Record<string, unknown>> = [];
     const seenIds = new Set<number>();
-    for (const term of searchTerms) {
-      const result = await this.catalog.listProducts({ search: term, view: 'card', per_page: 6, page: 1, sort_by: 'created_at' } as never);
+    for (const search of searches) {
+      const result = await this.catalog.listProducts({ ...search, view: 'card', per_page: 6, page: 1, sort_by: 'created_at' } as never);
       const rows = Array.isArray(result.data) ? result.data as Array<Record<string, unknown>> : [];
       for (const product of rows) {
         const id = Number(product.id);
