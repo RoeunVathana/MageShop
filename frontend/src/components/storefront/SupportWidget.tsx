@@ -5,8 +5,6 @@ import {
   Bot,
   ChevronDown,
   Headphones,
-  ImageUp,
-  LoaderCircle,
   MessageSquare,
   PackageSearch,
   Send,
@@ -19,10 +17,7 @@ import {
 } from 'lucide-react'
 import { api } from '@/lib/api'
 import { authService } from '@/services/auth.service'
-import { mediaService } from '@/services/media.service'
-import { productService } from '@/services/product.service'
 import { useShopEngagement } from '@/context/ShopEngagementContext'
-import type { Product } from '@/types/product.types'
 
 type ChatRole = 'assistant' | 'user'
 
@@ -97,75 +92,11 @@ const preferredSpeechVoice = (voices: SpeechSynthesisVoice[], language: 'EN' | '
     .sort((left, right) => scoreVoice(right) - scoreVoice(left))[0]
 }
 
-const prepareImageSearch = (file: File): Promise<{ imageBase64: string; mimeType: string }> => new Promise((resolve, reject) => {
-  const reader = new FileReader()
-  reader.onerror = () => reject(new Error('The image could not be read.'))
-  reader.onload = () => {
-    const image = new window.Image()
-    image.onerror = () => reject(new Error('The selected file is not a readable image.'))
-    image.onload = () => {
-      const maxDimension = 768
-      const scale = Math.min(1, maxDimension / Math.max(image.naturalWidth || image.width, image.naturalHeight || image.height))
-      const canvas = document.createElement('canvas')
-      canvas.width = Math.max(1, Math.round((image.naturalWidth || image.width) * scale))
-      canvas.height = Math.max(1, Math.round((image.naturalHeight || image.height) * scale))
-      const context = canvas.getContext('2d')
-      if (!context) {
-        reject(new Error('Image processing is not available in this browser.'))
-        return
-      }
-      context.drawImage(image, 0, 0, canvas.width, canvas.height)
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.7)
-      const comma = dataUrl.indexOf(',')
-      if (comma < 0) {
-        reject(new Error('The image could not be prepared for search.'))
-        return
-      }
-      resolve({ imageBase64: dataUrl.slice(comma + 1), mimeType: 'image/jpeg' })
-    }
-    image.src = String(reader.result || '')
-  }
-  reader.readAsDataURL(file)
-})
-
-const formatImageSearchPrice = (product: Product): string => {
-  const amount = Number(product.discount_price || product.selling_price || product.price || 0)
-  const currency = String(product.currency || 'USD').toUpperCase()
-  try {
-    return new Intl.NumberFormat('en-US', { style: 'currency', currency, maximumFractionDigits: 2 }).format(amount)
-  } catch {
-    return `${currency} ${amount.toFixed(2)}`
-  }
-}
-
-function ImageSearchResultCard({ product }: { product: Product }) {
-  const imageUrl = mediaService.resolveMediaUrl(product.image_url)
-  return (
-    <Link to={`/products/${product.slug || product.id}`} className="group min-w-0 overflow-hidden rounded-xl border border-border/80 bg-card shadow-sm transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md">
-      <div className="relative aspect-[1.25] overflow-hidden bg-muted/50">
-        {imageUrl ? (
-          <img src={imageUrl} alt={product.name} loading="lazy" className="h-full w-full object-cover transition duration-300 group-hover:scale-105" />
-        ) : (
-          <div className="flex h-full items-center justify-center text-xs text-muted-foreground">TYUSHOP</div>
-        )}
-      </div>
-      <div className="min-w-0 space-y-1 p-2">
-        <p className="line-clamp-2 min-h-8 text-[11px] font-bold leading-4 text-foreground group-hover:text-primary">{product.name}</p>
-        <p className="truncate text-xs font-black text-primary">{formatImageSearchPrice(product)}</p>
-        <p className="truncate text-[10px] text-muted-foreground">{product.brand || product.category?.name || 'TYUSHOP'}</p>
-      </div>
-    </Link>
-  )
-}
-
 export function SupportWidget() {
   const { language, loyaltyPoints, t } = useShopEngagement()
   const [isOpen, setIsOpen] = useState(false)
   const [input, setInput] = useState('')
   const [sending, setSending] = useState(false)
-  const [imageSearchLoading, setImageSearchLoading] = useState(false)
-  const [imageSearchResults, setImageSearchResults] = useState<Product[]>([])
-  const [imageSearchTerms, setImageSearchTerms] = useState<string[]>([])
   const [error, setError] = useState('')
   const [speechError, setSpeechError] = useState('')
   const [speakingMessageId, setSpeakingMessageId] = useState<string | null>(null)
@@ -178,7 +109,6 @@ export function SupportWidget() {
   const speechAudioRef = useRef<HTMLAudioElement | null>(null)
   const speechAudioUrlRef = useRef<string | null>(null)
   const messagesViewportRef = useRef<HTMLDivElement | null>(null)
-  const imageInputRef = useRef<HTMLInputElement | null>(null)
   const [messages, setMessages] = useState<ChatMessage[]>(() => [{
     id: 'welcome',
     role: 'assistant',
@@ -391,8 +321,6 @@ export function SupportWidget() {
       text: welcomeMessage(language),
       language,
     }])
-    setImageSearchResults([])
-    setImageSearchTerms([])
   }, [language])
 
   useEffect(() => {
@@ -407,7 +335,7 @@ export function SupportWidget() {
     })
 
     return () => window.cancelAnimationFrame(frame)
-  }, [isOpen, messages.length, imageSearchResults.length, imageSearchLoading])
+  }, [isOpen, messages.length])
 
   useEffect(() => () => {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel()
@@ -419,63 +347,6 @@ export function SupportWidget() {
       if (open) stopReading()
       return !open
     })
-  }
-
-  const handleImageSearch = async (file?: File) => {
-    if (!file || sending || imageSearchLoading) return
-    const requestLanguage = language
-    const supportedTypes = new Set(['image/jpeg', 'image/png', 'image/webp'])
-    if (!supportedTypes.has(file.type)) {
-      setError(t('Use a JPG, PNG, or WebP product image.', 'សូមប្រើរូបភាពផលិតផល JPG, PNG ឬ WebP។'))
-      setIsOpen(true)
-      return
-    }
-    if (file.size > 10 * 1024 * 1024) {
-      setError(t('Choose an image smaller than 10 MB.', 'សូមជ្រើសរើសរូបភាពតូចជាង 10 MB។'))
-      setIsOpen(true)
-      return
-    }
-
-    setIsOpen(true)
-    setError('')
-    setImageSearchResults([])
-    setImageSearchTerms([])
-    setImageSearchLoading(true)
-    setMessages((current) => [...current, {
-      id: makeMessageId('user'),
-      role: 'user',
-      text: language === 'KM' ? 'ស្វែងរកផលិតផលពីរូបភាពនេះ' : 'Find products from this image',
-      language,
-    }])
-
-    try {
-      const prepared = await prepareImageSearch(file)
-      const result = await productService.searchByImage(prepared.imageBase64, prepared.mimeType, apiLanguage)
-      if (languageRef.current !== requestLanguage) return
-      const products = Array.isArray(result.products) ? result.products : []
-      const terms = Array.isArray(result.terms) ? result.terms : []
-      setImageSearchResults(products)
-      setImageSearchTerms(terms)
-      setMessages((current) => [...current, {
-        id: makeMessageId('assistant'),
-        role: 'assistant',
-        text: result.message || (products.length
-          ? (language === 'KM' ? `ខ្ញុំបានរកឃើញផលិតផល ${products.length} មុខដែលស្រដៀងនឹងរូបភាព។` : `I found ${products.length} products that look similar to your image.`)
-          : (language === 'KM' ? 'ខ្ញុំមិនទាន់រកឃើញផលិតផលដែលស្រដៀងក្នុងកាតាឡុកទេ។' : 'I could not find a close match in the current catalog.')),
-        language,
-      }])
-    } catch (requestError: any) {
-      if (languageRef.current !== requestLanguage) return
-      setError(requestError?.message || t('Image search is temporarily unavailable.', 'ការស្វែងរកតាមរូបភាពមិនអាចប្រើបានជាបណ្តោះអាសន្នទេ។'))
-      setMessages((current) => [...current, {
-        id: makeMessageId('assistant'),
-        role: 'assistant',
-        text: language === 'KM' ? 'សូមសាកល្បងរូបភាពផ្សេង ឬប្រើប្រអប់ស្វែងរកជាអក្សរ។' : 'Try another product photo, or use the text search box instead.',
-        language,
-      }])
-    } finally {
-      setImageSearchLoading(false)
-    }
   }
 
   const sendQuestion = async (questionText: string) => {
@@ -643,31 +514,6 @@ export function SupportWidget() {
                   {language === 'KM' ? 'កំពុងរៀបចំចម្លើយ…' : 'Preparing your answer…'}
                 </div>
               )}
-              {imageSearchLoading && (
-                <div className="flex items-center gap-3 rounded-2xl border border-primary/10 bg-card px-4 py-3 text-sm text-muted-foreground shadow-sm">
-                  <LoaderCircle className="h-4 w-4 animate-spin text-primary" />
-                  {language === 'KM' ? 'កំពុងស្វែងរកផលិតផលពីរូបភាព…' : 'Looking for products in the image…'}
-                </div>
-              )}
-              {imageSearchResults.length > 0 && (
-                <div className="rounded-2xl border border-primary/15 bg-card/85 p-2.5 shadow-sm sm:p-3">
-                  <div className="mb-2 flex items-center justify-between gap-2">
-                    <div className="flex min-w-0 items-center gap-1.5 text-xs font-black text-foreground sm:text-sm">
-                      <ImageUp className="h-4 w-4 shrink-0 text-primary" />
-                      <span className="truncate">{language === 'KM' ? 'ផលិតផលស្រដៀង' : 'Visual matches'}</span>
-                    </div>
-                    <span className="shrink-0 rounded-full bg-primary/10 px-2 py-1 text-[10px] font-bold text-primary">{imageSearchResults.length}</span>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    {imageSearchResults.slice(0, 6).map((product) => <ImageSearchResultCard key={product.id} product={product} />)}
-                  </div>
-                  {imageSearchTerms.length > 0 && (
-                    <div className="mt-2 flex flex-wrap gap-1.5">
-                      {imageSearchTerms.slice(0, 5).map((term) => <span key={term} className="rounded-full bg-muted px-2 py-1 text-[10px] font-medium text-muted-foreground">{term}</span>)}
-                    </div>
-                  )}
-                </div>
-              )}
             </div>
 
             {(error || speechError) && (
@@ -677,17 +523,9 @@ export function SupportWidget() {
             )}
 
             <form onSubmit={(event) => { event.preventDefault(); void sendQuestion(input) }} className="shrink-0 border-t border-border/70 bg-card p-1 sm:p-1.5">
-              <input ref={imageInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(event) => { const file = event.target.files?.[0]; event.currentTarget.value = ''; void handleImageSearch(file) }} />
-              <div className="mb-1 flex items-center gap-1.5">
-                <button type="button" onClick={() => imageInputRef.current?.click()} disabled={sending || imageSearchLoading} className="inline-flex min-h-7 items-center gap-1 rounded-lg border border-primary/20 bg-primary/5 px-2 text-[10px] font-bold text-primary transition hover:border-primary/40 hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-50" aria-label={language === 'KM' ? 'ស្វែងរកផលិតផលតាមរូបភាព' : 'Search products by image'}>
-                  {imageSearchLoading ? <LoaderCircle className="h-3 w-3 animate-spin" /> : <ImageUp className="h-3 w-3" />}
-                  {language === 'KM' ? 'ស្វែងរកតាមរូបភាព' : 'Search by image'}
-                </button>
-                <span className="truncate text-[9px] text-muted-foreground">{language === 'KM' ? 'បញ្ចូលរូបភាពផលិតផល' : 'Upload a product photo'}</span>
-              </div>
               <div className="flex items-center gap-1 rounded-lg border border-border bg-background p-0.5 shadow-inner transition focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-primary/15">
                 <input value={input} onChange={(event) => setInput(event.target.value)} placeholder={language === 'KM' ? 'សួរ TYUSHOP AI…' : 'Ask TYUSHOP AI…'} className="h-7 min-w-0 flex-1 bg-transparent px-1.5 text-[11px] text-foreground outline-none placeholder:text-muted-foreground sm:text-xs" aria-label="Ask TYUSHOP AI" />
-                <button type="submit" disabled={sending || imageSearchLoading || !input.trim()} className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-gradient-to-br from-primary to-blue-600 text-primary-foreground shadow-sm transition hover:scale-105 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-40" aria-label="Send question">
+                <button type="submit" disabled={sending || !input.trim()} className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-gradient-to-br from-primary to-blue-600 text-primary-foreground shadow-sm transition hover:scale-105 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-40" aria-label="Send question">
                   <Send className="h-3.5 w-3.5" />
                 </button>
               </div>
