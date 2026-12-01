@@ -257,7 +257,17 @@ export function InventoryListPage() {
         {/* Inventory Table */}
         <div className="border rounded-lg bg-card overflow-hidden">
           <div className="dashboard-table-scroll">
-            <table className="dashboard-data-table dashboard-table-fill w-full text-left text-xs">
+            <table className="dashboard-data-table dashboard-table-fill inventory-table w-full min-w-[1120px] table-fixed text-left text-xs">
+              <colgroup>
+                <col className="w-[4%]" />
+                <col className="w-[30%]" />
+                <col className="w-[10%]" />
+                <col className="w-[10%]" />
+                <col className="w-[10%]" />
+                <col className="w-[8%]" />
+                <col className="w-[12%]" />
+                <col className="w-[16%]" />
+              </colgroup>
               <thead className="bg-muted/50 border-b text-muted-foreground font-semibold">
                 <tr>
                   <th className="p-3 w-12">#</th>

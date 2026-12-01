@@ -730,6 +730,12 @@ html.khmer-mode .dashboard-breadcrumb-role {
   min-width: 100%;
 }
 
+.dashboard-shell .dashboard-data-table.inventory-table {
+  width: 100% !important;
+  min-width: 1120px;
+  table-layout: fixed;
+}
+
 /* Dashboard tables are intentionally single-line data grids. Long names,
    emails, Khmer labels, IDs, and action buttons must widen the grid and be
    reached with the table scrollbar instead of breaking into false-looking
