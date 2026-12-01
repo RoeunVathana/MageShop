@@ -677,14 +677,6 @@ export function SupportWidget() {
             )}
 
             <form onSubmit={(event) => { event.preventDefault(); void sendQuestion(input) }} className="shrink-0 border-t border-border/70 bg-card p-1 sm:p-1.5">
-              <input ref={imageInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(event) => { const file = event.target.files?.[0]; event.currentTarget.value = ''; void handleImageSearch(file) }} />
-              <div className="mb-1 flex items-center gap-1.5">
-                <button type="button" onClick={() => imageInputRef.current?.click()} disabled={sending || imageSearchLoading} className="inline-flex min-h-7 items-center gap-1 rounded-lg border border-primary/20 bg-primary/5 px-2 text-[10px] font-bold text-primary transition hover:border-primary/40 hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-50" aria-label={language === 'KM' ? 'ស្វែងរកផលិតផលតាមរូបភាព' : 'Search products by image'}>
-                  {imageSearchLoading ? <LoaderCircle className="h-3 w-3 animate-spin" /> : <ImageUp className="h-3 w-3" />}
-                  {language === 'KM' ? 'ស្វែងរកតាមរូបភាព' : 'Search by image'}
-                </button>
-                <span className="truncate text-[9px] text-muted-foreground">{language === 'KM' ? 'បញ្ចូលរូបភាពផលិតផល' : 'Upload a product photo'}</span>
-              </div>
               <div className="flex items-center gap-1 rounded-lg border border-border bg-background p-0.5 shadow-inner transition focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-primary/15">
                 <input value={input} onChange={(event) => setInput(event.target.value)} placeholder={language === 'KM' ? 'សួរ TYUSHOP AI…' : 'Ask TYUSHOP AI…'} className="h-7 min-w-0 flex-1 bg-transparent px-1.5 text-[11px] text-foreground outline-none placeholder:text-muted-foreground sm:text-xs" aria-label="Ask TYUSHOP AI" />
                 <button type="submit" disabled={sending || imageSearchLoading || !input.trim()} className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-gradient-to-br from-primary to-blue-600 text-primary-foreground shadow-sm transition hover:scale-105 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-40" aria-label="Send question">
