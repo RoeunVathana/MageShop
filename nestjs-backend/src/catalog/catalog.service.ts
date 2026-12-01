@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { ParsedQs } from 'qs';
 
 import { DatabaseService } from '../database/database.service';
+import { resolveCatalogGalleryUrls, resolveCatalogImageUrl } from './catalog-image';
 
 type Query = ParsedQs;
 
@@ -408,7 +409,7 @@ export class CatalogService {
         discount_price: row.discount_price === null ? null : Number(row.discount_price),
         status: row.status ?? (row.is_active ? 'active' : 'draft'),
         is_active: Boolean(row.is_active),
-        image_url: row.image_url,
+        image_url: resolveCatalogImageUrl(row.image_url),
         stock_quantity: Number(row.stock_quantity ?? 0),
         quantity_on_hand: Number(row.quantity_on_hand ?? row.stock_quantity ?? 0),
         quantity_reserved: Number(row.quantity_reserved ?? 0),
@@ -530,8 +531,8 @@ export class CatalogService {
       categories: [],
       attributes: [],
       variants: [],
-      image_url: row.image_url,
-      gallery_urls: row.gallery_urls ?? [],
+      image_url: resolveCatalogImageUrl(row.image_url),
+      gallery_urls: resolveCatalogGalleryUrls(row.gallery_urls),
       created_at: row.created_at,
       updated_at: row.updated_at,
     };
