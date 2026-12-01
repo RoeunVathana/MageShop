@@ -715,6 +715,14 @@ html.khmer-mode .dashboard-breadcrumb-role {
   table-layout: auto;
 }
 
+/* The category tree is a balanced dashboard grid. Unlike wide data grids,
+   it should use the entire card instead of stopping at its content width. */
+.dashboard-shell .dashboard-data-table.category-tree-table {
+  width: 100% !important;
+  min-width: 920px;
+  table-layout: fixed;
+}
+
 /* Dashboard tables are intentionally single-line data grids. Long names,
    emails, Khmer labels, IDs, and action buttons must widen the grid and be
    reached with the table scrollbar instead of breaking into false-looking

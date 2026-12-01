@@ -278,7 +278,17 @@ export function CategoryListPage() {
         {/* Hierarchical Tree Table */}
         <div className="border rounded-lg bg-card overflow-hidden">
           <div className="dashboard-table-scroll">
-            <table className="dashboard-data-table w-full text-left text-xs">
+            <table className="dashboard-data-table category-tree-table w-full min-w-[920px] table-fixed text-left text-xs">
+              <colgroup>
+                <col className="w-[4%]" />
+                <col className="w-[27%]" />
+                <col className="w-[19%]" />
+                <col className="w-[15%]" />
+                <col className="w-[8%]" />
+                <col className="w-[8%]" />
+                <col className="w-[9%]" />
+                <col className="w-[10%]" />
+              </colgroup>
               <thead className="bg-muted/50 border-b text-muted-foreground font-semibold">
                 <tr>
                   <th className="p-3 w-10"></th>
@@ -332,17 +342,19 @@ export function CategoryListPage() {
                               <span className="w-4 h-4 inline-block" />
                             )}
                           </td>
-                          <td className="p-3 font-bold text-foreground flex items-center gap-2">
-                            <div className="w-7 h-7 rounded bg-purple-500/10 text-purple-600 flex items-center justify-center font-bold text-xs">
-                              {cat.icon ? cat.icon.charAt(0) : 'P'}
-                            </div>
-                            <div>
-                              <span>{cat.name}</span>
-                              {hasChildren && (
-                                <Badge variant="secondary" className="ml-2 text-[10px] py-0 px-1.5 font-normal">
-                                  {cat.children!.length} subcategories
-                                </Badge>
-                              )}
+                          <td className="p-3 font-bold text-foreground">
+                            <div className="flex min-w-0 items-center gap-2">
+                              <div className="w-7 h-7 shrink-0 rounded bg-purple-500/10 text-purple-600 flex items-center justify-center font-bold text-xs">
+                                {cat.icon ? cat.icon.charAt(0) : 'P'}
+                              </div>
+                              <div className="min-w-0 truncate">
+                                <span>{cat.name}</span>
+                                {hasChildren && (
+                                  <Badge variant="secondary" className="ml-2 text-[10px] py-0 px-1.5 font-normal">
+                                    {cat.children!.length} subcategories
+                                  </Badge>
+                                )}
+                              </div>
                             </div>
                           </td>
                           <td className="p-3 font-mono text-[11px] text-muted-foreground">
