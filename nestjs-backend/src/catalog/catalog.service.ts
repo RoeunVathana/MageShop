@@ -586,6 +586,7 @@ export class CatalogService {
 
   private orderBy(query: Query, allowed: string[], fallback: string): string {
     const requested = this.stringValue(query.sort_by);
+    if (requested === 'random') return 'RANDOM()';
     const column = allowed.includes(requested) ? requested : fallback;
     const direction = this.stringValue(query.sort_dir ?? query.sort_direction).toLowerCase() === 'asc' ? 'ASC' : 'DESC';
     return `${column} ${direction}`;

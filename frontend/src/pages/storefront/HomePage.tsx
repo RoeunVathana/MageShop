@@ -103,8 +103,7 @@ export function HomePage() {
         per_page: 8,
         view: 'card',
         status: 'active',
-        sort_by: 'created_at',
-        sort_direction: 'desc',
+        sort_by: 'random',
       }, { public: true })
       .then((res) => {
         setFeaturedProducts(res.data)
@@ -289,8 +288,8 @@ export function HomePage() {
       <section id="live-catalog" className="container mx-auto space-y-6 px-4">
         <div className="section-heading flex items-end justify-between gap-4">
           <div>
-            <p className="section-kicker">{t('Fresh from the marketplace', 'ផលិតផលថ្មីពីផ្សារអនឡាញ')}</p>
-            <h2 className="mt-1 text-2xl font-bold tracking-tight">{t('Live Marketplace Catalog', 'បញ្ជីផលិតផលផ្ទាល់ពីស្តុក')}</h2>
+            <p className="section-kicker">{t('Random picks from the marketplace', 'ផលិតផលជ្រើសរើសចៃដន្យពីផ្សារអនឡាញ')}</p>
+            <h2 className="mt-1 text-2xl font-bold tracking-tight">{t('Explore More Products', 'ស្វែងរកផលិតផលបន្ថែម')}</h2>
             <p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted-foreground sm:text-sm">
               {t(
                 'Real catalog items synchronized with PostgreSQL — click the heart to save favorites or add directly to cart.',

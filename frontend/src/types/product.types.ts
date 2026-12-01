@@ -111,7 +111,7 @@ export interface ProductFilterParams {
   status?: ProductStatus | 'all'
   min_price?: number
   max_price?: number
-  sort_by?: 'created_at' | 'name' | 'selling_price' | 'stock_quantity'
+  sort_by?: 'created_at' | 'name' | 'selling_price' | 'stock_quantity' | 'random'
   sort_direction?: 'asc' | 'desc'
 }
 
