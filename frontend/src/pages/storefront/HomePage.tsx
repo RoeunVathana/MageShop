@@ -62,6 +62,9 @@ export function HomePage() {
   const [featuredPage, setFeaturedPage] = useState(1)
   const [featuredTotal, setFeaturedTotal] = useState(0)
   const [featuredTotalPages, setFeaturedTotalPages] = useState(1)
+  // A new seed per page visit prevents the short-lived public read cache from
+  // reusing the exact same random product cards after a browser refresh.
+  const [featuredRandomSeed] = useState(() => `${Date.now()}-${Math.random().toString(36).slice(2)}`)
   const departmentScrollerRef = useRef<HTMLDivElement>(null)
   const [canSlideDepartmentsBack, setCanSlideDepartmentsBack] = useState(false)
   const [canSlideDepartmentsForward, setCanSlideDepartmentsForward] = useState(false)
@@ -104,6 +107,7 @@ export function HomePage() {
         view: 'card',
         status: 'active',
         sort_by: 'random',
+        random_seed: featuredRandomSeed,
       }, { public: true })
       .then((res) => {
         setFeaturedProducts(res.data)
@@ -119,7 +123,7 @@ export function HomePage() {
       .finally(() => {
         setLoading(false)
       })
-  }, [featuredPage])
+  }, [featuredPage, featuredRandomSeed])
 
   return (
     <div className="home-page-shell space-y-14 pb-16 sm:space-y-16">
