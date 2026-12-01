@@ -404,7 +404,7 @@ export function BrandListPage() {
                       : 'border-slate-200 dark:border-slate-800 opacity-60 bg-slate-50 dark:bg-slate-950'
                   }`}
                 >
-                  <CardContent className="p-5 flex flex-col h-full justify-between">
+                  <CardContent className="p-6 sm:p-7 flex flex-col h-full justify-between">
                     <div>
                       {/* Logo and Status Row */}
                       <div className="flex items-start justify-between gap-3 mb-4">
@@ -632,7 +632,7 @@ export function BrandListPage() {
                       <span>{uploadingLogo ? 'Uploading to Cloud S3...' : '☁️ Upload Logo to S3'}</span>
                       <input
                         type="file"
-                        accept="image/*,.svg"
+                        accept="image/jpeg,image/png,image/webp,image/gif,image/x-icon,image/avif"
                         className="hidden"
                         disabled={uploadingLogo}
                         onChange={async (e) => {
