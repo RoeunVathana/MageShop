@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\StoreSetting;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Config;
@@ -19,6 +20,8 @@ class TelegramWebhookAndCommandsTest extends TestCase
         $this->seed(DatabaseSeeder::class);
         Config::set('telegram.webhook_secret', $this->secret);
         Config::set('telegram.admin_chat_id', 7770001);
+        StoreSetting::set('telegram_webhook_secret', $this->secret);
+        StoreSetting::set('telegram_admin_chat_id', '7770001');
     }
 
     public function test_rejects_webhook_with_invalid_secret_header(): void

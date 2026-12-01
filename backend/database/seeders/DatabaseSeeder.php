@@ -14,7 +14,6 @@ class DatabaseSeeder extends Seeder
      */
     protected array $alwaysRun = [
         RoleSeeder::class,
-        BrandSeeder::class,
         ProductGallerySeeder::class,
     ];
 
@@ -26,6 +25,7 @@ class DatabaseSeeder extends Seeder
     protected array $runOnce = [
         CommerceAndTelegramSeeder::class,
         UniversalCategorySeeder::class,
+        BrandSeeder::class,
         BannerSeeder::class,
     ];
 

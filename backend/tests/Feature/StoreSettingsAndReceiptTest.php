@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Order;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class StoreSettingsAndReceiptTest extends TestCase
@@ -35,6 +36,7 @@ class StoreSettingsAndReceiptTest extends TestCase
     {
         $order = Order::first();
         $this->assertNotNull($order, 'Seeded order should exist.');
+        Sanctum::actingAs($order->customer);
 
         $response = $this->getJson("/api/v1/orders/{$order->order_number}/receipt?format=json");
 
@@ -51,6 +53,7 @@ class StoreSettingsAndReceiptTest extends TestCase
     {
         $order = Order::first();
         $this->assertNotNull($order, 'Seeded order should exist.');
+        Sanctum::actingAs($order->customer);
 
         $response = $this->get("/api/v1/orders/{$order->order_number}/receipt");
 
