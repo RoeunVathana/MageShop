@@ -118,7 +118,7 @@ export function ContactPage() {
         {/* Left Column: Direct Supporter Channels */}
         <div className="space-y-4">
           <Card>
-            <CardContent className="p-6 space-y-4">
+            <CardContent className="p-6 pt-6 sm:p-6 sm:pt-6 space-y-4">
               <div className="flex items-center gap-2.5">
                 <div className="p-2.5 rounded-xl bg-primary/10 text-primary shrink-0">
                   <Headphones className="w-5 h-5" />
@@ -169,7 +169,7 @@ export function ContactPage() {
           </Card>
 
           <Card className="bg-amber-500/10 border-amber-500/30">
-            <CardContent className="p-5 space-y-2 text-xs">
+            <CardContent className="p-5 pt-5 sm:p-5 sm:pt-5 space-y-2 text-xs">
               <div className="font-bold text-sm flex items-center gap-1.5 text-amber-700 dark:text-amber-300">
                 <Gift className="w-4 h-4" /> {t('Loyalty & Discount Help', 'ជំនួយពិន្ទុសន្សំ និងគូប៉ុង')}
               </div>
@@ -185,7 +185,7 @@ export function ContactPage() {
         {/* Right 2 Columns: Support Ticket Form */}
         <div className="md:col-span-2">
           <Card className="shadow-lg">
-            <CardContent className="p-6">
+            <CardContent className="p-6 pt-6 sm:p-6 sm:pt-6">
               {ticketNum ? (
                 <div className="py-10 text-center space-y-4">
                   <CheckCircle2 className="w-12 h-12 text-emerald-500 mx-auto" />
@@ -314,7 +314,7 @@ export function ContactPage() {
 
       {/* Interactive Company Location & Google Maps Section */}
       <Card className="rounded-3xl border shadow-md overflow-hidden bg-gradient-to-br from-card via-card to-muted/30">
-        <CardContent className="p-6 sm:p-8 space-y-6">
+        <CardContent className="p-6 pt-6 sm:p-8 sm:pt-8 space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-4">
             <div className="space-y-1">
               <div className="flex items-center gap-2">
