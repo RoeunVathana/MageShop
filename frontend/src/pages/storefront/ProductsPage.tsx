@@ -19,6 +19,7 @@ import {
   Heart,
   ShoppingCart,
   Gift,
+  Image as ImageIcon,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -36,6 +37,7 @@ import type { Category } from '@/types/category.types'
 import type { Brand } from '@/types/brand.types'
 import { SeoHead } from '@/components/seo/SeoHead'
 import { Pagination } from '@/components/common/Pagination'
+import { resolveBrandLogoUrl } from '@/lib/brandLogo'
 
 const PRODUCT_PAGE_SIZE_OPTIONS = [12, 24, 48, 100]
 const DEFAULT_PRODUCT_PAGE_SIZE = PRODUCT_PAGE_SIZE_OPTIONS[0]
@@ -547,13 +549,28 @@ export function ProductsPage() {
                         key={b.id}
                         type="button"
                         onClick={() => updateParam('brand', isSelected ? '' : b.name)}
+                        aria-label={b.name}
+                        title={b.name}
                         className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-all ${
                           isSelected
                             ? 'bg-primary text-primary-foreground border-primary font-bold shadow-sm'
                             : 'bg-background hover:bg-muted border-input text-foreground'
                         }`}
                       >
-                        {b.name}
+                        {resolveBrandLogoUrl(b.name, b.logo_url, b.website) ? (
+                          <img
+                            src={resolveBrandLogoUrl(b.name, b.logo_url, b.website) ?? undefined}
+                            alt=""
+                            loading="lazy"
+                            className="h-6 w-14 object-contain"
+                            onError={(event) => {
+                              event.currentTarget.style.display = 'none'
+                            }}
+                          />
+                        ) : (
+                          <ImageIcon className="h-4 w-4" aria-hidden="true" />
+                        )}
+                        <span className="sr-only">{b.name}</span>
                       </button>
                     )
                   })}

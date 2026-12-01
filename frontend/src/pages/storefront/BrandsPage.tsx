@@ -14,6 +14,7 @@ import {
   CheckCircle2,
   Sparkles,
   ExternalLink,
+  Image as ImageIcon,
 } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -23,6 +24,7 @@ import { authService } from '@/services/auth.service'
 import type { Brand } from '@/types/brand.types'
 import { useShopEngagement } from '@/context/ShopEngagementContext'
 import { SeoHead } from '@/components/seo/SeoHead'
+import { resolveBrandLogoUrl } from '@/lib/brandLogo'
 
 // Rich visual showcase covers and aesthetic metadata for each brand
 const BRAND_VISUAL_PRESETS: Record<
@@ -199,8 +201,6 @@ const getCountryMeta = (country?: string | null) => {
   return { flag: '🌐', label: country || 'Global' }
 }
 
-const GENERIC_BRAND_IMAGE_MARKER = 'photo-1523381294911-8d3cead13475'
-
 const getBrandFallbackCover = (brandName: string) => {
   const name = brandName.toLowerCase()
 
@@ -218,15 +218,6 @@ const getBrandFallbackCover = (brandName: string) => {
   }
   return 'https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=800&auto=format&fit=crop&q=80'
 }
-
-const getBrandInitials = (brandName: string) =>
-  brandName
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join('')
-    .toUpperCase()
 
 const getWebsiteLabel = (website?: string | null) => {
   if (!website) return null
@@ -520,7 +511,8 @@ export function BrandsPage() {
 
             // Keep square logo assets out of the wide cover banner.
             const coverImage = b.featured_image_url || preset?.cover || getBrandFallbackCover(b.name)
-            const hasUsableLogo = Boolean(b.logo_url && !b.logo_url.includes(GENERIC_BRAND_IMAGE_MARKER))
+            const brandLogoUrl = resolveBrandLogoUrl(b.name, b.logo_url, b.website)
+            const hasUsableLogo = Boolean(brandLogoUrl)
             const websiteLabel = getWebsiteLabel(b.website)
 
             // Show only API-backed brand metadata in the card.
@@ -568,7 +560,7 @@ export function BrandsPage() {
                       <div className="w-14 h-14 rounded-2xl bg-card border-2 border-background shadow-lg ring-2 ring-primary/20 flex items-center justify-center p-1.5 overflow-hidden group-hover:scale-105 transition-transform duration-200">
                         {hasUsableLogo ? (
                           <img
-                            src={b.logo_url ?? undefined}
+                            src={brandLogoUrl ?? undefined}
                             alt={b.name}
                             className="w-full h-full object-contain rounded-xl"
                             onError={(e) => {
@@ -576,8 +568,8 @@ export function BrandsPage() {
                             }}
                           />
                         ) : (
-                          <span className="flex h-full w-full items-center justify-center rounded-xl bg-gradient-to-br from-primary/10 via-primary/5 to-transparent text-sm font-black tracking-tight text-primary">
-                            {getBrandInitials(b.name)}
+                          <span className="flex h-full w-full items-center justify-center rounded-xl bg-gradient-to-br from-primary/10 via-primary/5 to-transparent text-primary">
+                            <ImageIcon className="h-6 w-6" aria-label={b.name} />
                           </span>
                         )}
                       </div>
@@ -589,8 +581,21 @@ export function BrandsPage() {
                     <div className="space-y-1.5">
                       {/* Name and Rating */}
                       <div className="flex items-center justify-between gap-2">
-                        <h3 className="font-black text-base text-foreground group-hover:text-primary transition-colors flex items-center gap-1.5 truncate">
-                          <span>{b.name}</span>
+                        <h3 className="font-black text-base text-foreground group-hover:text-primary transition-colors flex items-center gap-1.5 truncate" aria-label={b.name}>
+                          {hasUsableLogo ? (
+                            <img
+                              src={brandLogoUrl ?? undefined}
+                              alt=""
+                              loading="lazy"
+                              className="h-8 max-w-[9rem] w-auto object-contain object-left"
+                              onError={(e) => {
+                                ;(e.target as HTMLElement).style.display = 'none'
+                              }}
+                            />
+                          ) : (
+                            <ImageIcon className="h-6 w-6 text-primary" aria-hidden="true" />
+                          )}
+                          <span className="sr-only">{b.name}</span>
                           <CheckCircle2 className="w-4 h-4 text-blue-500 shrink-0 fill-blue-500/20" />
                         </h3>
                         {websiteLabel && (

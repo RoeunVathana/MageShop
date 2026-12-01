@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useShopEngagement } from '@/context/ShopEngagementContext'
+import { resolveBrandLogoUrl } from '@/lib/brandLogo'
 import { useToast } from '@/components/ui/toast'
 import type { Product } from '@/types/product.types'
 
@@ -28,6 +29,8 @@ export function ProductCard({ product: p, className = '' }: ProductCardProps) {
   const { addToCart, toggleFavorite, isFavorite, t, formatPrice } = useShopEngagement()
   const { toast } = useToast()
   const [justAdded, setJustAdded] = useState(false)
+  const [imageFailed, setImageFailed] = useState(false)
+  const [brandLogoFailed, setBrandLogoFailed] = useState(false)
 
   const hasDiscount = Boolean(
     p.discount_price &&
@@ -45,6 +48,7 @@ export function ProductCard({ product: p, className = '' }: ProductCardProps) {
   const liked = isFavorite(p.id)
 
   const brandName = p.brand || p.brand_record?.name || 'TYUSHOP'
+  const brandLogoUrl = resolveBrandLogoUrl(brandName, p.brand_record?.logo_url)
   const ratingValue = Number(p.rating || 4.8)
   const reviewsCount = p.reviews_count || Math.floor(40 + (p.id * 17) % 180)
 
@@ -109,20 +113,22 @@ export function ProductCard({ product: p, className = '' }: ProductCardProps) {
     >
       <div className="product-card-content box-border w-full !m-0 !p-0">
         {/* Top Product Media Frame */}
-        <div className="product-card-media relative box-border aspect-[1.12] w-full overflow-hidden rounded-t-2xl bg-gradient-to-br from-slate-50 via-slate-100/50 to-slate-100/20 !m-0 !p-0 sm:aspect-[1.32] dark:from-slate-950 dark:via-slate-900/60 dark:to-slate-900/30">
+        <div className="product-card-media relative box-border aspect-[1.12] w-full overflow-hidden rounded-t-2xl bg-slate-100 !m-0 !p-0 sm:aspect-[1.32] dark:bg-slate-950">
           <Link to={`/products/${p.slug || p.id}`} className="absolute inset-0 !m-0 !p-0 block">
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-slate-100 via-white to-blue-50 text-slate-400 dark:from-slate-950 dark:via-slate-900 dark:to-indigo-950 dark:text-slate-500">
-              <ShoppingBag className="h-12 w-12 opacity-40" />
-              <span className="max-w-[75%] truncate text-[10px] font-bold uppercase tracking-wider opacity-70">{brandName || categoryName}</span>
-            </div>
-            {p.image_url && (
+            {(!p.image_url || imageFailed) && (
+              <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-slate-100 via-white to-blue-50 text-slate-400 dark:from-slate-950 dark:via-slate-900 dark:to-indigo-950 dark:text-slate-500">
+              <ShoppingBag className="h-12 w-12 opacity-30" />
+              </div>
+            )}
+            {p.image_url && !imageFailed && (
               <img
                 src={p.image_url}
                 alt={p.name}
                 loading="lazy"
                 decoding="async"
-                className="absolute inset-0 !m-0 !p-0 block h-full w-full object-cover scale-[1.01] group-hover:scale-105 transition-transform duration-500 ease-out select-none"
+                className="absolute inset-0 !m-0 !p-0 block h-full w-full !object-cover scale-[1.01] group-hover:scale-105 transition-transform duration-500 ease-out select-none"
                 onError={(event) => {
+                  setImageFailed(true)
                   event.currentTarget.style.display = 'none'
                 }}
               />
@@ -186,8 +192,20 @@ export function ProductCard({ product: p, className = '' }: ProductCardProps) {
               to={`/products?brand=${encodeURIComponent(brandName)}`}
               className="font-bold text-muted-foreground uppercase tracking-wider hover:text-primary transition-colors truncate flex items-center gap-1 max-w-[62%]"
             >
-              <ShieldCheck className="w-2.5 h-2.5 text-blue-500 shrink-0" />
-              <span className="truncate">{brandName}</span>
+              {brandLogoUrl && !brandLogoFailed ? (
+                <img
+                  src={brandLogoUrl}
+                  alt={brandName}
+                  loading="lazy"
+                  className="h-5 w-auto max-w-[7rem] object-contain object-left"
+                  onError={() => setBrandLogoFailed(true)}
+                />
+              ) : (
+                <ShieldCheck
+                  className="w-3.5 h-3.5 text-blue-500 shrink-0"
+                  aria-label={brandName}
+                />
+              )}
             </Link>
 
             <div className="flex items-center gap-1 text-[11px] font-bold text-amber-500 bg-amber-500/10 px-1.5 py-0.5 rounded-full shrink-0">

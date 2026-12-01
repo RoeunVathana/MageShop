@@ -7,6 +7,7 @@ import { ToastProvider } from '@/components/ui/toast'
 import { SeoHead } from '@/components/seo/SeoHead'
 import { ScrollToTop } from '@/components/routing/ScrollToTop'
 import { AppLoadingScreen } from '@/components/ui/app-loading-screen'
+import { ServerUpdateNotice } from '@/components/system/ServerUpdateNotice'
 
 // Layouts
 import { StorefrontLayout } from '@/components/layout/StorefrontLayout'
@@ -90,6 +91,7 @@ export default function App() {
       <ThemeProvider defaultTheme="system" storageKey="megacommerce-theme">
         <ShopEngagementProvider>
           <ToastProvider>
+            <ServerUpdateNotice />
             <Router>
               <ScrollToTop />
               <SeoHead />
