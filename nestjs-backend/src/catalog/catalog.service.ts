@@ -93,6 +93,17 @@ interface ProductRow {
   full_count: number | string;
 }
 
+const BRAND_DOMAINS_WITHOUT_GOOGLE_FAVICON = new Set([
+  'oneplus.com',
+  'audio-technica.com',
+  'botanicacare.fr',
+  'luminaaudio.jp',
+  'urbanpulse.asia',
+]);
+
+const brandInitialsLogo = (name: string): string =>
+  `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=2563eb&color=fff&bold=true&size=128`;
+
 @Injectable()
 export class CatalogService {
   constructor(private readonly database: DatabaseService) {}
@@ -465,21 +476,24 @@ export class CatalogService {
     };
   }
 
-  private brandLogoUrl(row: Pick<BrandRow, 'logo_url' | 'website'>): string | null {
+  private brandLogoUrl(row: Pick<BrandRow, 'name' | 'logo_url' | 'website'>): string | null {
     const storedLogo = row.logo_url?.trim() ?? '';
+    let domain = '';
+
+    try {
+      domain = new URL(row.website ?? '').hostname.replace(/^www\./, '');
+    } catch { /* Fall back to a generated brand mark below. */ }
+
     // Older seed runs stored the same Unsplash clothing photo for almost every
     // brand. Treat all Unsplash brand images as placeholders and derive a
     // distinct favicon from the brand website instead.
-    if (storedLogo && !storedLogo.includes('images.unsplash.com')) return storedLogo;
-
-    try {
-      const domain = new URL(row.website ?? '').hostname.replace(/^www\./, '');
-      return domain
-        ? `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`
-        : storedLogo || null;
-    } catch {
-      return storedLogo || null;
+    if (storedLogo && !storedLogo.includes('images.unsplash.com')) {
+      if (!BRAND_DOMAINS_WITHOUT_GOOGLE_FAVICON.has(domain)) return storedLogo;
     }
+
+    if (BRAND_DOMAINS_WITHOUT_GOOGLE_FAVICON.has(domain)) return brandInitialsLogo(row.name);
+    if (domain) return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`;
+    return brandInitialsLogo(row.name);
   }
 
   private productResource(row: ProductRow): Record<string, unknown> {
