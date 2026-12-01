@@ -16,6 +16,13 @@ type ServerStatusDetail = {
 
 const humanizeReason = (reason?: string) => {
   if (!reason) return 'Temporary protection is active.'
+  const knownReasons: Record<string, string> = {
+    repeated_rate_limits: 'Repeated rate-limit responses.',
+    repeated_login_failures: 'Repeated failed login attempts.',
+    rate_limit_exceeded: 'Rate limit exceeded.',
+    login_cooldown: 'Login cooldown active.',
+  }
+  if (knownReasons[reason]) return knownReasons[reason]
   return reason.replace(/_/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase()) + '.'
 }
 

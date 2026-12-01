@@ -249,7 +249,10 @@ export class SecurityService {
     const chatId = await this.setting('telegram_admin_chat_id', this.config.get<string>('TELEGRAM_ADMIN_CHAT_ID', ''));
     if (!token || !chatId || this.isPlaceholder(token) || this.isPlaceholder(chatId)) return;
 
-    const detailLines = Object.entries(details).map(([key, value]) => `${key}: ${String(value)}`).join('\n');
+    const detailLines = Object.entries(details)
+      .filter(([, value]) => value !== undefined && value !== null && String(value).trim().length > 0)
+      .map(([key, value]) => `${key}: ${String(value)}`)
+      .join('\n');
     const reason = this.humanizeReason(String(details.reason || event));
     const message = event === 'ip_blocked'
       ? [
@@ -392,6 +395,13 @@ export class SecurityService {
   }
 
   private humanizeReason(reason: string): string {
+    const knownReasons: Record<string, string> = {
+      repeated_rate_limits: 'repeated rate-limit responses',
+      repeated_login_failures: 'repeated failed login attempts',
+      rate_limit_exceeded: 'rate limit exceeded',
+      login_cooldown: 'login cooldown active',
+    };
+    if (knownReasons[reason]) return knownReasons[reason];
     return reason
       .replace(/_/g, ' ')
       .replace(/\b\w/g, (letter) => letter.toUpperCase());
