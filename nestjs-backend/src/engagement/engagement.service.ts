@@ -162,14 +162,12 @@ export class EngagementService {
     const prompt = this.imageSearchPrompt(language);
     let extraction: ImageSearchExtraction = { terms: [], category_terms: [], brand_terms: [], confidence: 0 };
     let source: 'openai-vision' | 'gemini-vision' | 'unconfigured' = 'unconfigured';
-    let visionError = '';
 
     if (openAiKey) {
       try {
         extraction = this.parseImageSearchExtraction(await this.openAiImageSearch(openAiKey, prompt, parsedImage.base64, parsedImage.mimeType));
         source = 'openai-vision';
       } catch (error) {
-        visionError = error instanceof Error ? error.message : 'request failed';
         console.warn(`TYUSHOP OpenAI image search failed: ${error instanceof Error ? error.message : 'unknown error'}`);
       }
     }
@@ -179,7 +177,6 @@ export class EngagementService {
         extraction = this.parseImageSearchExtraction(await this.geminiImageSearch(geminiKey, prompt, parsedImage.base64, parsedImage.mimeType));
         source = 'gemini-vision';
       } catch (error) {
-        visionError = error instanceof Error ? error.message : 'request failed';
         console.warn(`TYUSHOP Gemini image search failed: ${error instanceof Error ? error.message : 'unknown error'}`);
       }
     }
@@ -203,7 +200,6 @@ export class EngagementService {
         products,
         source,
         configured: providerConfigured,
-        ...(body.debug === true && visionError ? { diagnostic: visionError.slice(0, 240) } : {}),
         timestamp: new Date().toISOString(),
       },
     };
