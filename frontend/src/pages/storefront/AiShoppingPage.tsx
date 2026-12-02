@@ -306,22 +306,24 @@ export function AiShoppingPage() {
         noIndex={false}
       />
 
-      <main className="min-h-[calc(100vh-12rem)] bg-gradient-to-b from-primary/[0.035] via-background to-background">
-        <div className="container mx-auto px-3 py-6 sm:px-4 sm:py-8 lg:py-10">
-          <div className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-            <div className="min-w-0">
-              <div className="mb-2 inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1 text-[11px] font-black uppercase tracking-[0.16em] text-primary">
-                <Sparkles className="h-3.5 w-3.5" /> TYUSHOP AI
+      <main className="min-h-[calc(100vh-7rem)] overflow-x-clip bg-[radial-gradient(circle_at_top_left,hsl(var(--primary)/0.10),transparent_34%),linear-gradient(to_bottom,hsl(var(--primary)/0.04),hsl(var(--background)),hsl(var(--background)))]">
+        <div className="w-full px-4 py-5 sm:px-6 sm:py-7 lg:px-8 lg:py-8 xl:px-10 2xl:px-12">
+          <div className="mb-6 rounded-[2rem] border border-primary/10 bg-card/75 px-5 py-5 shadow-sm backdrop-blur-sm sm:px-7 sm:py-6">
+            <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+              <div className="min-w-0">
+                <div className="mb-2 inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1 text-[11px] font-black uppercase tracking-[0.16em] text-primary">
+                  <Sparkles className="h-3.5 w-3.5" /> TYUSHOP AI
+                </div>
+                <h1 className="text-2xl font-black tracking-tight text-foreground sm:text-3xl">{t('Shop smarter with AI', 'ទិញឆ្លាតវៃជាមួយ AI')}</h1>
+                <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{t('Describe a product, style, or budget and discover a curated shortlist from TYUSHOP sellers.', 'ពិពណ៌នាផលិតផល រចនាបថ ឬថវិកា ហើយស្វែងរកទំនិញដែលបានជ្រើសរើសពីអ្នកលក់ TYUSHOP។')}</p>
               </div>
-              <h1 className="text-2xl font-black tracking-tight text-foreground sm:text-3xl">{t('Shop smarter with AI', 'ទិញឆ្លាតវៃជាមួយ AI')}</h1>
-              <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{t('Describe a product, style, or budget and discover a curated shortlist from TYUSHOP sellers.', 'ពិពណ៌នាផលិតផល រចនាបថ ឬថវិកា ហើយស្វែងរកទំនិញដែលបានជ្រើសរើសពីអ្នកលក់ TYUSHOP។')}</p>
+              <Link to="/products" className="inline-flex items-center gap-1.5 text-sm font-bold text-primary hover:underline">
+                {t('Browse full catalog', 'មើលកាតាឡុកទាំងអស់')} <ArrowRight className="h-4 w-4" />
+              </Link>
             </div>
-            <Link to="/products" className="inline-flex items-center gap-1.5 text-sm font-bold text-primary hover:underline">
-              {t('Browse full catalog', 'មើលកាតាឡុកទាំងអស់')} <ArrowRight className="h-4 w-4" />
-            </Link>
           </div>
 
-          <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start">
+          <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start 2xl:grid-cols-[minmax(0,1fr)_24rem]">
             <section className="min-w-0">
               <input ref={imageInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(event) => { const file = event.target.files?.[0]; event.currentTarget.value = ''; void handleImageSearch(file) }} />
               <form onSubmit={handleSearchSubmit} className="flex items-center gap-2 rounded-2xl border border-primary/15 bg-card p-2 shadow-sm focus-within:border-primary/40 focus-within:ring-4 focus-within:ring-primary/10">
@@ -373,7 +375,7 @@ export function AiShoppingPage() {
               )}
 
               {loading ? (
-                <div className="grid grid-cols-2 gap-3 pt-5 md:grid-cols-3 xl:grid-cols-4">
+                <div className="grid grid-cols-2 gap-4 pt-5 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
                   {Array.from({ length: 8 }).map((_, index) => <div key={index} className="aspect-[0.78] animate-pulse rounded-2xl bg-muted" />)}
                 </div>
               ) : loadError ? (
@@ -386,13 +388,13 @@ export function AiShoppingPage() {
                   <button type="button" onClick={() => { setQuery(''); updateQuery('', false) }} className="mt-4 text-sm font-bold text-primary hover:underline">Clear search</button>
                 </div>
               ) : (
-                <div className="grid grid-cols-2 gap-3 pt-5 md:grid-cols-3 xl:grid-cols-4">
+                <div className="grid grid-cols-2 gap-4 pt-5 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
                   {displayedProducts.map((product) => <ProductCard key={product.id} product={product} />)}
                 </div>
               )}
             </section>
 
-            <aside className="flex min-h-[28rem] flex-col overflow-hidden rounded-3xl border border-primary/15 bg-card shadow-xl shadow-primary/10 lg:sticky lg:top-28 lg:h-[32rem] lg:max-h-[32rem]">
+            <aside className="flex min-h-[32rem] flex-col overflow-hidden rounded-[2rem] border border-primary/15 bg-card shadow-[0_24px_70px_rgba(37,99,235,0.14)] lg:sticky lg:top-24 lg:h-[calc(100vh-10rem)] lg:min-h-[38rem] lg:max-h-[48rem]">
               <header className="relative shrink-0 overflow-hidden bg-gradient-to-br from-primary via-blue-600 to-indigo-700 px-4 py-4 text-white">
                 <div className="pointer-events-none absolute -right-10 -top-12 h-32 w-32 rounded-full bg-white/10 blur-2xl" />
                 <div className="relative flex items-start justify-between gap-3">
