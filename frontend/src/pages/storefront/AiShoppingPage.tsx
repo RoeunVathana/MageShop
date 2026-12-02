@@ -423,27 +423,22 @@ export function AiShoppingPage() {
               </div>
 
               <form onSubmit={handleAssistantSubmit} className="shrink-0 border-t border-border/70 bg-card p-2.5">
-                <div className="mb-2 flex items-center gap-1.5">
+                <div className="flex items-center gap-1.5 rounded-xl border border-primary/25 bg-background p-1 shadow-inner focus-within:ring-2 focus-within:ring-primary/15">
                   <button
                     type="button"
                     onClick={() => imageInputRef.current?.click()}
                     disabled={imageLoading}
                     aria-busy={imageLoading}
-                    className="inline-flex min-h-7 items-center gap-1.5 rounded-lg border border-primary/20 bg-primary/5 px-2.5 text-[10px] font-bold text-primary transition hover:border-primary/40 hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-primary/20 bg-primary/5 text-primary transition hover:border-primary/40 hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-50"
                     aria-label={t('Upload and scan a product image', 'បញ្ចូល និងស្កេនរូបភាពផលិតផល')}
+                    title={imageLoading ? t('Scanning…', 'កំពុងស្កេន…') : t('Find products by image', 'ស្វែងរកផលិតផលតាមរូបភាព')}
                   >
-                    {imageLoading ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <ImageUp className="h-3.5 w-3.5" />}
-                    {imageLoading ? t('Scanning…', 'កំពុងស្កេន…') : t('Find by image', 'ស្វែងរកតាមរូបភាព')}
+                    {imageLoading ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <ImageUp className="h-4 w-4" />}
                   </button>
-                  <span className="truncate text-[10px] text-muted-foreground">
-                    {imageLoading ? t('Finding similar products…', 'កំពុងស្វែងរកផលិតផលដែលស្រដៀង…') : t('Upload a product photo', 'បញ្ចូលរូបភាពផលិតផល')}
-                  </span>
-                </div>
-                <div className="flex items-center gap-1.5 rounded-xl border border-primary/25 bg-background p-1 shadow-inner focus-within:ring-2 focus-within:ring-primary/15">
                   <input value={assistantInput} onChange={(event) => setAssistantInput(event.target.value)} placeholder="Ask TYUSHOP AI…" className="h-8 min-w-0 flex-1 bg-transparent px-2 text-xs outline-none placeholder:text-muted-foreground" />
                   <button type="submit" disabled={imageLoading || !assistantInput.trim()} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground transition hover:bg-primary/90 disabled:opacity-40" aria-label="Send to TYUSHOP AI"><Send className="h-3.5 w-3.5" /></button>
                 </div>
-                <p className="mt-1 px-1 text-[10px] text-muted-foreground">AI suggestions use the current TYUSHOP catalog.</p>
+                <p className="mt-1 px-1 text-[10px] text-muted-foreground">{imageLoading ? t('Finding similar products…', 'កំពុងស្វែងរកផលិតផលដែលស្រដៀង…') : t('Ask a question or upload a product image.', 'សួរសំណួរ ឬបញ្ចូលរូបភាពផលិតផល។')}</p>
               </form>
             </aside>
           </div>
