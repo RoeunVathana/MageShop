@@ -468,40 +468,48 @@ export class EngagementService {
   private async geminiImageSearch(apiKey: string, prompt: string, base64: string, mimeType: string): Promise<string> {
     const configuredModel = this.config.get<string>('GEMINI_VISION_MODEL', this.config.get<string>('GEMINI_TEXT_MODEL', this.config.get<string>('AI_MODEL', 'gemini-2.5-flash')));
     const configured = configuredModel.replace(/^models\//u, '').trim();
-    const models = Array.from(new Set([configured || 'gemini-3.8-flash', 'gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-2.5-flash-lite']));
+    // Use the standard multimodal REST endpoint first. It is supported by
+    // Gemini 2.5 Flash and returns the same candidate/parts shape across
+    // deployed model versions, which is more reliable for catalog vision
+    // than depending on the newer Interactions response shape.
+    const models = Array.from(new Set([
+      configured || 'gemini-2.5-flash',
+      'gemini-2.5-flash',
+      'gemini-3.8-flash',
+      'gemini-3.5-flash-lite',
+      'gemini-3.6-flash',
+      'gemini-2.5-flash-lite',
+    ]));
     let lastError: Error | null = null;
     for (let index = 0; index < models.length; index += 1) {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 14000);
       try {
-        const response = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(models[index])}:generateContent`, {
           method: 'POST',
-          headers: { 'x-goog-api-key': apiKey, 'Content-Type': 'application/json', 'Api-Revision': '2026-05-20' },
+          headers: { 'x-goog-api-key': apiKey, 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            model: models[index],
-            input: [
-              { type: 'text', text: prompt },
-              { type: 'image', data: base64, mime_type: mimeType },
-            ],
-            generation_config: {
+            contents: [{
+              role: 'user',
+              parts: [
+                { inlineData: { mimeType, data: base64 } },
+                { text: prompt },
+              ],
+            }],
+            generationConfig: {
               temperature: 0.1,
               max_output_tokens: 260,
-              ...(models[index] === 'gemini-2.5-flash-lite' ? {} : { thinking_level: 'minimal' }),
+              responseMimeType: 'application/json',
             },
-            store: false,
           }),
           signal: controller.signal,
         });
         const data = await response.json() as {
-          output_text?: string;
-          steps?: Array<{ type?: string; content?: Array<{ type?: string; text?: string }> }>;
+          candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
           error?: { message?: string };
         };
         if (!response.ok) throw new Error(data.error?.message || `Gemini returned HTTP ${response.status}`);
-        const answer = data.output_text?.trim() || data.steps
-          ?.filter((step) => step.type === 'model_output')
-          .flatMap((step) => step.content || [])
-          .filter((part) => part.type === 'text')
+        const answer = data.candidates?.flatMap((candidate) => candidate.content?.parts || [])
           .map((part) => part.text || '')
           .join('')
           .trim();
