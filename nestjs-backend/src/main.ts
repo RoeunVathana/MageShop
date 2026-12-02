@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 
 import * as express from 'express';
-import compression from 'compression';
+import compression = require('compression');
 import { NestFactory } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
 
