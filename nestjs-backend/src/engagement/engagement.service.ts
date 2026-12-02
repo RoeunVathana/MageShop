@@ -472,39 +472,74 @@ export class EngagementService {
   private async geminiImageSearch(apiKey: string, prompt: string, base64: string, mimeType: string): Promise<string> {
     const configuredModel = this.config.get<string>('GEMINI_VISION_MODEL', this.config.get<string>('GEMINI_TEXT_MODEL', this.config.get<string>('AI_MODEL', 'gemini-2.5-flash')));
     const configured = configuredModel.replace(/^models\//u, '').trim();
-    // Use the standard multimodal REST endpoint first. It is supported by
-    // Gemini 2.5 Flash and returns the same candidate/parts shape across
-    // deployed model versions, which is more reliable for catalog vision
-    // than depending on the newer Interactions response shape.
-    const models = Array.from(new Set([
-      configured || 'gemini-2.5-flash',
-      'gemini-2.5-flash',
-      'gemini-3.8-flash',
-      'gemini-3.5-flash-lite',
-      'gemini-3.6-flash',
-      'gemini-2.5-flash-lite',
-    ]));
     let lastError: Error | null = null;
-    for (let index = 0; index < models.length; index += 1) {
+
+    // New Gemini API users can no longer use Gemini 2.5 Flash. Prefer the
+    // current multimodal Interactions model and keep newer model aliases as
+    // fallbacks for accounts that have them enabled.
+    const interactionModels = Array.from(new Set([
+      configured && !/^gemini-2\.5/u.test(configured) ? configured : 'gemini-3.5-flash-lite',
+      'gemini-3.5-flash-lite',
+      'gemini-3.8-flash',
+      'gemini-3.6-flash',
+    ]));
+    for (let index = 0; index < interactionModels.length; index += 1) {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 14000);
       try {
-        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(models[index])}:generateContent`, {
+        const response = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+          method: 'POST',
+          headers: { 'x-goog-api-key': apiKey, 'Content-Type': 'application/json', 'Api-Revision': '2026-05-20' },
+          body: JSON.stringify({
+            model: interactionModels[index],
+            input: [
+              { type: 'text', text: prompt },
+              { type: 'image', data: base64, mime_type: mimeType },
+            ],
+            generation_config: {
+              temperature: 0.1,
+              max_output_tokens: 260,
+              thinking_level: 'minimal',
+            },
+            store: false,
+          }),
+          signal: controller.signal,
+        });
+        const data = await response.json() as {
+          output_text?: string;
+          steps?: Array<{ type?: string; content?: Array<{ type?: string; text?: string }> }>;
+          error?: { message?: string };
+        };
+        if (!response.ok) throw new Error(data.error?.message || `Gemini returned HTTP ${response.status}`);
+        const answer = data.output_text?.trim() || data.steps
+          ?.filter((step) => step.type === 'model_output')
+          .flatMap((step) => step.content || [])
+          .filter((part) => part.type === 'text')
+          .map((part) => part.text || '')
+          .join('')
+          .trim();
+        if (!answer) throw new Error('Gemini returned no visual search terms.');
+        return answer;
+      } catch (error) {
+        lastError = error instanceof Error ? error : new Error('Gemini image search failed.');
+      } finally {
+        clearTimeout(timeout);
+      }
+    }
+
+    // Keep a standard endpoint fallback for accounts where Interactions is
+    // not enabled yet. Avoid the retired 2.5 model here as well.
+    const standardModels = Array.from(new Set(['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3.6-flash']));
+    for (let index = 0; index < standardModels.length; index += 1) {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 14000);
+      try {
+        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(standardModels[index])}:generateContent`, {
           method: 'POST',
           headers: { 'x-goog-api-key': apiKey, 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            contents: [{
-              role: 'user',
-              parts: [
-                { inlineData: { mimeType, data: base64 } },
-                { text: prompt },
-              ],
-            }],
-            generationConfig: {
-              temperature: 0.1,
-              max_output_tokens: 260,
-              responseMimeType: 'application/json',
-            },
+            contents: [{ role: 'user', parts: [{ inlineData: { mimeType, data: base64 } }, { text: prompt }] }],
+            generationConfig: { temperature: 0.1, maxOutputTokens: 260, responseMimeType: 'application/json' },
           }),
           signal: controller.signal,
         });
@@ -521,7 +556,6 @@ export class EngagementService {
         return answer;
       } catch (error) {
         lastError = error instanceof Error ? error : new Error('Gemini image search failed.');
-        if (index === models.length - 1 || !/not found|unavailable|overloaded|high demand|temporarily|try again|429|500|503|aborted/iu.test(lastError.message)) throw lastError;
       } finally {
         clearTimeout(timeout);
       }
