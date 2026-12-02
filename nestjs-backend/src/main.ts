@@ -1,12 +1,18 @@
 import 'reflect-metadata';
 
+import express from 'express';
 import { NestFactory } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
 
 import { AppModule } from './app.module';
 
 async function bootstrap(): Promise<void> {
-  const app = await NestFactory.create(AppModule, { bufferLogs: true });
+  // Image search sends a compressed base64 image in JSON. Keep the parser
+  // limit bounded, but above Express's default 100 KB limit so valid product
+  // photos are not rejected before the endpoint can validate their size.
+  const app = await NestFactory.create(AppModule, { bufferLogs: true, bodyParser: false });
+  app.use(express.json({ limit: '3mb' }));
+  app.use(express.urlencoded({ extended: true, limit: '3mb' }));
   const config = app.get(ConfigService);
 
   app.getHttpAdapter().getInstance().set('trust proxy', 1);

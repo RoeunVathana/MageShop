@@ -207,6 +207,7 @@ export function AiShoppingPage() {
   const activeCategory = useMemo(() => categories.find((category) => String(category.id) === currentCategory), [categories, currentCategory])
   const displayedProducts = imageSearchProducts ?? products
   const displayedTotal = imageSearchProducts !== null ? displayedProducts.length : totalProducts
+  const resultsLoading = loading || imageLoading
 
   const updateQuery = (value: string, addMessage = true) => {
     const cleaned = value.trim()
@@ -349,8 +350,8 @@ export function AiShoppingPage() {
 
               <div className="mt-7 flex items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-base font-black sm:text-lg">{imageSearchProducts !== null ? 'Visual matches' : activeCategory ? `Category: ${activeCategory.name}` : currentBrand ? `Brand: ${currentBrand}` : currentQuery ? `Results for “${currentQuery}”` : 'Recommended for you'}</h2>
-                  <p className="mt-0.5 text-xs text-muted-foreground">{displayedTotal} products matched</p>
+                  <h2 className="text-base font-black sm:text-lg">{imageLoading ? t('Analyzing image…', 'កំពុងវិភាគរូបភាព…') : imageSearchProducts !== null ? 'Visual matches' : activeCategory ? `Category: ${activeCategory.name}` : currentBrand ? `Brand: ${currentBrand}` : currentQuery ? `Results for “${currentQuery}”` : 'Recommended for you'}</h2>
+                  <p className="mt-0.5 text-xs text-muted-foreground">{imageLoading ? t('Searching the catalog for similar products…', 'កំពុងស្វែងរកផលិតផលស្រដៀងក្នុងកាតាឡុក…') : `${displayedTotal} products matched`}</p>
                 </div>
                 <div className="flex items-center gap-1 rounded-xl border border-border bg-card p-1 text-xs">
                   <SlidersHorizontal className="ml-1.5 h-3.5 w-3.5 text-muted-foreground" />
@@ -374,7 +375,7 @@ export function AiShoppingPage() {
                 </div>
               )}
 
-              {loading ? (
+              {resultsLoading ? (
                 <div className="grid grid-cols-2 gap-4 pt-5 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
                   {Array.from({ length: 8 }).map((_, index) => <div key={index} className="aspect-[0.78] animate-pulse rounded-2xl bg-muted" />)}
                 </div>
