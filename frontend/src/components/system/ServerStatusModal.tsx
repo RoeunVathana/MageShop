@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Clock3, RefreshCw, Server, ShieldAlert } from 'lucide-react'
+import { Activity, Clock3, RefreshCw, Server, ShieldAlert } from 'lucide-react'
 
 const SERVER_STATUS_EVENT = 'tyushop:server-status'
 
@@ -82,39 +82,63 @@ export function ServerStatusModal() {
   const Icon = isSecurity ? ShieldAlert : Server
   const title = isSecurity
     ? isBlocked ? 'Suspicious traffic blocked' : 'Request temporarily limited'
-    : 'Server is busy updating'
+    : 'We’re refreshing TYUSHOP'
   const description = isSecurity
     ? isBlocked
       ? 'This request was blocked automatically after repeated rate-limit responses. Your account and data are safe.'
       : 'The security limit is protecting the service right now. Please wait a moment and try again.'
-    : 'We are applying an update or restarting the API. Your data is safe. Please wait a moment.'
+    : 'We’re applying a quick update or restarting the API. Your account and data are safe.'
+  const statusLabel = isSecurity ? 'SECURITY CHECK' : 'LIVE UPDATE'
 
   return (
     <div
       role="alertdialog"
       aria-modal="true"
       aria-labelledby="tyushop-server-status-title"
-      className="fixed inset-0 z-[2147483647] flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-md"
+      className="fixed inset-0 z-[2147483647] flex items-center justify-center overflow-y-auto bg-slate-950/55 p-4 backdrop-blur-sm sm:p-6"
     >
-      <div className="w-full max-w-md overflow-hidden rounded-[1.75rem] border border-white/10 bg-slate-950 text-white shadow-2xl shadow-black/40">
-        <div className={`h-1.5 w-full ${isSecurity ? 'bg-gradient-to-r from-rose-500 via-orange-400 to-rose-500' : 'bg-gradient-to-r from-cyan-400 via-blue-500 to-indigo-500'}`} />
-        <div className="p-6 sm:p-8">
-          <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-white/95 text-slate-900 shadow-lg shadow-black/20">
-            <Icon className={`h-10 w-10 ${isSecurity ? 'text-rose-500' : 'text-blue-500'}`} />
+      <div className="relative w-full max-w-[30rem] overflow-hidden rounded-[2rem] border border-white/15 bg-[#071329] text-white shadow-[0_28px_90px_rgba(2,8,23,0.5)]">
+        <div className={`absolute inset-x-0 top-0 h-1 ${isSecurity ? 'bg-gradient-to-r from-rose-400 via-orange-300 to-rose-500' : 'bg-gradient-to-r from-cyan-300 via-blue-500 to-indigo-400'}`} />
+        <div className={`absolute -right-24 -top-28 h-64 w-64 rounded-full blur-3xl ${isSecurity ? 'bg-rose-500/20' : 'bg-blue-500/20'}`} />
+        <div className="relative p-5 sm:p-7">
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <div className={`flex h-14 w-14 items-center justify-center rounded-2xl border border-white/15 bg-white/[0.08] shadow-inner ${isSecurity ? 'text-rose-300' : 'text-cyan-300'}`}>
+                <Icon className="h-7 w-7" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2 text-[10px] font-black tracking-[0.18em] text-slate-400">
+                  <span className={`h-2 w-2 rounded-full ${isSecurity ? 'bg-rose-400' : 'animate-pulse bg-cyan-300'}`} />
+                  {statusLabel}
+                </div>
+                <p className="mt-1 text-sm font-bold text-slate-200">TYUSHOP platform</p>
+              </div>
+            </div>
+            <Activity className="mt-1 h-5 w-5 text-slate-500" />
           </div>
 
-          <div className="mt-6 text-center">
-            <h2 id="tyushop-server-status-title" className="text-xl font-black tracking-tight sm:text-2xl">
+          <div className="mt-8 text-center">
+            <h2 id="tyushop-server-status-title" className="text-2xl font-black tracking-tight sm:text-[1.75rem]">
               {title}
             </h2>
-            <p className="mx-auto mt-3 max-w-sm text-sm leading-6 text-slate-300">
+            <p className="mx-auto mt-3 max-w-[20rem] text-sm leading-6 text-slate-300">
               {description}
             </p>
           </div>
 
-          <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.06] p-4 text-sm">
+          <div className="mt-7 rounded-2xl border border-white/10 bg-white/[0.06] p-4 text-sm backdrop-blur-sm">
+            <div className="mb-4 flex items-center justify-between text-xs font-semibold">
+              <span className="text-slate-400">Service status</span>
+              <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 ${isSecurity ? 'bg-rose-400/10 text-rose-200' : 'bg-cyan-400/10 text-cyan-200'}`}>
+                <span className={`h-1.5 w-1.5 rounded-full ${isSecurity ? 'bg-rose-300' : 'animate-pulse bg-cyan-300'}`} />
+                {isSecurity ? 'Protected' : 'Updating'}
+              </span>
+            </div>
+            <div className="h-2 overflow-hidden rounded-full bg-slate-800/80">
+              <div className={`h-full w-2/3 animate-pulse rounded-full ${isSecurity ? 'bg-gradient-to-r from-rose-400 to-orange-300' : 'bg-gradient-to-r from-cyan-300 via-blue-400 to-indigo-400'}`} />
+            </div>
             {isSecurity && (
-              <div className="flex items-start justify-between gap-4">
+              <div className="mt-4 flex items-start justify-between gap-4">
                 <span className="text-slate-400">Reason</span>
                 <span className="text-right font-semibold text-rose-200">{humanizeReason(status.reason)}</span>
               </div>
@@ -137,7 +161,7 @@ export function ServerStatusModal() {
             <Clock3 className="h-4 w-4" />
             {remaining > 0 ? `Please retry in ${formatRemaining(remaining)}.` : 'Retry when the service is available.'}
           </div>
-          <p className="mt-2 text-center text-xs text-slate-500">
+          <p className="mx-auto mt-2 max-w-sm text-center text-xs leading-5 text-slate-500">
             Automatic request replay is paused to protect unsaved changes.
           </p>
 
@@ -148,7 +172,7 @@ export function ServerStatusModal() {
               setRetrying(true)
               window.location.reload()
             }}
-            className="mx-auto mt-6 flex items-center justify-center gap-2 rounded-xl bg-cyan-500 px-6 py-3 text-sm font-black text-slate-950 shadow-lg shadow-cyan-500/20 transition hover:bg-cyan-400 disabled:cursor-wait disabled:opacity-70"
+            className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 via-blue-500 to-indigo-500 px-6 py-3.5 text-sm font-black text-white shadow-lg shadow-blue-950/30 transition duration-200 hover:-translate-y-0.5 hover:from-cyan-300 hover:via-blue-400 hover:to-indigo-400 disabled:cursor-wait disabled:opacity-70"
           >
             <RefreshCw className={`h-4 w-4 ${retrying ? 'animate-spin' : ''}`} />
             {retrying ? 'Retrying…' : 'Retry now'}
