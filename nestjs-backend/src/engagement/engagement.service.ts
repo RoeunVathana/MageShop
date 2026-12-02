@@ -468,7 +468,7 @@ export class EngagementService {
   private async geminiImageSearch(apiKey: string, prompt: string, base64: string, mimeType: string): Promise<string> {
     const configuredModel = this.config.get<string>('GEMINI_VISION_MODEL', this.config.get<string>('GEMINI_TEXT_MODEL', this.config.get<string>('AI_MODEL', 'gemini-2.5-flash')));
     const configured = configuredModel.replace(/^models\//u, '').trim();
-    const models = Array.from(new Set([configured || 'gemini-3.5-flash-lite', 'gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-2.5-flash-lite']));
+    const models = Array.from(new Set([configured || 'gemini-3.8-flash', 'gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-2.5-flash-lite']));
     let lastError: Error | null = null;
     for (let index = 0; index < models.length; index += 1) {
       const controller = new AbortController();
