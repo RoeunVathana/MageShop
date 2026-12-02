@@ -181,12 +181,13 @@ export class EngagementService {
       }
     }
 
+    const providerConfigured = Boolean(openAiKey || geminiKey);
     const products = extraction.terms.length || extraction.category_terms.length || extraction.brand_terms.length
       ? await this.findImageSearchProducts(extraction)
       : [];
     const message = products.length
       ? `Found ${products.length} catalog match${products.length === 1 ? '' : 'es'} from the image.`
-      : source === 'unconfigured'
+      : !providerConfigured
         ? 'Image search is not configured yet. Please use the text search for now.'
         : 'I could not find a close match in the current catalog. Try a clearer product photo.';
 
@@ -198,7 +199,7 @@ export class EngagementService {
         confidence: extraction.confidence,
         products,
         source,
-        configured: source !== 'unconfigured',
+        configured: providerConfigured,
         timestamp: new Date().toISOString(),
       },
     };
@@ -467,32 +468,48 @@ export class EngagementService {
   private async geminiImageSearch(apiKey: string, prompt: string, base64: string, mimeType: string): Promise<string> {
     const configuredModel = this.config.get<string>('GEMINI_VISION_MODEL', this.config.get<string>('GEMINI_TEXT_MODEL', this.config.get<string>('AI_MODEL', 'gemini-2.5-flash')));
     const configured = configuredModel.replace(/^models\//u, '').trim();
-    const models = Array.from(new Set([configured || 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-3.5-flash-lite']));
+    const models = Array.from(new Set([configured || 'gemini-3.5-flash-lite', 'gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-2.5-flash-lite']));
     let lastError: Error | null = null;
     for (let index = 0; index < models.length; index += 1) {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 14000);
       try {
-        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${models[index]}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+        const response = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'x-goog-api-key': apiKey, 'Content-Type': 'application/json', 'Api-Revision': '2026-05-20' },
           body: JSON.stringify({
-            contents: [{ parts: [
-              { text: prompt },
-              { inline_data: { mime_type: mimeType, data: base64 } },
-            ] }],
-            generationConfig: { temperature: 0.1, maxOutputTokens: 260 },
+            model: models[index],
+            input: [
+              { type: 'text', text: prompt },
+              { type: 'image', data: base64, mime_type: mimeType },
+            ],
+            generation_config: {
+              temperature: 0.1,
+              max_output_tokens: 260,
+              ...(models[index] === 'gemini-2.5-flash-lite' ? {} : { thinking_level: 'minimal' }),
+            },
+            store: false,
           }),
           signal: controller.signal,
         });
-        const data = await response.json() as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>; error?: { message?: string } };
+        const data = await response.json() as {
+          output_text?: string;
+          steps?: Array<{ type?: string; content?: Array<{ type?: string; text?: string }> }>;
+          error?: { message?: string };
+        };
         if (!response.ok) throw new Error(data.error?.message || `Gemini returned HTTP ${response.status}`);
-        const answer = data.candidates?.[0]?.content?.parts?.map((part) => part.text || '').join('').trim();
+        const answer = data.output_text?.trim() || data.steps
+          ?.filter((step) => step.type === 'model_output')
+          .flatMap((step) => step.content || [])
+          .filter((part) => part.type === 'text')
+          .map((part) => part.text || '')
+          .join('')
+          .trim();
         if (!answer) throw new Error('Gemini returned no visual search terms.');
         return answer;
       } catch (error) {
         lastError = error instanceof Error ? error : new Error('Gemini image search failed.');
-        if (index === models.length - 1 || !/not found|unavailable|overloaded|429|500|503|aborted/iu.test(lastError.message)) throw lastError;
+        if (index === models.length - 1 || !/not found|unavailable|overloaded|high demand|temporarily|try again|429|500|503|aborted/iu.test(lastError.message)) throw lastError;
       } finally {
         clearTimeout(timeout);
       }
