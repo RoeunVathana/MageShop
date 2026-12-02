@@ -35,8 +35,13 @@ interface TokenRow {
   id: number;
   user_id: number;
   token: string;
+  last_used_at: Date | string | null;
   expires_at: Date | string | null;
 }
+
+// Always perform a bcrypt comparison, even when an email is unknown, so login
+// timing does not reveal whether an account exists.
+const DUMMY_PASSWORD_HASH = '$2b$12$hCjDWTi.IvJcN3AVeKjQ9O0Kt9sQmagnCh8jf7NKEZshXyQe51.R.';
 
 @Injectable()
 export class AuthService {
@@ -86,7 +91,8 @@ export class AuthService {
     const compatibleHash = user?.password?.startsWith('$2y$')
       ? `$2a$${user.password.slice(4)}`
       : user?.password;
-    if (!user || user.status !== 'active' || !compatibleHash || !(await bcrypt.compare(password, compatibleHash))) {
+    const passwordMatches = await bcrypt.compare(password, compatibleHash || DUMMY_PASSWORD_HASH);
+    if (!user || user.status !== 'active' || !compatibleHash || !passwordMatches) {
       await this.security.recordFailedLogin(ipAddress, email);
       throw new UnauthorizedException({ status: 'error', message: 'These credentials do not match our records.' });
     }
@@ -200,7 +206,7 @@ export class AuthService {
 
     const tokenHash = createHash('sha256').update(secret).digest('hex');
     const result = await this.database.query<TokenRow>(`
-      SELECT id, tokenable_id AS user_id, token, expires_at
+      SELECT id, tokenable_id AS user_id, token, last_used_at, expires_at
       FROM personal_access_tokens
       WHERE id = $1 AND token = $2
         AND (expires_at IS NULL OR expires_at > NOW())
@@ -209,7 +215,15 @@ export class AuthService {
     const token = result.rows[0];
     if (!token) return null;
 
-    await this.database.query('UPDATE personal_access_tokens SET last_used_at = NOW(), updated_at = NOW() WHERE id = $1', [token.id]);
+    const lastUsedAt = token.last_used_at ? new Date(token.last_used_at).getTime() : 0;
+    if (!Number.isFinite(lastUsedAt) || Date.now() - lastUsedAt >= 5 * 60 * 1000) {
+      await this.database.query(
+        `UPDATE personal_access_tokens
+         SET last_used_at = NOW(), updated_at = NOW()
+         WHERE id = $1 AND (last_used_at IS NULL OR last_used_at < NOW() - INTERVAL '5 minutes')`,
+        [token.id],
+      );
+    }
     return { userId: token.user_id, tokenId: token.id };
   }
 

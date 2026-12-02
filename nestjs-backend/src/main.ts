@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 
 import * as express from 'express';
+import compression from 'compression';
 import { NestFactory } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
 
@@ -13,9 +14,48 @@ async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule, { bufferLogs: true, bodyParser: false });
   app.use(express.json({ limit: '3mb' }));
   app.use(express.urlencoded({ extended: true, limit: '3mb' }));
+  app.use(compression({ threshold: 1024, level: 6 }));
   const config = app.get(ConfigService);
 
-  app.getHttpAdapter().getInstance().set('trust proxy', 1);
+  const isProduction = config.get<string>('NODE_ENV', 'development') === 'production';
+  const trustProxyValue = config.get<string>('TRUST_PROXY', isProduction ? '1' : '0').trim().toLowerCase();
+  const trustProxy = trustProxyValue === 'true'
+    ? true
+    : trustProxyValue === 'false' || trustProxyValue === ''
+      ? false
+      : Number.isFinite(Number(trustProxyValue))
+        ? Number(trustProxyValue)
+        : isProduction ? 1 : 0;
+  app.getHttpAdapter().getInstance().set('trust proxy', trustProxy);
+  app.getHttpAdapter().getInstance().disable('x-powered-by');
+
+  app.getHttpAdapter().getInstance().use((request: express.Request, response: express.Response, next: express.NextFunction) => {
+    response.setHeader('X-Content-Type-Options', 'nosniff');
+    response.setHeader('X-Frame-Options', 'DENY');
+    response.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    response.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self)');
+    response.setHeader('Content-Security-Policy', "default-src 'none'; base-uri 'none'; frame-ancestors 'none'");
+    response.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+    response.setHeader('Cross-Origin-Resource-Policy', 'same-site');
+    response.setHeader('Origin-Agent-Cluster', '?1');
+    response.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
+    response.setHeader('X-Download-Options', 'noopen');
+    response.setHeader('X-DNS-Prefetch-Control', 'off');
+
+    const isPrivateResponse = request.path.startsWith('/api/v1/auth')
+      || request.path.startsWith('/api/v1/admin')
+      || request.path.startsWith('/api/v1/user');
+    const isPublicCatalogRead = request.method === 'GET'
+      && /^\/api\/v1\/(products|categories|brands)(?:\/|$)/i.test(request.path);
+    if (isPrivateResponse || request.path.startsWith('/api/v1/health')) {
+      response.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0, private');
+      response.setHeader('Pragma', 'no-cache');
+    } else if (isPublicCatalogRead) {
+      response.setHeader('Cache-Control', 'public, max-age=30, stale-while-revalidate=120');
+    }
+    if (isProduction) response.setHeader('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
+    next();
+  });
 
   const configuredFrontendUrl = config.get<string>('FRONTEND_URL', 'https://tyushop.blog');
   const configuredFrontendOrigin = (() => {
@@ -29,8 +69,7 @@ async function bootstrap(): Promise<void> {
     configuredFrontendOrigin,
     'https://tyushop.blog',
     'https://www.tyushop.blog',
-    'http://localhost:5173',
-    'http://127.0.0.1:5173',
+    ...(isProduction ? [] : ['http://localhost:5173', 'http://127.0.0.1:5173']),
   ]);
 
   const corsOptions = {
@@ -39,12 +78,27 @@ async function bootstrap(): Promise<void> {
         callback(null, true);
         return;
       }
-      callback(new Error('Origin is not allowed by the CORS policy'));
+      callback(null, false);
     },
     credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Accept', 'Content-Type', 'Authorization', 'X-Requested-With', 'X-XSRF-TOKEN'],
+    maxAge: 600,
   };
 
   app.enableCors(corsOptions);
+
+  const server = app.getHttpServer() as {
+    requestTimeout?: number;
+    headersTimeout?: number;
+    keepAliveTimeout?: number;
+    maxRequestsPerSocket?: number;
+  };
+  const requestTimeout = Number(config.get<string>('HTTP_REQUEST_TIMEOUT_MS', '30000'));
+  server.requestTimeout = Number.isFinite(requestTimeout) ? Math.min(120_000, Math.max(10_000, requestTimeout)) : 30_000;
+  server.headersTimeout = 15_000;
+  server.keepAliveTimeout = 5_000;
+  server.maxRequestsPerSocket = 1_000;
 
   const port = Number(config.get<string>('PORT', '8080'));
   await app.listen(port, '0.0.0.0');
