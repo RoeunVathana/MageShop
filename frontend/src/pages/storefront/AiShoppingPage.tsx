@@ -376,7 +376,7 @@ export function AiShoppingPage() {
               )}
 
               {resultsLoading ? (
-                <div className="grid grid-cols-2 gap-4 pt-5 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+                <div className="grid grid-cols-2 gap-4 pt-5 md:grid-cols-3 xl:grid-cols-4">
                   {Array.from({ length: 8 }).map((_, index) => <div key={index} className="aspect-[0.78] animate-pulse rounded-2xl bg-muted" />)}
                 </div>
               ) : loadError ? (
@@ -389,7 +389,7 @@ export function AiShoppingPage() {
                   <button type="button" onClick={() => { setQuery(''); updateQuery('', false) }} className="mt-4 text-sm font-bold text-primary hover:underline">Clear search</button>
                 </div>
               ) : (
-                <div className="grid grid-cols-2 gap-4 pt-5 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+                <div className="grid grid-cols-2 gap-4 pt-5 md:grid-cols-3 xl:grid-cols-4">
                   {displayedProducts.map((product) => <ProductCard key={product.id} product={product} />)}
                 </div>
               )}
