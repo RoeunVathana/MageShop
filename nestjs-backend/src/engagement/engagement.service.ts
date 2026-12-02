@@ -604,14 +604,22 @@ export class EngagementService {
   }
 
   private async findImageSearchProducts(extraction: ImageSearchExtraction): Promise<Array<Record<string, unknown>>> {
-    const searches = [
+    const primarySearches = [
       ...extraction.brand_terms.map((term) => ({ brand: term })),
       ...extraction.category_terms.map((term) => ({ category: term })),
       ...extraction.terms.map((term) => ({ search: term })),
-    ].filter((search, index, values) => {
+    ];
+    // Vision models often describe the same product with a phrase such as
+    // "over-ear wireless headphones". Keep the phrase search, then retry its
+    // meaningful tokens so a catalog item containing only "headphones" still
+    // appears instead of producing a false zero-result state.
+    const tokenSearches = [...extraction.terms, ...extraction.category_terms]
+      .flatMap((term) => term.split(/[\s,/_-]+/u).filter((token) => token.length >= 4))
+      .map((token) => ({ search: token }));
+    const searches = [...primarySearches, ...tokenSearches].filter((search, index, values) => {
       const key = `${Object.keys(search)[0]}:${Object.values(search)[0]}`.toLowerCase();
       return values.findIndex((item) => `${Object.keys(item)[0]}:${Object.values(item)[0]}`.toLowerCase() === key) === index;
-    }).slice(0, 8);
+    }).slice(0, 14);
     const products: Array<Record<string, unknown>> = [];
     const seenIds = new Set<number>();
     for (const search of searches) {
