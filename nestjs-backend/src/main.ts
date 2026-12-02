@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 
-import express from 'express';
+import * as express from 'express';
 import { NestFactory } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
 
