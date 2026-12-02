@@ -395,7 +395,7 @@ export function AiShoppingPage() {
               )}
             </section>
 
-            <aside className="flex min-h-[32rem] flex-col overflow-hidden rounded-[2rem] border border-primary/15 bg-card shadow-[0_24px_70px_rgba(37,99,235,0.14)] lg:sticky lg:top-24 lg:h-[calc(100vh-10rem)] lg:min-h-[38rem] lg:max-h-[48rem]">
+            <aside className="flex min-h-[32rem] flex-col overflow-hidden rounded-[2rem] border border-primary/15 bg-card shadow-[0_24px_70px_rgba(37,99,235,0.14)]">
               <header className="relative shrink-0 overflow-hidden bg-gradient-to-br from-primary via-blue-600 to-indigo-700 px-4 py-4 text-white">
                 <div className="pointer-events-none absolute -right-10 -top-12 h-32 w-32 rounded-full bg-white/10 blur-2xl" />
                 <div className="relative flex items-start justify-between gap-3">
@@ -414,7 +414,7 @@ export function AiShoppingPage() {
                 </div>
               </div>
 
-              <div className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-gradient-to-b from-muted/20 to-background p-3">
+              <div className="space-y-3 bg-gradient-to-b from-muted/20 to-background p-3">
                 {messages.map((message, index) => (
                   <div key={`${message.role}-${index}`} className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                     <div className={`max-w-[92%] rounded-2xl px-3 py-2.5 text-xs leading-5 shadow-sm ${message.role === 'user' ? 'rounded-br-md bg-primary text-primary-foreground' : 'rounded-bl-md border border-border/80 bg-card text-foreground'}`}>
