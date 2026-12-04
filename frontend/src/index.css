@@ -715,12 +715,18 @@ html.khmer-mode .dashboard-breadcrumb-role {
   table-layout: auto;
 }
 
-/* The category tree is a balanced dashboard grid. Unlike wide data grids,
-   it should use the entire card instead of stopping at its content width. */
+/* The category tree should stay close to its content instead of stretching
+   short values across large percentage-based columns. The wrapper still owns
+   horizontal scrolling when the natural table width exceeds the viewport. */
 .dashboard-shell .dashboard-data-table.category-tree-table {
-  width: 100% !important;
-  min-width: 920px;
-  table-layout: fixed;
+  width: max-content !important;
+  min-width: 0 !important;
+  table-layout: auto !important;
+}
+
+.dashboard-shell .dashboard-data-table.category-tree-table th,
+.dashboard-shell .dashboard-data-table.category-tree-table td {
+  padding: 0.5rem 0.65rem !important;
 }
 
 /* Use the full card for compact admin tables while preserving natural column
@@ -742,7 +748,10 @@ html.khmer-mode .dashboard-breadcrumb-role {
    multi-line rows. */
 .dashboard-shell .dashboard-data-table th,
 .dashboard-shell .dashboard-data-table td {
-  padding: 0.55rem 0.75rem;
+  /* Page-level p-3/p-4 utilities were making every admin row look padded
+     even when the table only contained short labels or compact actions. */
+  padding: 0.5rem 0.65rem !important;
+  line-height: 1.35;
   white-space: nowrap;
   word-break: keep-all;
   overflow-wrap: normal;

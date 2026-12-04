@@ -278,17 +278,7 @@ export function CategoryListPage() {
         {/* Hierarchical Tree Table */}
         <div className="border rounded-lg bg-card overflow-hidden">
           <div className="dashboard-table-scroll">
-            <table className="dashboard-data-table category-tree-table w-full min-w-[920px] table-fixed text-left text-xs">
-              <colgroup>
-                <col className="w-[4%]" />
-                <col className="w-[27%]" />
-                <col className="w-[19%]" />
-                <col className="w-[15%]" />
-                <col className="w-[8%]" />
-                <col className="w-[8%]" />
-                <col className="w-[9%]" />
-                <col className="w-[10%]" />
-              </colgroup>
+            <table className="dashboard-data-table category-tree-table text-left text-xs">
               <thead className="bg-muted/50 border-b text-muted-foreground font-semibold">
                 <tr>
                   <th className="p-3 w-10"></th>
