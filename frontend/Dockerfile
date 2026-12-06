@@ -1,4 +1,4 @@
-FROM node:20-alpine AS build
+FROM node:24-alpine AS build
 
 WORKDIR /app
 
@@ -6,7 +6,7 @@ COPY . /app/
 
 RUN if [ -d "/app/frontend" ]; then cp -r /app/frontend/* /app/ && rm -rf /app/frontend /app/backend; fi
 
-RUN npm install
+RUN npm ci --ignore-scripts
 
 ARG VITE_API_BASE_URL="https://api.tyushop.blog/api/v1"
 ARG VITE_APP_URL="https://tyushop.blog"
@@ -17,7 +17,7 @@ ENV VITE_APP_URL=$VITE_APP_URL
 RUN echo "Building frontend bundle ${FRONTEND_BUILD_ID}" && rm -rf /app/dist
 RUN npm run build
 
-FROM node:20-alpine AS runner
+FROM node:24-alpine AS runner
 
 WORKDIR /app
 
