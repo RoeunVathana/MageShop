@@ -31,6 +31,8 @@ type ApiRequestConfig = AxiosRequestConfig & {
   retryOnNetworkFailure?: boolean
   /** Use the direct Railway API first, then fall back to the custom API domain. */
   preferPublicApi?: boolean
+  /** Do not show the blocking outage modal for an intentional diagnostic probe. */
+  suppressServerStatus?: boolean
 }
 
 const PUBLIC_AUTH_PATHS = [
@@ -168,8 +170,13 @@ export function normalizeApiError(error: unknown): ApiErrorResponse {
   }
 }
 
-function announceServerStatus(error: ApiErrorResponse): void {
+function announceServerStatus(error: ApiErrorResponse, suppressServerStatus = false): void {
   if (typeof window === 'undefined') return
+  if (suppressServerStatus) return
+  // Local development can intentionally run without PostgreSQL/Redis. Do not
+  // cover the UI with the production outage modal for those expected local
+  // dependency failures; production keeps the full status protection.
+  if (import.meta.env.DEV && ['localhost', '127.0.0.1', '::1'].includes(window.location.hostname)) return
 
   const status = Number(error.code || 0)
   const isSecurityResponse = status === 429
@@ -244,7 +251,7 @@ apiClient.interceptors.response.use(
   async (error: AxiosError) => {
     const status = error.response?.status
     const normalized = normalizeApiError(error)
-    announceServerStatus(normalized)
+    announceServerStatus(normalized, Boolean((error.config as ApiRequestConfig | undefined)?.suppressServerStatus))
 
     if (status === 419) {
       // CSRF token mismatch / expired: refresh the cookie and retry the same

@@ -59,6 +59,7 @@ export class SeedService {
     const started = Date.now();
     const force = options.resetHistory === true || this.config.get<string>('FORCE_RESEED', 'false') === 'true';
     const seedCatalogData = this.enabled('SEED_CATALOG_DATA') || this.config.get<string>('NODE_ENV', '').trim().toLowerCase() === 'test';
+    const seedMinimalCatalogData = this.enabled('SEED_MINIMAL_CATALOG_DATA') || process.argv.includes('--minimal-catalog');
     let hadCommerceSeedHistory = false;
     const counts = await this.database.transaction(async (client) => {
       if (force) await client.query('TRUNCATE TABLE seeder_runs');
@@ -66,6 +67,8 @@ export class SeedService {
 
       const roleIds = await this.seedRolesAndPermissions(client);
       await this.seedEnvironmentSettings(client);
+
+      if (seedMinimalCatalogData) await this.seedMinimalCatalog(client);
 
       if (seedCatalogData) {
         await this.seedBrands(client);
@@ -94,12 +97,106 @@ export class SeedService {
       message: 'NestJS seed completed from the Laravel seed definitions. Existing application data was preserved.',
       forced: force,
       catalog_data: seedCatalogData,
+      minimal_catalog_data: seedMinimalCatalogData,
       duration_seconds: Math.round((Date.now() - started) / 10) / 100,
       summary_counts: counts,
       demo_data: this.enabled('SEED_DEMO_DATA'),
       test_fixtures: this.enabled('SEED_TEST_DATA') || this.enabled('SEED_DEMO_DATA'),
       repaired_existing_catalog: hadCommerceSeedHistory,
     };
+  }
+
+  /**
+   * Insert one safe catalog record of each type for local smoke testing.
+   * This is intentionally separate from the full fixture seed so a developer
+   * can verify the storefront without recreating the complete demo catalog.
+   */
+  private async seedMinimalCatalog(client: PoolClient): Promise<void> {
+    const category = await client.query<{ id: number }>(`
+      INSERT INTO categories (name, slug, icon, description, sort_order, is_active, created_at, updated_at)
+      VALUES ($1,$2,$3,$4,$5,true,NOW(),NOW())
+      ON CONFLICT (slug) DO UPDATE SET name=EXCLUDED.name, icon=EXCLUDED.icon, description=EXCLUDED.description, sort_order=EXCLUDED.sort_order, is_active=true, updated_at=NOW()
+      RETURNING id
+    `, [
+      'Starter Electronics',
+      'starter-electronics',
+      'Laptop',
+      'A small starter category for local catalog testing.',
+      1,
+    ]);
+    const categoryId = category.rows[0]?.id;
+    if (!categoryId) throw new Error('Unable to seed the starter category.');
+
+    const brand = await client.query<{ id: number }>(`
+      INSERT INTO brands (name, slug, logo_url, description, country, website, status, is_active, sort_order, seo_title, seo_description, created_at, updated_at)
+      VALUES ($1,$2,$3,$4,$5,$6,'active',true,$7,$8,$9,NOW(),NOW())
+      ON CONFLICT (slug) DO UPDATE SET name=EXCLUDED.name, logo_url=EXCLUDED.logo_url, description=EXCLUDED.description, country=EXCLUDED.country, website=EXCLUDED.website, status='active', is_active=true, sort_order=EXCLUDED.sort_order, seo_title=EXCLUDED.seo_title, seo_description=EXCLUDED.seo_description, updated_at=NOW()
+      RETURNING id
+    `, [
+      'MageShop Essentials',
+      'mageshop-essentials',
+      'https://tyushop.blog/logo.png',
+      'Simple, reliable accessories for everyday shopping.',
+      'Cambodia',
+      'https://tyushop.blog',
+      1,
+      'MageShop Essentials | TYUSHOP',
+      'Everyday accessories from MageShop Essentials.',
+    ]);
+    const brandId = brand.rows[0]?.id;
+    if (!brandId) throw new Error('Unable to seed the starter brand.');
+
+    for (const translation of [
+      ['en', 'MageShop Essentials', 'Simple, reliable accessories for everyday shopping.'],
+      ['km', 'MageShop Essentials', 'ផលិតផលប្រើប្រាស់ប្រចាំថ្ងៃដែលមានគុណភាព និងងាយស្រួល។'],
+    ]) {
+      await client.query(`
+        INSERT INTO brand_translations (brand_id, locale, name, description, created_at, updated_at)
+        VALUES ($1,$2,$3,$4,NOW(),NOW())
+        ON CONFLICT (brand_id,locale) DO UPDATE SET name=EXCLUDED.name, description=EXCLUDED.description, updated_at=NOW()
+      `, [brandId, ...translation]);
+    }
+
+    const galleryUrls = [
+      'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=1200&q=80',
+      'https://images.unsplash.com/photo-1484704849700-f032a568e944?auto=format&fit=crop&w=1200&q=80',
+    ];
+    const product = await client.query<{ id: number }>(`
+      INSERT INTO products (category_id, brand_id, name, brand, slug, sku, description, selling_price, cost_price, status, price, discount_price, stock_quantity, low_stock_threshold, rating, reviews_count, image_url, gallery_urls, is_active, is_featured, is_new_arrival, is_best_seller, is_flash_sale, product_type, currency, specifications, created_at, updated_at)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,0,'active',$8,$9,$10,$11,$12,$13,$14,$15,true,true,true,false,false,'simple','USD',$16,NOW(),NOW())
+      ON CONFLICT (sku) DO UPDATE SET category_id=EXCLUDED.category_id, brand_id=EXCLUDED.brand_id, name=EXCLUDED.name, brand=EXCLUDED.brand, slug=EXCLUDED.slug, description=EXCLUDED.description, selling_price=EXCLUDED.selling_price, status='active', price=EXCLUDED.price, discount_price=EXCLUDED.discount_price, stock_quantity=EXCLUDED.stock_quantity, low_stock_threshold=EXCLUDED.low_stock_threshold, rating=EXCLUDED.rating, reviews_count=EXCLUDED.reviews_count, image_url=EXCLUDED.image_url, gallery_urls=EXCLUDED.gallery_urls, is_active=true, is_featured=true, is_new_arrival=true, product_type='simple', currency='USD', specifications=EXCLUDED.specifications, updated_at=NOW()
+      RETURNING id
+    `, [
+      categoryId,
+      brandId,
+      'MageShop Wireless Headphones',
+      'MageShop Essentials',
+      'mageshop-wireless-headphones',
+      'MAGE-STARTER-001',
+      'Comfortable wireless headphones for music, calls, and everyday use.',
+      49.99,
+      59.99,
+      25,
+      5,
+      4.8,
+      0,
+      galleryUrls[0],
+      JSON.stringify(galleryUrls),
+      JSON.stringify({ connection: 'Bluetooth', battery: '30 hours', warranty: '12 months' }),
+    ]);
+    const productId = product.rows[0]?.id;
+    if (!productId) throw new Error('Unable to seed the starter product.');
+
+    await client.query(
+      'INSERT INTO product_categories (product_id, category_id, is_primary, created_at, updated_at) VALUES ($1,$2,true,NOW(),NOW()) ON CONFLICT (product_id,category_id) DO UPDATE SET is_primary=true, updated_at=NOW()',
+      [productId, categoryId],
+    );
+    const inventory = await client.query<{ id: number }>('SELECT id FROM inventories WHERE product_id=$1 AND variant_id IS NULL LIMIT 1', [productId]);
+    if (inventory.rows[0]?.id) {
+      await client.query('UPDATE inventories SET quantity_on_hand=25, quantity_reserved=0, updated_at=NOW() WHERE id=$1', [inventory.rows[0].id]);
+    } else {
+      await client.query('INSERT INTO inventories (product_id, quantity_on_hand, quantity_reserved, created_at, updated_at) VALUES ($1,25,0,NOW(),NOW())', [productId]);
+    }
   }
 
   private async seedRolesAndPermissions(client: PoolClient): Promise<Map<string, number>> {

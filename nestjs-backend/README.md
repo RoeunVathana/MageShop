@@ -76,6 +76,15 @@ npm run build
 npm run seed
 ```
 
+For a small local smoke test after clearing catalog data, run the seed with
+`--minimal-catalog`. This creates or updates exactly one category, one brand,
+and one product without restoring the full demo catalog:
+
+```powershell
+$env:DATABASE_URL = 'postgresql://...'
+npm run seed -- --minimal-catalog
+```
+
 For demo login accounts, also set `SEED_DEMO_DATA=true` and provide the four
 `DEMO_*` credentials in `.env`. Keep both flags disabled in a production
 environment unless the data is intentionally for testing.

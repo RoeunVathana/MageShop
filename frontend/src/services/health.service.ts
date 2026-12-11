@@ -13,7 +13,15 @@ export const healthService = {
    * Detailed dependency readiness check (PostgreSQL, Redis, Storage)
    */
   checkReadiness: async (): Promise<HealthDetailsResponse> => {
-    return api.get<HealthDetailsResponse>('/health/ready')
+    // Readiness is a diagnostic endpoint. A degraded optional dependency
+    // should be shown on the diagnostics page, not block the storefront.
+    return api.get<HealthDetailsResponse>('/health/ready', {
+      // A dependency can be degraded while the API itself is reachable. Keep
+      // the diagnostic payload available to this hook instead of converting
+      // the expected 503 into a global outage modal.
+      validateStatus: (status) => (status >= 200 && status < 400) || status === 503,
+      suppressServerStatus: true,
+    })
   },
 }
 
