@@ -58,6 +58,7 @@ export class SeedService {
   async run(options: SeedOptions = {}): Promise<Record<string, unknown>> {
     const started = Date.now();
     const force = options.resetHistory === true || this.config.get<string>('FORCE_RESEED', 'false') === 'true';
+    const seedCatalogData = this.enabled('SEED_CATALOG_DATA') || this.config.get<string>('NODE_ENV', '').trim().toLowerCase() === 'test';
     let hadCommerceSeedHistory = false;
     const counts = await this.database.transaction(async (client) => {
       if (force) await client.query('TRUNCATE TABLE seeder_runs');
@@ -65,21 +66,23 @@ export class SeedService {
 
       const roleIds = await this.seedRolesAndPermissions(client);
       await this.seedEnvironmentSettings(client);
-      await this.seedBrands(client);
 
-      // These seeders are idempotent. Run them on every maintenance/CLI seed
-      // so a previous data cleanup or a partial deployment can repopulate the
-      // catalog without requiring a destructive reset of protected tables.
-      await this.seedCommerce(client);
-      await this.recordSeederRun(client, SEEDER_NAMES.commerce);
+      if (seedCatalogData) {
+        await this.seedBrands(client);
 
-      await this.seedUniversalCategories(client);
-      await this.recordSeederRun(client, SEEDER_NAMES.universal);
+        // Catalog fixtures are opt-in. Normal maintenance/deploy seeding must
+        // not recreate products, categories, brands, or product galleries.
+        await this.seedCommerce(client);
+        await this.recordSeederRun(client, SEEDER_NAMES.commerce);
+
+        await this.seedUniversalCategories(client);
+        await this.recordSeederRun(client, SEEDER_NAMES.universal);
+      }
 
       await this.seedBanners(client);
       await this.recordSeederRun(client, SEEDER_NAMES.banner);
 
-      await this.seedProductGalleries(client);
+      if (seedCatalogData) await this.seedProductGalleries(client);
       await this.seedMasterAdmin(client, roleIds);
       await this.seedDemoData(client);
 
@@ -90,6 +93,7 @@ export class SeedService {
       status: 'success',
       message: 'NestJS seed completed from the Laravel seed definitions. Existing application data was preserved.',
       forced: force,
+      catalog_data: seedCatalogData,
       duration_seconds: Math.round((Date.now() - started) / 10) / 100,
       summary_counts: counts,
       demo_data: this.enabled('SEED_DEMO_DATA'),

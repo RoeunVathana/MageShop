@@ -14,19 +14,25 @@ class DatabaseSeeder extends Seeder
      */
     protected array $alwaysRun = [
         RoleSeeder::class,
-        ProductGallerySeeder::class,
     ];
 
     /**
-     * Demo/content seeders: run ONCE per database, never again on redeploy,
-     * so admin-edited or admin-deleted brands, categories, banners, products
-     * and their images/videos are preserved. Set FORCE_RESEED=true to override.
+     * Non-catalog content seeders: run ONCE per database, never again on
+     * redeploy, so admin-edited or admin-deleted banners are preserved.
      */
     protected array $runOnce = [
+        BannerSeeder::class,
+    ];
+
+    /**
+     * Catalog seeders are intentionally opt-in. Production data should come
+     * from the admin/vendor workflows, not from a deploy-time fixture.
+     */
+    protected array $catalogSeeders = [
         CommerceAndTelegramSeeder::class,
         UniversalCategorySeeder::class,
         BrandSeeder::class,
-        BannerSeeder::class,
+        ProductGallerySeeder::class,
     ];
 
     /**
@@ -36,10 +42,15 @@ class DatabaseSeeder extends Seeder
     {
         $this->call($this->alwaysRun);
 
+        $seeders = $this->runOnce;
+        if ($this->catalogSeedEnabled()) {
+            $seeders = array_merge($this->catalogSeeders, $seeders);
+        }
+
         $tracked = Schema::hasTable('seeder_runs');
         $force = filter_var(env('FORCE_RESEED', false), FILTER_VALIDATE_BOOLEAN);
 
-        foreach ($this->runOnce as $seeder) {
+        foreach ($seeders as $seeder) {
             if ($tracked && ! $force && DB::table('seeder_runs')->where('seeder', $seeder)->exists()) {
                 if ($this->command) {
                     $this->command->line("Skipping {$seeder} (already seeded; preserving existing data)");
@@ -54,5 +65,11 @@ class DatabaseSeeder extends Seeder
                 DB::table('seeder_runs')->insertOrIgnore(['seeder' => $seeder, 'ran_at' => now()]);
             }
         }
+    }
+
+    private function catalogSeedEnabled(): bool
+    {
+        return app()->environment('testing')
+            || filter_var(env('SEED_CATALOG_DATA', false), FILTER_VALIDATE_BOOLEAN);
     }
 }
