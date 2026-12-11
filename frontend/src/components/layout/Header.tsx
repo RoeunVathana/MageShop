@@ -16,6 +16,7 @@ import {
   Award,
   Truck,
   Sparkles,
+  ScanLine,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -24,6 +25,7 @@ import { Logo } from '@/components/ui/logo'
 import { useShopEngagement } from '@/context/ShopEngagementContext'
 import { authService } from '@/services/auth.service'
 import type { User } from '@/types/user.types'
+import { ProductQrScannerDialog } from '@/components/storefront/ProductQrScannerDialog'
 
 interface HeaderProps {
   onToggleMobileMenu: () => void
@@ -32,6 +34,7 @@ interface HeaderProps {
 
 export function Header({ onToggleMobileMenu, isMobileMenuOpen }: HeaderProps) {
   const [searchQuery, setSearchQuery] = useState('')
+  const [isScannerOpen, setIsScannerOpen] = useState(false)
   const [isAccountOpen, setIsAccountOpen] = useState(false)
   const [currentUser, setCurrentUser] = useState<User | null>(() => authService.getStoredUser())
   const [accountMenuPosition, setAccountMenuPosition] = useState({
@@ -165,6 +168,17 @@ export function Header({ onToggleMobileMenu, isMobileMenuOpen }: HeaderProps) {
               className="h-11 rounded-full border-muted-foreground/20 bg-muted/20 pl-11 pr-24 shadow-inner transition-all duration-300 focus-visible:border-primary/60 focus-visible:bg-background focus-visible:ring-2 focus-visible:ring-primary/20"
             />
             <Search className="absolute left-3.5 h-4 w-4 text-muted-foreground pointer-events-none group-focus-within:text-primary group-focus-within:scale-110 transition-all duration-200" />
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={() => setIsScannerOpen(true)}
+              title={t('Scan product QR or barcode', 'ស្កេន QR ឬបាកូដទំនិញ')}
+              aria-label={t('Scan product QR or barcode', 'ស្កេន QR ឬបាកូដទំនិញ')}
+              className="absolute right-[4.6rem] h-8 w-8 rounded-full text-primary hover:bg-primary/10"
+            >
+              <ScanLine className="h-4 w-4" />
+            </Button>
             <Button
               type="submit"
               size="sm"
@@ -532,9 +546,20 @@ export function Header({ onToggleMobileMenu, isMobileMenuOpen }: HeaderProps) {
             )}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="h-10 rounded-full border-muted-foreground/20 bg-background pl-9 pr-20 text-xs shadow-inner focus-visible:ring-primary sm:h-11 sm:pl-10 sm:pr-24 sm:text-sm"
+            className="h-10 rounded-full border-muted-foreground/20 bg-background pl-9 pr-28 text-xs shadow-inner focus-visible:ring-primary sm:h-11 sm:pl-10 sm:pr-28 sm:text-sm"
           />
           <Search className="absolute left-3 sm:left-3.5 h-4 w-4 text-muted-foreground pointer-events-none" />
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            onClick={() => setIsScannerOpen(true)}
+            title={t('Scan product QR or barcode', 'ស្កេន QR ឬបាកូដទំនិញ')}
+            aria-label={t('Scan product QR or barcode', 'ស្កេន QR ឬបាកូដទំនិញ')}
+            className="absolute right-[4.6rem] h-8 w-8 rounded-full text-primary hover:bg-primary/10 sm:h-9 sm:w-9"
+          >
+            <ScanLine className="h-4 w-4" />
+          </Button>
           <Button
             type="submit"
             size="sm"
@@ -544,6 +569,7 @@ export function Header({ onToggleMobileMenu, isMobileMenuOpen }: HeaderProps) {
           </Button>
         </form>
       </div>
+      <ProductQrScannerDialog open={isScannerOpen} onOpenChange={setIsScannerOpen} />
     </header>
   )
 }
