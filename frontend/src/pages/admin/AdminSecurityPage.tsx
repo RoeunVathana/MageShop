@@ -70,7 +70,7 @@ export function AdminSecurityPage() {
     telegram_bot_token_masked: '',
     telegram_bot_username: 'TYUSHOP_Bot',
     telegram_admin_chat_id: '',
-    telegram_webhook_secret: 'tyushop_sec_token_99182a',
+    telegram_webhook_secret: '',
     telegram_mini_app_url: 'https://tyushop.blog/telegram-app',
     telegram_webhook_url: `${API_BASE_URL}/telegram/webhook`,
   })
@@ -792,7 +792,7 @@ export function AdminSecurityPage() {
                         onChange={(e) =>
                           setTelegramSettings({ ...telegramSettings, telegram_webhook_secret: e.target.value })
                         }
-                        placeholder="tyushop_sec_token_99182a"
+                        placeholder="Enter a new secret token (stored securely)"
                         className="w-full px-3 py-2 text-xs font-mono rounded-lg border bg-background text-foreground"
                       />
                     </div>

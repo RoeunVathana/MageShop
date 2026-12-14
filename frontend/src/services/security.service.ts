@@ -95,6 +95,7 @@ export interface TelegramSettings {
   telegram_bot_username: string
   telegram_admin_chat_id: string
   telegram_webhook_secret: string
+  telegram_webhook_secret_set?: boolean
   telegram_mini_app_url: string
   telegram_webhook_url: string
   webhook_status?: string | null

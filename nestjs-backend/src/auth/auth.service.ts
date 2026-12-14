@@ -1,4 +1,5 @@
 import { ConflictException, Injectable, UnauthorizedException, UnprocessableEntityException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import * as bcrypt from 'bcryptjs';
 import { createHash, randomBytes } from 'node:crypto';
 
@@ -45,7 +46,11 @@ const DUMMY_PASSWORD_HASH = '$2b$12$hCjDWTi.IvJcN3AVeKjQ9O0Kt9sQmagnCh8jf7NKEZsh
 
 @Injectable()
 export class AuthService {
-  constructor(private readonly database: DatabaseService, private readonly security: SecurityService) {}
+  constructor(
+    private readonly database: DatabaseService,
+    private readonly security: SecurityService,
+    private readonly config: ConfigService,
+  ) {}
 
   async register(payload: Record<string, unknown>): Promise<{ token: string; user: AuthUser }> {
     const name = this.requiredString(payload.name, 'name', 100);
@@ -294,11 +299,13 @@ export class AuthService {
   async createToken(userId: number, name = 'auth-token'): Promise<string> {
     const secret = randomBytes(30).toString('hex');
     const tokenHash = createHash('sha256').update(secret).digest('hex');
+    const ttlDays = this.tokenTtlDays();
+    const expiresAt = ttlDays > 0 ? new Date(Date.now() + ttlDays * 24 * 60 * 60 * 1000) : null;
     const inserted = await this.database.query<{ id: number }>(`
-      INSERT INTO personal_access_tokens (tokenable_type, tokenable_id, name, token, abilities, created_at, updated_at)
-      VALUES ('App\\Models\\User', $1, $3, $2, '["*"]', NOW(), NOW())
+      INSERT INTO personal_access_tokens (tokenable_type, tokenable_id, name, token, abilities, expires_at, created_at, updated_at)
+      VALUES ('App\\Models\\User', $1, $3, $2, '["*"]', $4, NOW(), NOW())
       RETURNING id
-    `, [userId, tokenHash, name]);
+    `, [userId, tokenHash, name, expiresAt]);
     return `${inserted.rows[0]?.id}|${secret}`;
   }
 
@@ -359,5 +366,11 @@ export class AuthService {
       throw new UnprocessableEntityException({ status: 'error', message: `The ${field} field is invalid.` });
     }
     return text;
+  }
+
+  private tokenTtlDays(): number {
+    const value = Number(this.config.get<string>('AUTH_TOKEN_TTL_DAYS', '30'));
+    if (!Number.isFinite(value)) return 30;
+    return Math.min(365, Math.max(1, Math.floor(value)));
   }
 }

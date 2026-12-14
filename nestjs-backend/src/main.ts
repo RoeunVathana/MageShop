@@ -12,8 +12,13 @@ async function bootstrap(): Promise<void> {
   // limit bounded, but above Express's default 100 KB limit so valid product
   // photos are not rejected before the endpoint can validate their size.
   const app = await NestFactory.create(AppModule, { bufferLogs: true, bodyParser: false });
-  app.use(express.json({ limit: '3mb' }));
-  app.use(express.urlencoded({ extended: true, limit: '3mb' }));
+  app.use(express.json({
+    limit: process.env.JSON_BODY_LIMIT?.trim() || '3mb',
+    strict: true,
+  }));
+  // URL-encoded forms do not need image-sized bodies. Keep their parser small
+  // and flat to reduce parameter pollution and parser abuse.
+  app.use(express.urlencoded({ extended: false, limit: '64kb', parameterLimit: 100 }));
   app.use(compression({ threshold: 1024, level: 6 }));
   const config = app.get(ConfigService);
 
@@ -93,12 +98,14 @@ async function bootstrap(): Promise<void> {
     headersTimeout?: number;
     keepAliveTimeout?: number;
     maxRequestsPerSocket?: number;
+    maxHeadersCount?: number;
   };
   const requestTimeout = Number(config.get<string>('HTTP_REQUEST_TIMEOUT_MS', '30000'));
   server.requestTimeout = Number.isFinite(requestTimeout) ? Math.min(120_000, Math.max(10_000, requestTimeout)) : 30_000;
   server.headersTimeout = 15_000;
   server.keepAliveTimeout = 5_000;
   server.maxRequestsPerSocket = 1_000;
+  server.maxHeadersCount = 100;
 
   const port = Number(config.get<string>('PORT', '8080'));
   await app.listen(port, '0.0.0.0');

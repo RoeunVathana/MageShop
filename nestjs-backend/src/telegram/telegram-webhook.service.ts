@@ -39,7 +39,12 @@ export class TelegramWebhookService {
 
   async verify(secret: string | undefined): Promise<void> {
     const configured = await this.setting('telegram_webhook_secret', this.config.get<string>('TELEGRAM_WEBHOOK_SECRET', ''));
-    if (!configured) return;
+    if (!configured) {
+      if (this.config.get<string>('NODE_ENV', 'development') === 'production') {
+        throw new ForbiddenException({ status: 'error', message: 'Webhook authentication is not configured.' });
+      }
+      return;
+    }
     const received = String(secret ?? '');
     const expected = Buffer.from(configured);
     const actual = Buffer.from(received);

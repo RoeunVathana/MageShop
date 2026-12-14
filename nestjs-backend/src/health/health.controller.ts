@@ -1,4 +1,5 @@
 import { Controller, Get, Query, Res } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import type { Response } from 'express';
 
 import { DatabaseService } from '../database/database.service';
@@ -8,7 +9,11 @@ import { RedisService } from '../redis/redis.service';
 export class HealthController {
   private readinessCache: { expiresAt: number; payload: Record<string, unknown>; statusCode: number } | null = null;
 
-  constructor(private readonly database: DatabaseService, private readonly redis: RedisService) {}
+  constructor(
+    private readonly database: DatabaseService,
+    private readonly redis: RedisService,
+    private readonly config: ConfigService,
+  ) {}
 
   @Get('/up')
   up(): { status: string; service: string; runtime: string } {
@@ -57,6 +62,7 @@ export class HealthController {
     }
     const redis = await this.redis.ping();
     const healthy = databaseStatus === 'healthy' && (!this.redis.configured || redis.status === 'healthy');
+    const isProduction = this.config.get<string>('NODE_ENV', 'development') === 'production';
     const result = {
       payload: {
         status: healthy ? 'ok' : 'degraded',
@@ -64,8 +70,19 @@ export class HealthController {
         version: '1.0.0-nestjs',
         timestamp: new Date().toISOString(),
         dependencies: {
-          database: { driver: 'postgres', status: databaseStatus, latency_ms: databaseLatency, error: databaseError, pool: this.database.poolStats },
-          redis,
+          // Keep internal connection errors, pool counts, and Redis details out
+          // of the public readiness endpoint in production.
+          database: {
+            driver: 'postgres',
+            status: databaseStatus,
+            latency_ms: databaseLatency,
+            ...(isProduction ? {} : { error: databaseError, pool: this.database.poolStats }),
+          },
+          redis: {
+            status: redis.status,
+            latency_ms: redis.latency_ms,
+            ...(isProduction ? {} : { error: redis.error }),
+          },
           storage: { status: 'available' },
         },
       } as Record<string, unknown>,

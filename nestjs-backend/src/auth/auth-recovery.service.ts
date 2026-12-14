@@ -5,7 +5,7 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import * as bcrypt from 'bcryptjs';
-import { randomBytes, randomInt } from 'node:crypto';
+import { createHash, randomBytes, randomInt } from 'node:crypto';
 
 import { ConfigService } from '@nestjs/config';
 
@@ -93,7 +93,6 @@ export class AuthRecoveryService {
       throw new ServiceUnavailableException({
         status: 'error',
         message: 'Email delivery is temporarily unavailable. Please try again later.',
-        cause: error instanceof Error ? error.message : undefined,
       });
     }
   }
@@ -143,11 +142,12 @@ export class AuthRecoveryService {
     }
 
     const resetToken = randomBytes(32).toString('hex');
+    const resetTokenHash = createHash('sha256').update(resetToken).digest('hex');
     await this.database.query(`
       UPDATE password_reset_otps
       SET reset_token = $1, reset_token_expires_at = NOW() + INTERVAL '15 minutes', updated_at = NOW()
-      WHERE id = $2
-    `, [resetToken, record.id]);
+      WHERE id = $2 AND is_used = false
+    `, [resetTokenHash, record.id]);
     return resetToken;
   }
 
@@ -158,13 +158,14 @@ export class AuthRecoveryService {
     if (!/^[a-f0-9]{64}$/i.test(token)) {
       throw new UnprocessableEntityException({ status: 'error', message: 'Invalid or expired password reset authorization token.', errors: { token: ['Invalid or expired password reset authorization token.'] } });
     }
+    const resetTokenHash = createHash('sha256').update(token).digest('hex');
     const record = await this.database.query<{ id: number }>(`
       SELECT id
       FROM password_reset_otps
       WHERE LOWER(email) = LOWER($1) AND reset_token = $2 AND is_used = false
         AND reset_token_expires_at > NOW()
       LIMIT 1
-    `, [email, token]);
+    `, [email, resetTokenHash]);
     if (!record.rows[0]) {
       throw new UnprocessableEntityException({ status: 'error', message: 'Invalid or expired password reset authorization token.', errors: { token: ['Invalid or expired password reset authorization token.'] } });
     }
