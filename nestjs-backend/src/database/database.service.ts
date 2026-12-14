@@ -6,9 +6,12 @@ import { Pool, type PoolClient, type QueryResult, type QueryResultRow } from 'pg
 export class DatabaseService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(DatabaseService.name);
   private readonly pool: Pool | null;
+  private readonly schemaSyncOnBoot: boolean;
 
   constructor(config: ConfigService) {
     const connectionString = config.get<string>('DATABASE_URL')?.trim();
+    const serverlessMode = this.booleanConfig(config, 'SERVERLESS_MODE', false);
+    this.schemaSyncOnBoot = this.booleanConfig(config, 'DB_SCHEMA_SYNC_ON_BOOT', !serverlessMode);
 
     if (!connectionString) {
       this.pool = null;
@@ -17,14 +20,14 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
 
     this.pool = new Pool({
       connectionString,
-      // Keep the minimum at zero so Railway Serverless can sleep this API
-      // when there is no traffic. A connection is opened on demand.
+      // A zero minimum and a short idle timeout let Railway Serverless release
+      // database sockets after a request instead of keeping the service awake.
       min: this.numberConfig(config, 'DB_POOL_MIN', 0, 0, 20),
-      max: this.numberConfig(config, 'DB_POOL_MAX', 20, 1, 100),
-      idleTimeoutMillis: this.numberConfig(config, 'DB_IDLE_TIMEOUT_MS', 30_000, 1_000, 300_000),
+      max: this.numberConfig(config, 'DB_POOL_MAX', serverlessMode ? 5 : 20, 1, 100),
+      idleTimeoutMillis: this.numberConfig(config, 'DB_IDLE_TIMEOUT_MS', serverlessMode ? 5_000 : 30_000, 1_000, 300_000),
       connectionTimeoutMillis: this.numberConfig(config, 'DB_CONNECTION_TIMEOUT_MS', 10_000, 1_000, 60_000),
       maxUses: this.numberConfig(config, 'DB_POOL_MAX_USES', 0, 0, 1_000_000),
-      keepAlive: true,
+      keepAlive: this.booleanConfig(config, 'DB_KEEP_ALIVE', !serverlessMode),
       statement_timeout: this.numberConfig(config, 'DB_STATEMENT_TIMEOUT_MS', 30_000, 0, 300_000) || undefined,
       ssl: config.get<string>('DB_SSL', 'true') === 'true'
         ? {
@@ -55,7 +58,7 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
   }
 
   async onModuleInit(): Promise<void> {
-    if (!this.pool) return;
+    if (!this.pool || !this.schemaSyncOnBoot) return;
 
     // The NestJS service is deployed independently from the legacy Laravel
     // service. Keep this additive and idempotent so a Railway deploy can start
@@ -110,5 +113,11 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
   private numberConfig(config: ConfigService, key: string, fallback: number, min: number, max: number): number {
     const value = Number(config.get<string>(key, String(fallback)));
     return Number.isFinite(value) ? Math.min(max, Math.max(min, Math.floor(value))) : fallback;
+  }
+
+  private booleanConfig(config: ConfigService, key: string, fallback: boolean): boolean {
+    const value = config.get<string>(key);
+    if (value === undefined) return fallback;
+    return ['1', 'true', 'yes', 'on'].includes(value.trim().toLowerCase());
   }
 }

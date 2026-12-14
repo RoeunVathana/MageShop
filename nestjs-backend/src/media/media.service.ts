@@ -1,4 +1,4 @@
-import { ForbiddenException, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException, ServiceUnavailableException, UnprocessableEntityException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -16,11 +16,13 @@ export class MediaService {
   private readonly mediaRoles = ['SUPER_ADMIN', 'ADMIN', 'PRODUCT_MANAGER', 'SELLER', 'SELLER_STAFF'];
   private readonly s3: S3Client | null;
   private readonly bucket: string;
+  private readonly serverlessMode: boolean;
 
   constructor(private readonly auth: AuthService, private readonly config: ConfigService, private readonly database: DatabaseService) {
     const accessKeyId = config.get<string>('AWS_ACCESS_KEY_ID', '').trim();
     const secretAccessKey = config.get<string>('AWS_SECRET_ACCESS_KEY', '').trim();
     this.bucket = config.get<string>('AWS_BUCKET', '').trim();
+    this.serverlessMode = ['1', 'true', 'yes', 'on'].includes(config.get<string>('SERVERLESS_MODE', 'false').trim().toLowerCase());
     this.s3 = accessKeyId && secretAccessKey && this.bucket
       ? new S3Client({
         region: config.get<string>('AWS_DEFAULT_REGION', 'auto'),
@@ -94,6 +96,9 @@ export class MediaService {
     if (this.s3) {
       await this.s3.send(new PutObjectCommand({ Bucket: this.bucket, Key: key, Body: bytes, ContentType: contentType }));
       return;
+    }
+    if (this.serverlessMode) {
+      throw new ServiceUnavailableException({ status: 'error', message: 'Durable media storage is required while serverless mode is enabled.' });
     }
     const root = this.storageRoot();
     const target = resolve(root, key);
