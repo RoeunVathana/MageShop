@@ -139,7 +139,7 @@ export class CatalogManagementService {
     const updated = await this.database.transaction(async (client) => {
       const parentId = input.parent_id === undefined ? existing.parent_id : input.parent_id;
       await this.ensureParent(client, parentId, categoryId);
-      const slug = input.slug === undefined ? existing.slug : await this.uniqueSlug(client, 'categories', input.slug, categoryId);
+      const slug = input.slug === undefined || input.slug === null ? existing.slug : await this.uniqueSlug(client, 'categories', input.slug, categoryId);
       const values = [
         input.name ?? existing.name,
         slug,
@@ -281,7 +281,7 @@ export class CatalogManagementService {
     const existing = await this.findBrand(brandId);
     const input = this.validateBrand(body, true);
     const brand = await this.database.transaction(async (client) => {
-      const slug = input.slug === undefined ? existing.slug : await this.uniqueSlug(client, 'brands', input.slug, brandId);
+      const slug = input.slug === undefined || input.slug === null ? existing.slug : await this.uniqueSlug(client, 'brands', input.slug, brandId);
       const result = await client.query<BrandRow>(`
         UPDATE brands
         SET name=$1, slug=$2, logo_url=$3, description=$4, country=$5,
@@ -478,7 +478,24 @@ export class CatalogManagementService {
       if (!value || value.length > max) throw new UnprocessableEntityException({ status: 'error', message: `The ${key} field is invalid.` });
       return value;
     };
-    const result: Record<string, any> = { name: text('name', 255), slug: text('slug', 255), icon: text('icon', 100), image_url: text('image_url', 500), description: body.description === undefined && partial ? undefined : body.description === null ? null : String(body.description ?? ''), seo_title: text('seo_title', 255), seo_description: body.seo_description === undefined && partial ? undefined : body.seo_description === null ? null : String(body.seo_description ?? ''), seo_keywords: text('seo_keywords', 255) };
+    const optionalText = (key: string, max: number): string | null | undefined => {
+      if (body[key] === undefined) return partial ? undefined : null;
+      if (body[key] === null) return null;
+      const value = String(body[key]).trim();
+      if (!value) return null;
+      if (value.length > max) throw new UnprocessableEntityException({ status: 'error', message: `The ${key} field is invalid.` });
+      return value;
+    };
+    const result: Record<string, any> = {
+      name: text('name', 255),
+      slug: optionalText('slug', 255),
+      icon: optionalText('icon', 100),
+      image_url: optionalText('image_url', 500),
+      description: optionalText('description', 100000),
+      seo_title: optionalText('seo_title', 255),
+      seo_description: optionalText('seo_description', 500),
+      seo_keywords: optionalText('seo_keywords', 255),
+    };
     if (!partial && !result.name) throw new UnprocessableEntityException({ status: 'error', message: 'The name field is invalid.' });
     result.parent_id = body.parent_id === undefined && partial ? undefined : this.number(body.parent_id);
     result.sort_order = body.sort_order === undefined && partial ? undefined : this.integer(body.sort_order, 0);
@@ -503,12 +520,34 @@ export class CatalogManagementService {
       if (!value || value.length > max) throw new UnprocessableEntityException({ status: 'error', message: `The ${key} field is invalid.` });
       return value;
     };
+    const optionalText = (key: string, max: number): string | null | undefined => {
+      if (body[key] === undefined) return partial ? undefined : null;
+      if (body[key] === null) return null;
+      const value = String(body[key]).trim();
+      if (!value) return null;
+      if (value.length > max) throw new UnprocessableEntityException({ status: 'error', message: `The ${key} field is invalid.` });
+      return value;
+    };
     const status = body.status === undefined && partial ? undefined : String(body.status ?? 'active');
     if (status !== undefined && !['active', 'inactive', 'archived'].includes(status)) throw new UnprocessableEntityException({ status: 'error', message: 'The status field is invalid.' });
     const translations = body.translations === undefined && partial ? undefined : Array.isArray(body.translations) ? body.translations as Array<Record<string, unknown>> : [];
     const name = text('name', 100);
     if (!partial && !name) throw new UnprocessableEntityException({ status: 'error', message: 'The name field is invalid.' });
-    return { name, slug: text('slug', 120), logo_url: text('logo_url', 255), description: text('description', 1000), country: text('country', 100), website: text('website', 255), status, is_active: body.is_active === undefined && partial ? undefined : this.boolean(body.is_active, true), sort_order: body.sort_order === undefined && partial ? undefined : this.integer(body.sort_order, 0), seo_title: text('seo_title', 255), seo_description: text('seo_description', 500), seo_keywords: text('seo_keywords', 255), translations };
+    return {
+      name,
+      slug: optionalText('slug', 120),
+      logo_url: optionalText('logo_url', 255),
+      description: optionalText('description', 1000),
+      country: optionalText('country', 100),
+      website: optionalText('website', 255),
+      status,
+      is_active: body.is_active === undefined && partial ? undefined : this.boolean(body.is_active, true),
+      sort_order: body.sort_order === undefined && partial ? undefined : this.integer(body.sort_order, 0),
+      seo_title: optionalText('seo_title', 255),
+      seo_description: optionalText('seo_description', 500),
+      seo_keywords: optionalText('seo_keywords', 255),
+      translations,
+    };
   }
 
   private slug(value: string, separator: '-' | '_'): string {

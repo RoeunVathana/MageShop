@@ -170,6 +170,11 @@ export function BrandListPage() {
         is_active: formIsActive,
         status: formIsActive ? 'active' : 'inactive',
         sort_order: formSortOrder,
+        // Keep the API contract valid even when SEO fields are intentionally
+        // hidden from this compact form. Admins can still edit them later.
+        seo_title: formName.trim(),
+        seo_description: formDescription.trim().slice(0, 500) || undefined,
+        seo_keywords: formName.trim(),
         translations,
       }
 
