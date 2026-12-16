@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # ==============================================================================
 # Enterprise 16-Gate Zero-Trust Security Audit & Pre-Deploy Script
-# Stack: Laravel 11 (PHP 8.2, PgBouncer, Redis, S3) + React 19 (TypeScript) on Railway
-# Standard: OWASP ASVS Level 3 & Railway Cloud Zero-Trust Best Practices
+# Stack: Laravel 11 (PHP 8.2, PostgreSQL, Redis) + NestJS + React 19 on RackNerd
+# Standard: OWASP ASVS Level 3 & container-host zero-trust hardening
 # ==============================================================================
 
 set -euo pipefail
@@ -120,9 +120,9 @@ if grep -q "'http_only' => env('SESSION_HTTP_ONLY', true)" "$BACKEND_DIR/config/
 fi
 
 # ------------------------------------------------------------------------------
-# 5. Railway Port & Container Binding Check
+# 5. Container Port & Binding Check
 # ------------------------------------------------------------------------------
-echo -e "\n${YELLOW}[5/16] Verifying Railway dynamic \$PORT compliance...${NC}"
+echo -e "\n${YELLOW}[5/16] Verifying container port and binding compliance...${NC}"
 PORT_COMPLIANT=0
 
 for f in "Procfile" "Dockerfile" "$BACKEND_DIR/Dockerfile" "$BACKEND_DIR/railway.json" "$FRONTEND_DIR/Dockerfile" "$FRONTEND_DIR/railway.json"; do
@@ -140,18 +140,18 @@ else
 fi
 
 # ------------------------------------------------------------------------------
-# 6. Database Railway Private Networking Verification
+# 6. Database Private Networking Verification
 # ------------------------------------------------------------------------------
-echo -e "\n${YELLOW}[6/16] Checking for Public Railway DB TCP Proxy URLs in codebase...${NC}"
+echo -e "\n${YELLOW}[6/16] Checking for public database TCP proxy URLs in codebase...${NC}"
 PUBLIC_DB_REF=$(grep -rnE "roundhouse\.proxy\.rlwy\.net|[a-z0-9-]+\.tcp\.railway\.app:[0-9]+" "$BACKEND_DIR" "$FRONTEND_DIR" \
     --exclude-dir={node_modules,.git,vendor,dist,build,storage} 2>/dev/null || true)
 
 if [ -n "$PUBLIC_DB_REF" ]; then
-    echo -e "${RED}✗ Public Railway TCP proxy URL detected in codebase:${NC}"
+    echo -e "${RED}✗ Public database TCP proxy URL detected in codebase:${NC}"
     echo "$PUBLIC_DB_REF"
     ERRORS=$((ERRORS + 1))
 else
-    echo -e "${GREEN}✓ Zero public database proxy hostnames hardcoded (uses private *.railway.internal).${NC}"
+    echo -e "${GREEN}✓ Zero public database proxy hostnames hardcoded.${NC}"
 fi
 
 # ------------------------------------------------------------------------------
@@ -274,10 +274,10 @@ if command -v npm >/dev/null 2>&1 && [ -f "$FRONTEND_DIR/package.json" ]; then
 fi
 
 # ------------------------------------------------------------------------------
-# 16. Live Railway Production Edge Security Header Probe
+# 16. Live RackNerd Production Edge Security Header Probe
 # ------------------------------------------------------------------------------
 echo -e "\n${YELLOW}[16/16] Probing Live Production Edge Security Headers...${NC}"
-PROD_HEADERS=$(curl -sI --max-time 8 "https://mageshop-production.up.railway.app/api/v1/health" 2>/dev/null || true)
+PROD_HEADERS=$(curl -sI --max-time 8 "https://api.tyushop.blog/api/v1/health" 2>/dev/null || true)
 if [ -n "$PROD_HEADERS" ]; then
     if echo "$PROD_HEADERS" | grep -qi "x-content-type-options: nosniff"; then
         echo -e "${GREEN}✓ Live Production API confirmed serving OWASP ASVS security headers (nosniff, HSTS, CSP).${NC}"

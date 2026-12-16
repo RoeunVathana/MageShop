@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   security-audit:
-    name: Enterprise 12-Gate Security Audit (OWASP & Railway Hardening)
+    name: Enterprise 16-Gate Security Audit (OWASP & RackNerd Hardening)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code Repository

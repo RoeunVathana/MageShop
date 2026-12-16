@@ -1,6 +1,5 @@
-name: Self-Healing Watchdog
+name: RackNerd Self-Healing Watchdog
 
-# Runs on GitHub's cloud every 10 minutes — no local computer needed.
 on:
   schedule:
     - cron: '*/10 * * * *'
@@ -11,32 +10,77 @@ permissions:
   issues: write
 
 concurrency:
-  group: self-heal
+  group: mageshop-racknerd-watchdog
   cancel-in-progress: false
 
 jobs:
   watchdog:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 12
+    environment: production
+    env:
+      RACKNERD_HOST: ${{ secrets.RACKNERD_HOST }}
+      RACKNERD_USER: ${{ secrets.RACKNERD_USER }}
+      RACKNERD_SSH_KEY: ${{ secrets.RACKNERD_SSH_KEY }}
+      RACKNERD_KNOWN_HOSTS: ${{ secrets.RACKNERD_KNOWN_HOSTS }}
+      RACKNERD_PORT: ${{ secrets.RACKNERD_PORT }}
+
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install Railway CLI
-        run: npm install -g @railway/cli
+      - name: Validate RackNerd secrets
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          missing=()
+          [[ -n "${RACKNERD_HOST:-}" ]] || missing+=(RACKNERD_HOST)
+          [[ -n "${RACKNERD_USER:-}" ]] || missing+=(RACKNERD_USER)
+          [[ -n "${RACKNERD_SSH_KEY:-}" ]] || missing+=(RACKNERD_SSH_KEY)
+          [[ -n "${RACKNERD_KNOWN_HOSTS:-}" ]] || missing+=(RACKNERD_KNOWN_HOSTS)
+          if ((${#missing[@]})); then
+            printf 'Missing GitHub Actions secrets: %s\n' "${missing[*]}"
+            exit 1
+          fi
 
-      - name: Probe, restart, rollback, diagnose
+      - name: Configure verified SSH
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          install -d -m 700 "$HOME/.ssh"
+          printf '%s\n' "$RACKNERD_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/known_hosts"
+          printf '%s\n' "$RACKNERD_SSH_KEY" > "$RUNNER_TEMP/racknerd_ed25519"
+          chmod 600 "$RUNNER_TEMP/racknerd_ed25519"
+          cat > "$RUNNER_TEMP/racknerd_ssh_config" <<EOF
+          Host racknerd
+            HostName ${RACKNERD_HOST}
+            User ${RACKNERD_USER}
+            Port ${RACKNERD_PORT:-22}
+            IdentityFile ${RUNNER_TEMP}/racknerd_ed25519
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+            UserKnownHostsFile ${HOME}/.ssh/known_hosts
+            ConnectTimeout 15
+            ServerAliveInterval 30
+            ServerAliveCountMax 3
+          EOF
+          chmod 600 "$RUNNER_TEMP/racknerd_ssh_config"
+          echo "RACKNERD_SSH_CONFIG=$RUNNER_TEMP/racknerd_ssh_config" >> "$GITHUB_ENV"
+
+      - name: Probe, restart, and report
         id: heal
-        env:
-          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+        shell: bash
         run: bash .github/scripts/self-heal.sh
 
       - name: Publish summary
         if: always()
+        shell: bash
         run: |
-          if [ -s heal-report.md ]; then cat heal-report.md >> "$GITHUB_STEP_SUMMARY"
-          else echo "✅ All services healthy" >> "$GITHUB_STEP_SUMMARY"; fi
+          if [[ -s heal-report.md ]]; then
+            cat heal-report.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo '✅ RackNerd services healthy.' >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Open or update incident issue
         if: always() && steps.heal.outputs.incident == 'true'
@@ -47,20 +91,17 @@ jobs:
             const body = fs.readFileSync('heal-report.md', 'utf8') +
               `\n\n[Workflow run](${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId})`;
             const healed = '${{ steps.heal.outputs.healthy }}' === 'true';
-            const label = 'auto-heal';
+            const label = 'racknerd-incident';
             try { await github.rest.issues.createLabel({ ...context.repo, name: label, color: 'd73a4a' }); } catch (e) {}
             const { data: open } = await github.rest.issues.listForRepo({ ...context.repo, labels: label, state: 'open' });
             if (open.length) {
               await github.rest.issues.createComment({ ...context.repo, issue_number: open[0].number, body });
-              if (healed && !body.includes('rollback')) {
-                await github.rest.issues.update({ ...context.repo, issue_number: open[0].number, state: 'closed' });
-              }
+              if (healed) await github.rest.issues.update({ ...context.repo, issue_number: open[0].number, state: 'closed' });
             } else {
               await github.rest.issues.create({
                 ...context.repo,
-                title: `${healed ? '♻️ Auto-healed' : '🚨 Production DOWN'}: incident ${new Date().toISOString().slice(0,16)}Z`,
+                title: `${healed ? '♻️ Auto-recovered' : '🚨 RackNerd DOWN'}: incident ${new Date().toISOString().slice(0,16)}Z`,
                 labels: [label],
                 body,
               });
             }
-
