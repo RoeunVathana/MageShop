@@ -5,10 +5,13 @@ on:
     branches:
       - main
       - develop
+      - codex/preserve-empty-catalog
   pull_request:
     branches:
       - main
       - develop
+
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
