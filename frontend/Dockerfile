@@ -24,9 +24,10 @@ WORKDIR /app
 RUN npm install -g serve
 
 COPY --from=build /app/dist /app/dist
+COPY --from=build /app/serve.json /app/serve.json
 
 ENV PORT=3000
 EXPOSE 3000
 
-CMD sh -c "serve -s /app/dist -l ${PORT:-3000}"
+CMD sh -c "serve -s /app/dist -l ${PORT:-3000} -c /app/serve.json"
 
