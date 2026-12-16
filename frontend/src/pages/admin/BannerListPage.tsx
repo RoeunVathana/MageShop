@@ -208,7 +208,7 @@ export function BannerListPage() {
         toast({ title: 'Banner Created', description: `"${res.data?.title}" created.`, type: 'success' })
       }
       setIsModalOpen(false)
-      fetchBanners()
+      await fetchBanners()
     } catch (err: any) {
       toast({
         title: 'Save Failed',

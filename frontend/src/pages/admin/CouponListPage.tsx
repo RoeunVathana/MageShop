@@ -265,7 +265,7 @@ export function CouponListPage({ isSellerView = false }: CouponListPageProps) {
         })
       }
       setIsDialogOpen(false)
-      fetchCoupons()
+      await fetchCoupons()
     } catch (err: any) {
       toast({
         title: t('Save Failed', 'រក្សាទុកបរាជ័យ'),
@@ -288,7 +288,7 @@ export function CouponListPage({ isSellerView = false }: CouponListPageProps) {
         type: 'success',
       })
       setDeletingCoupon(null)
-      fetchCoupons()
+      await fetchCoupons()
     } catch (err: any) {
       toast({
         title: t('Delete Failed', 'លុបបរាជ័យ'),

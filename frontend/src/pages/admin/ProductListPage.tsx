@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import {
   Package,
   Plus,
@@ -37,6 +37,7 @@ import { DollarSign, Tag, Sparkles } from 'lucide-react'
 export function ProductListPage() {
   const { toast } = useToast()
   const { t } = useShopEngagement()
+  const location = useLocation()
   const [products, setProducts] = useState<Product[]>([])
   const [categories, setCategories] = useState<Array<{ id: number; name: string; parent_name?: string | null }>>([])
   const [loading, setLoading] = useState<boolean>(true)
@@ -101,7 +102,7 @@ export function ProductListPage() {
 
   useEffect(() => {
     fetchProducts()
-  }, [currentPage, perPage, statusFilter, categoryFilter, typeFilter, sortBy, sortDirection, appliedSearch, reloadKey])
+  }, [currentPage, perPage, statusFilter, categoryFilter, typeFilter, sortBy, sortDirection, appliedSearch, reloadKey, location.key])
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault()

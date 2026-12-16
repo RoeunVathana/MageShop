@@ -64,13 +64,13 @@ export function BrandListPage() {
   const [formIsActive, setFormIsActive] = useState<boolean>(true)
   const [formSortOrder, setFormSortOrder] = useState<number>(0)
 
-  const fetchBrands = async () => {
+  const fetchBrands = async (page = currentPage) => {
     setLoading(true)
     try {
       const res = await brandService.getBrands({
         search: search.trim() || undefined,
         status: statusFilter !== 'all' ? statusFilter : undefined,
-        page: currentPage,
+        page,
         per_page: perPage,
         sort_by: sortBy,
         sort_direction: sortDirection,
@@ -187,7 +187,11 @@ export function BrandListPage() {
       }
 
       setIsModalOpen(false)
-      fetchBrands()
+      if (!editingBrand && currentPage !== 1) {
+        setCurrentPage(1)
+      } else {
+        await fetchBrands()
+      }
     } catch (err: any) {
       toast({
         title: 'Action Failed',
@@ -213,7 +217,7 @@ export function BrandListPage() {
         description: `${b.name} has been archived. Existing products remain intact.`,
         type: 'success',
       })
-      fetchBrands()
+      await fetchBrands()
       setArchiveTarget(null)
     } catch (err: any) {
       toast({
@@ -366,7 +370,7 @@ export function BrandListPage() {
               </button>
             </div>
 
-            <Button variant="outline" size="sm" onClick={fetchBrands} disabled={loading} className="h-10">
+            <Button variant="outline" size="sm" onClick={() => fetchBrands()} disabled={loading} className="h-10">
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
             </Button>
 

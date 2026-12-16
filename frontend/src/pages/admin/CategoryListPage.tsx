@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import {
   FolderTree,
   Plus,
@@ -32,6 +32,7 @@ import type { Category } from '@/types/category.types'
 export function CategoryListPage() {
   const { toast } = useToast()
   const { t } = useShopEngagement()
+  const location = useLocation()
   const [categories, setCategories] = useState<Category[]>([])
   const [loading, setLoading] = useState<boolean>(true)
   const [search, setSearch] = useState<string>('')
@@ -61,7 +62,7 @@ export function CategoryListPage() {
 
   useEffect(() => {
     fetchCategories()
-  }, [])
+  }, [location.key])
 
   const toggleExpand = (id: number) => {
     setExpandedIds((prev) => ({ ...prev, [id]: !prev[id] }))
@@ -81,7 +82,7 @@ export function CategoryListPage() {
         description: `Category "${category.name}" was removed.`,
         type: 'success',
       })
-      fetchCategories()
+      await fetchCategories()
       setDeleteTarget(null)
     } catch (err: any) {
       toast({
