@@ -42,9 +42,10 @@ class CouponController extends Controller
         // Search by code or description
         if ($search = $request->input('search')) {
             $search = trim($search);
-            $query->where(function ($q) use ($search) {
-                $q->where('code', 'ILIKE', "%{$search}%")
-                    ->orWhere('description', 'ILIKE', "%{$search}%");
+            $pattern = '%'.strtolower($search).'%';
+            $query->where(function ($q) use ($pattern) {
+                $q->whereRaw('LOWER(code) LIKE ?', [$pattern])
+                    ->orWhereRaw('LOWER(description) LIKE ?', [$pattern]);
             });
         }
 

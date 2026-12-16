@@ -49,11 +49,12 @@ class AdminOrderController extends Controller
         // Search by order number, customer name, email, or phone
         if ($request->filled('search')) {
             $search = trim($request->input('search'));
-            $query->where(function ($q) use ($search) {
-                $q->where('order_number', 'ilike', "%{$search}%")
-                    ->orWhere('customer_name', 'ilike', "%{$search}%")
-                    ->orWhere('customer_email', 'ilike', "%{$search}%")
-                    ->orWhere('customer_phone', 'ilike', "%{$search}%");
+            $pattern = '%'.strtolower($search).'%';
+            $query->where(function ($q) use ($pattern) {
+                $q->whereRaw('LOWER(order_number) LIKE ?', [$pattern])
+                    ->orWhereRaw('LOWER(customer_name) LIKE ?', [$pattern])
+                    ->orWhereRaw('LOWER(customer_email) LIKE ?', [$pattern])
+                    ->orWhereRaw('LOWER(customer_phone) LIKE ?', [$pattern]);
             });
         }
 

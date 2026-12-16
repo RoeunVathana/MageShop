@@ -186,9 +186,10 @@ class RolePermissionController extends Controller
             $names = is_array($request->input('roles')) ? $request->input('roles') : [$request->input('roles')];
             $found = Role::where(function ($q) use ($names) {
                 foreach ($names as $name) {
+                    $normalizedName = strtolower(trim($name));
                     $slug = strtolower(str_replace(' ', '_', trim($name)));
-                    $q->orWhere('name', 'ilike', $name)
-                        ->orWhere('slug', 'ilike', $slug);
+                    $q->orWhereRaw('LOWER(name) = ?', [$normalizedName])
+                        ->orWhereRaw('LOWER(slug) = ?', [$slug]);
                 }
             })->pluck('id')->toArray();
             $roleIds = array_merge($roleIds, $found);
@@ -206,7 +207,7 @@ class RolePermissionController extends Controller
             $roleStr = trim($request->input('role'));
             $slug = strtolower(str_replace(' ', '_', $roleStr));
             $found = Role::where('slug', $slug)
-                ->orWhere('name', 'ilike', $roleStr)
+                ->orWhereRaw('LOWER(name) = ?', [strtolower($roleStr)])
                 ->value('id');
 
             if ($found) {

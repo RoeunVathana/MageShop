@@ -63,10 +63,11 @@ class EmailPasswordOtpController extends Controller
 
         if ($request->filled('search')) {
             $search = trim($request->input('search'));
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'ilike', "%{$search}%")
-                    ->orWhere('email', 'ilike', "%{$search}%")
-                    ->orWhere('phone_number', 'ilike', "%{$search}%");
+            $pattern = '%'.strtolower($search).'%';
+            $query->where(function ($q) use ($pattern) {
+                $q->whereRaw('LOWER(name) LIKE ?', [$pattern])
+                    ->orWhereRaw('LOWER(email) LIKE ?', [$pattern])
+                    ->orWhereRaw('LOWER(phone_number) LIKE ?', [$pattern]);
             });
         }
 
@@ -370,7 +371,7 @@ class EmailPasswordOtpController extends Controller
         $query = PasswordResetOtp::latest();
 
         if ($request->filled('email')) {
-            $query->where('email', 'ilike', '%'.trim($request->input('email')).'%');
+            $query->whereRaw('LOWER(email) LIKE ?', ['%'.strtolower(trim($request->input('email'))).'%']);
         }
 
         if ($request->filled('status')) {

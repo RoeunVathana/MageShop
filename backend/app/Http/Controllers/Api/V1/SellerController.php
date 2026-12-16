@@ -158,13 +158,14 @@ class SellerController extends Controller
         }
 
         if ($search = $request->input('search')) {
-            $query->where(function ($q) use ($search) {
-                $q->where('store_name', 'ILIKE', "%{$search}%")
-                    ->orWhere('phone', 'ILIKE', "%{$search}%")
-                    ->orWhere('city', 'ILIKE', "%{$search}%")
-                    ->orWhereHas('user', function ($uq) use ($search) {
-                        $uq->where('name', 'ILIKE', "%{$search}%")
-                            ->orWhere('email', 'ILIKE', "%{$search}%");
+            $pattern = '%'.strtolower(trim($search)).'%';
+            $query->where(function ($q) use ($pattern) {
+                $q->whereRaw('LOWER(store_name) LIKE ?', [$pattern])
+                    ->orWhereRaw('LOWER(phone) LIKE ?', [$pattern])
+                    ->orWhereRaw('LOWER(city) LIKE ?', [$pattern])
+                    ->orWhereHas('user', function ($uq) use ($pattern) {
+                        $uq->whereRaw('LOWER(name) LIKE ?', [$pattern])
+                            ->orWhereRaw('LOWER(email) LIKE ?', [$pattern]);
                     });
             });
         }

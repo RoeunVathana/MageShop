@@ -33,10 +33,11 @@ class AdminBannerController extends Controller
 
         if ($request->filled('search')) {
             $search = trim($request->input('search'));
-            $query->where(function ($q) use ($search) {
-                $q->where('title', 'ilike', "%{$search}%")
-                    ->orWhere('subtitle', 'ilike', "%{$search}%")
-                    ->orWhere('badge_text', 'ilike', "%{$search}%");
+            $pattern = '%'.strtolower($search).'%';
+            $query->where(function ($q) use ($pattern) {
+                $q->whereRaw('LOWER(title) LIKE ?', [$pattern])
+                    ->orWhereRaw('LOWER(subtitle) LIKE ?', [$pattern])
+                    ->orWhereRaw('LOWER(badge_text) LIKE ?', [$pattern]);
             });
         }
 
