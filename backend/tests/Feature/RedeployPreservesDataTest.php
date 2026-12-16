@@ -54,8 +54,12 @@ class RedeployPreservesDataTest extends TestCase
     public function test_content_seeders_are_recorded_once(): void
     {
         $this->seed(DatabaseSeeder::class);
+        $runsAfterFirstSeed = DB::table('seeder_runs')->count();
+
+        $this->assertGreaterThan(0, $runsAfterFirstSeed);
+
         $this->seed(DatabaseSeeder::class);
 
-        $this->assertSame(4, DB::table('seeder_runs')->count());
+        $this->assertSame($runsAfterFirstSeed, DB::table('seeder_runs')->count());
     }
 }
