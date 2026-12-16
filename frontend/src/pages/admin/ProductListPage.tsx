@@ -169,7 +169,7 @@ export function ProductListPage() {
       roleColor="text-purple-500"
       navItems={adminNavItems}
     >
-      <div className="space-y-6">
+      <div className="dashboard-list-page space-y-4">
         {/* Header */}
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
@@ -351,7 +351,7 @@ export function ProductListPage() {
         {/* Products Table */}
         <div className="border rounded-lg bg-card overflow-hidden">
           <div className="dashboard-table-scroll">
-            <table className="dashboard-data-table min-w-[1320px] w-full text-left text-xs">
+            <table className="dashboard-data-table text-left text-xs">
               <thead className="bg-muted/50 border-b text-muted-foreground font-semibold">
                 <tr>
                   <th className="w-12 whitespace-nowrap p-3">#</th>

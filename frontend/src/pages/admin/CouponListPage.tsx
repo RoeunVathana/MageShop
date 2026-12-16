@@ -327,7 +327,7 @@ export function CouponListPage({ isSellerView = false }: CouponListPageProps) {
       roleColor={isSellerView ? 'text-emerald-500' : 'text-purple-500'}
       navItems={isSellerView ? sellerNav : adminNavItems}
     >
-      <div className="space-y-6">
+      <div className="dashboard-list-page space-y-4">
         {/* Header Section */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>

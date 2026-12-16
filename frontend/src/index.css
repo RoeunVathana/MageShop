@@ -715,6 +715,15 @@ html.khmer-mode .dashboard-breadcrumb-role {
   table-layout: auto;
 }
 
+/* Compact admin grids should stop at their natural content width. The table
+   wrapper remains full width and scrolls when a grid genuinely needs more
+   room; only explicitly filled grids (inventory, security, dashboard cards)
+   are allowed to stretch across the whole card. */
+.dashboard-shell .dashboard-data-table:not(.dashboard-table-fill):not(.inventory-table) {
+  width: max-content !important;
+  min-width: 0 !important;
+}
+
 /* The category tree should stay close to its content instead of stretching
    short values across large percentage-based columns. The wrapper still owns
    horizontal scrolling when the natural table width exceeds the viewport. */
@@ -750,8 +759,8 @@ html.khmer-mode .dashboard-breadcrumb-role {
 .dashboard-shell .dashboard-data-table td {
   /* Page-level p-3/p-4 utilities were making every admin row look padded
      even when the table only contained short labels or compact actions. */
-  padding: 0.5rem 0.65rem !important;
-  line-height: 1.35;
+  padding: 0.4rem 0.55rem !important;
+  line-height: 1.3;
   white-space: nowrap;
   word-break: keep-all;
   overflow-wrap: normal;

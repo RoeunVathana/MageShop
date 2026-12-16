@@ -293,7 +293,7 @@ export function AdminSellersPage() {
       roleSlug="admin"
       navItems={adminNavItems}
     >
-      <div className="space-y-6">
+      <div className="dashboard-list-page space-y-4">
         {/* Page Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>

@@ -237,7 +237,7 @@ export function BrandListPage() {
       roleColor="text-indigo-500"
       navItems={adminNavItems}
     >
-      <div className="space-y-6">
+      <div className="dashboard-list-page space-y-4">
         {/* Metric Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <Card className="border border-slate-200 dark:border-slate-800">

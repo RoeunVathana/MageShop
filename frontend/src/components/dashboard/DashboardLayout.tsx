@@ -419,8 +419,8 @@ export function DashboardLayout({
           </div>
         </header>
 
-        {/* Page Content Area with Generous Whitespace (Full Width) */}
-        <main className="dashboard-content page-enter min-w-0 w-full flex-1 overflow-x-hidden overflow-y-auto p-4 sm:p-6 lg:p-8">
+        {/* Compact page content area with consistent full-width layout */}
+        <main className="dashboard-content page-enter min-w-0 w-full flex-1 overflow-x-hidden overflow-y-auto p-3 sm:p-4 lg:p-5">
           <div key={location.pathname} className="min-w-0">
             {children}
           </div>
