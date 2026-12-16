@@ -11,7 +11,7 @@ interface SettingRow { setting_key: string; setting_value: string | null; }
 @Injectable()
 export class StoreSettingsService {
   private readonly publicKeys = [
-    'store_name', 'store_description', 'store_address', 'company_city', 'company_country', 'company_postal_code',
+    'store_name', 'store_logo_url', 'store_description', 'store_address', 'company_city', 'company_country', 'company_postal_code',
     'company_latitude', 'company_longitude', 'company_map_embed_url', 'company_google_maps_url', 'business_hours',
     'contact_phone', 'support_email', 'business_email', 'website_url', 'default_currency', 'usd_to_khr_rate',
     'allowed_currencies', 'currency_auto_switch_lang', 'country', 'supported_languages', 'brand_color',
@@ -21,7 +21,7 @@ export class StoreSettingsService {
     'firebase_storage_bucket', 'firebase_messaging_sender_id', 'firebase_app_id', 'firebase_measurement_id',
   ] as const;
   private readonly writableKeys = new Set([
-    'store_name', 'store_description', 'store_address', 'company_city', 'company_country', 'company_postal_code',
+    'store_name', 'store_logo_url', 'store_description', 'store_address', 'company_city', 'company_country', 'company_postal_code',
     'company_latitude', 'company_longitude', 'company_map_embed_url', 'company_google_maps_url', 'business_hours',
     'contact_phone', 'support_email', 'business_email', 'telegram_support_contact', 'default_currency',
     'usd_to_khr_rate', 'allowed_currencies', 'currency_auto_switch_lang', 'brand_color', 'return_policy_days',
@@ -92,6 +92,7 @@ export class StoreSettingsService {
     data.google_auth_enabled ??= 'false';
     data.google_is_ready = Boolean(data.google_client_id && data.google_client_id !== 'your-google-client-id' && data.google_client_id !== '1234567890-test.apps.googleusercontent.com');
     data.store_address ||= 'Preah Monivong Blvd, Sangkat Boeung Keng Kang 1, Khan Chamkarmon, Phnom Penh, Cambodia';
+    data.store_logo_url ||= env('STORE_LOGO_URL', '');
     data.company_city ||= 'Phnom Penh'; data.company_country ||= 'Cambodia'; data.company_latitude ||= '11.5564'; data.company_longitude ||= '104.9282';
     data.business_hours ||= 'Mon - Sun: 8:00 AM - 10:00 PM (24/7 Support Desk)';
     data.company_google_maps_url ||= `https://maps.google.com/?q=${data.company_latitude},${data.company_longitude}`;
@@ -124,13 +125,13 @@ export class StoreSettingsService {
       if (['usd_to_khr_rate', 'return_policy_days', 'loyalty_free_item_max_price', 'loyalty_points_for_free_item'].includes(key) && (!Number.isFinite(Number(value)) || Number(value) < 0)) throw new UnprocessableEntityException({ status: 'error', message: `The ${key} field is invalid.` });
       if (['company_latitude', 'company_longitude'].includes(key) && !Number.isFinite(Number(value))) throw new UnprocessableEntityException({ status: 'error', message: `The ${key} field is invalid.` });
       if (['support_email', 'business_email'].includes(key) && value && !/^\S+@\S+\.\S+$/.test(value)) throw new UnprocessableEntityException({ status: 'error', message: `The ${key} field is invalid.` });
-      if (['bakong_api_url', 'company_google_maps_url', 'website_url'].includes(key) && value && !/^https?:\/\//i.test(value)) throw new UnprocessableEntityException({ status: 'error', message: `The ${key} field is invalid.` });
+      if (['bakong_api_url', 'company_google_maps_url', 'website_url', 'store_logo_url'].includes(key) && value && !/^https?:\/\//i.test(value) && !value.startsWith('/api/v1/media/')) throw new UnprocessableEntityException({ status: 'error', message: `The ${key} field is invalid.` });
       data[key] = ['bakong_api_enabled', 'google_auth_enabled'].includes(key) ? String(this.boolean(raw)) : value;
     }
     return data;
   }
 
-  private maxLength(key: string): number { if (key === 'bakong_api_token') return 2048; if (['store_description', 'shipping_policy', 'company_map_embed_url', 'company_google_maps_url', 'google_client_secret'].includes(key)) return 1500; return 500; }
+  private maxLength(key: string): number { if (key === 'bakong_api_token') return 2048; if (['store_logo_url'].includes(key)) return 1000; if (['store_description', 'shipping_policy', 'company_map_embed_url', 'company_google_maps_url', 'google_client_secret'].includes(key)) return 1500; return 500; }
   private encryptLaravel(value: string): string { const key = this.laravelKey(); const iv = randomBytes(16); const cipher = createCipheriv('aes-256-cbc', key, iv); const encrypted = Buffer.concat([cipher.update(value, 'utf8'), cipher.final()]).toString('base64'); const ivBase64 = iv.toString('base64'); const mac = createHmac('sha256', key).update(ivBase64 + encrypted).digest('hex'); return Buffer.from(JSON.stringify({ iv: ivBase64, value: encrypted, mac, tag: '' })).toString('base64'); }
   private decryptLaravel(payload: string): string { const key = this.laravelKey(); const parsed = JSON.parse(Buffer.from(payload, 'base64').toString('utf8')) as { iv: string; value: string; mac: string }; const expected = createHmac('sha256', key).update(parsed.iv + parsed.value).digest('hex'); if (!parsed.mac || parsed.mac.length !== expected.length || !timingSafeEqual(Buffer.from(parsed.mac), Buffer.from(expected))) throw new Error('Laravel token MAC verification failed.'); const decipher = createDecipheriv('aes-256-cbc', key, Buffer.from(parsed.iv, 'base64')); return Buffer.concat([decipher.update(Buffer.from(parsed.value, 'base64')), decipher.final()]).toString('utf8'); }
   private laravelKey(): Buffer { const raw = this.config.get<string>('APP_KEY', '').trim(); if (!raw) throw new UnprocessableEntityException({ status: 'error', message: 'APP_KEY is required for Bakong token encryption.' }); const key = raw.startsWith('base64:') ? Buffer.from(raw.slice(7), 'base64') : Buffer.from(raw); if (key.length !== 32) throw new UnprocessableEntityException({ status: 'error', message: 'APP_KEY must be a 32-byte Laravel encryption key.' }); return key; }

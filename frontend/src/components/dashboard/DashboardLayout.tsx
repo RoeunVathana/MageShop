@@ -113,7 +113,7 @@ export function DashboardLayout({
   const location = useLocation()
   const navigate = useNavigate()
   const { toast } = useToast()
-  const { t, language } = useShopEngagement()
+  const { storeSettings, t, language } = useShopEngagement()
   const [currentUser, setCurrentUser] = useState(() => authService.getStoredUser())
   const localizedRoleTitle = language === 'KM'
     ? roleTitleKm || DASHBOARD_ROLES_KM[roleTitle] || roleTitle
@@ -160,7 +160,7 @@ export function DashboardLayout({
         {/* Brand */}
         <div className="h-16 flex items-center justify-between px-4 border-b border-slate-200/80 dark:border-slate-800 shrink-0">
           <Link to="/" aria-label="TYUSHOP Home">
-            <Logo size="md" subtitle="WORKSPACE" />
+            <Logo size="md" name={storeSettings.store_name} logoUrl={storeSettings.store_logo_url} subtitle="WORKSPACE" />
           </Link>
         </div>
 
@@ -239,7 +239,7 @@ export function DashboardLayout({
           <div className="relative w-72 max-w-[86vw] bg-white dark:bg-slate-900 h-full shadow-2xl border-r border-slate-200 dark:border-slate-800 flex flex-col p-4 z-10 animate-in slide-in-from-left duration-300">
             <div className="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-slate-800">
               <Link to="/" aria-label="TYUSHOP Home">
-                <Logo size="md" subtitle="WORKSPACE" />
+                <Logo size="md" name={storeSettings.store_name} logoUrl={storeSettings.store_logo_url} subtitle="WORKSPACE" />
               </Link>
               <div className="flex items-center gap-2">
                 <LanguageSwitcher variant="pill" />

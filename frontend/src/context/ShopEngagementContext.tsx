@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useState, useEffect } from 'react'
-import { storeSettingsService } from '@/services/storeSettings.service'
+import { storeSettingsService, type StoreCurrencySettings } from '@/services/storeSettings.service'
 import { api } from '@/lib/api'
 import { productService } from '@/services/product.service'
 
@@ -97,6 +97,8 @@ interface ShopEngagementContextType {
   formatPrice: (usdAmount: number, targetCurrency?: 'USD' | 'KHR') => string
   usdToKhr: (usdAmount: number) => number
   khrToUsd: (khrAmount: number) => number
+  storeSettings: StoreCurrencySettings
+  refreshStoreSettings: () => Promise<void>
   refreshCurrencySettings: () => Promise<void>
 }
 
@@ -245,6 +247,10 @@ export function ShopEngagementProvider({ children }: { children: React.ReactNode
     }
   })
 
+  const [storeSettings, setStoreSettings] = useState<StoreCurrencySettings>(() =>
+    storeSettingsService.mapSettingData({})
+  )
+
   const setUsdToKhrRate = (rate: number) => {
     const validRate = Math.max(1, Math.round(Number(rate) || 4100))
     setUsdToKhrRateState(validRate)
@@ -277,6 +283,7 @@ export function ShopEngagementProvider({ children }: { children: React.ReactNode
   const refreshCurrencySettings = async () => {
     try {
       const settings = await storeSettingsService.getPublicSettings()
+      setStoreSettings(settings)
       if (settings.usd_to_khr_rate && settings.usd_to_khr_rate > 0) {
         setUsdToKhrRateState(settings.usd_to_khr_rate)
         localStorage.setItem('megacommerce_usd_to_khr_rate', String(settings.usd_to_khr_rate))
@@ -582,6 +589,8 @@ export function ShopEngagementProvider({ children }: { children: React.ReactNode
         formatPrice,
         usdToKhr,
         khrToUsd,
+        storeSettings,
+        refreshStoreSettings: refreshCurrencySettings,
         refreshCurrencySettings,
       }}
     >

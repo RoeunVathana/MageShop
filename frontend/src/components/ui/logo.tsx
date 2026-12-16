@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { cn } from '@/lib/utils'
 
 interface LogoProps {
@@ -7,6 +7,8 @@ interface LogoProps {
   size?: 'sm' | 'md' | 'lg' | 'xl'
   showText?: boolean
   subtitle?: string
+  name?: string
+  logoUrl?: string
 }
 
 export function Logo({
@@ -15,9 +17,19 @@ export function Logo({
   size = 'md',
   showText = true,
   subtitle = 'MULTI • VENDOR',
+  name = 'TYUSHOP',
+  logoUrl,
 }: LogoProps) {
-  const [logoSrc, setLogoSrc] = useState('/logo.jpg')
+  const fallbackLogo = '/Gemini_Generated_Image_1n7mgq1n7mgq1n7m.jpg'
+  const configuredLogo = logoUrl?.trim() || ''
+  const [logoSrc, setLogoSrc] = useState(configuredLogo || '/logo.jpg')
   const [logoFailed, setLogoFailed] = useState(false)
+  const displayName = name.trim() || 'TYUSHOP'
+
+  useEffect(() => {
+    setLogoSrc(configuredLogo || '/logo.jpg')
+    setLogoFailed(false)
+  }, [configuredLogo])
   const sizeMap = {
     sm: 'h-8 w-8 rounded-lg',
     md: 'h-9 w-9 sm:h-11 sm:w-11 rounded-xl',
@@ -58,8 +70,10 @@ export function Logo({
             decoding="async"
             className="h-full w-full object-cover group-hover:scale-110 transition-transform duration-500"
             onError={() => {
-              if (logoSrc !== '/Gemini_Generated_Image_1n7mgq1n7mgq1n7m.jpg') {
-                setLogoSrc('/Gemini_Generated_Image_1n7mgq1n7mgq1n7m.jpg')
+              if (configuredLogo && logoSrc === configuredLogo) {
+                setLogoSrc('/logo.jpg')
+              } else if (logoSrc !== fallbackLogo) {
+                setLogoSrc(fallbackLogo)
               } else {
                 setLogoFailed(true)
               }
@@ -73,12 +87,16 @@ export function Logo({
         <div className="flex flex-col justify-center shrink-0 whitespace-nowrap min-w-0 leading-none">
           {/* Main Logo Text with smooth hover sweep */}
           <div className={cn('flex items-baseline tracking-tight font-black leading-none select-none transition-transform duration-200 group-hover:scale-[1.02]', textMap[size])}>
-            <span className="text-slate-950 dark:text-white drop-shadow-xs transition-colors">
-              TYU
-            </span>
-            <span className="bg-gradient-to-r from-blue-600 to-indigo-600 dark:from-blue-400 dark:to-indigo-400 bg-clip-text text-transparent group-hover:brightness-115 transition-all duration-300">
-              SHOP
-            </span>
+            {displayName.toUpperCase() === 'TYUSHOP' ? (
+              <>
+                <span className="text-slate-950 dark:text-white drop-shadow-xs transition-colors">TYU</span>
+                <span className="bg-gradient-to-r from-blue-600 to-indigo-600 dark:from-blue-400 dark:to-indigo-400 bg-clip-text text-transparent group-hover:brightness-115 transition-all duration-300">SHOP</span>
+              </>
+            ) : (
+              <span className="max-w-[14rem] truncate bg-gradient-to-r from-blue-600 to-indigo-600 dark:from-blue-400 dark:to-indigo-400 bg-clip-text text-transparent group-hover:brightness-115 transition-all duration-300">
+                {displayName}
+              </span>
+            )}
           </div>
 
           {/* Clean Tagline */}

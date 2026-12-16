@@ -1,5 +1,5 @@
 import { api, publicApiClient, API_BASE_URL } from '@/lib/api'
-import { cachedRead } from '@/lib/read-cache'
+import { cachedRead, invalidateReadCache } from '@/lib/read-cache'
 
 export interface StoreCurrencySettings {
   default_currency: 'USD' | 'KHR'
@@ -7,6 +7,7 @@ export interface StoreCurrencySettings {
   allowed_currencies: 'BOTH' | 'USD_ONLY' | 'KHR_ONLY'
   currency_auto_switch_lang?: boolean | string
   store_name?: string
+  store_logo_url?: string
   store_description?: string
   store_address?: string
   company_city?: string
@@ -58,6 +59,7 @@ export const storeSettingsService = {
       currency_auto_switch_lang:
         data.currency_auto_switch_lang === 'true' || data.currency_auto_switch_lang === true,
       store_name: data.store_name || 'TYUSHOP Official Flagship',
+      store_logo_url: data.store_logo_url || '',
       store_description: data.store_description || 'Cambodia & Southeast Asia Verified Multi-Vendor Flagship Marketplace',
       store_address: data.store_address || 'Preah Monivong Blvd, Sangkat Boeung Keng Kang 1, Khan Chamkarmon, Phnom Penh, Cambodia',
       company_city: data.company_city || 'Phnom Penh',
@@ -155,6 +157,7 @@ export const storeSettingsService = {
    */
   async updateCompanySettings(settings: {
     store_name?: string
+    store_logo_url?: string
     store_description?: string
     store_address?: string
     company_city?: string
@@ -173,7 +176,9 @@ export const storeSettingsService = {
   }): Promise<{ status: string; message: string; data?: any }> {
     // Use the explicit admin route so permission failures and validation
     // errors are returned to the admin instead of being hidden by fallbacks.
-    return api.patch<any>('/admin/store-settings', settings)
+    const response = await api.patch<any>('/admin/store-settings', settings)
+    invalidateReadCache('public:store-settings')
+    return response
   },
 
   /**

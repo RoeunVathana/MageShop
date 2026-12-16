@@ -32,7 +32,7 @@ interface MobileMenuProps {
 }
 
 export function MobileMenu({ isOpen, onClose }: MobileMenuProps) {
-  const { language, setLanguage, currency, setCurrency, usdToKhrRate, t } = useShopEngagement()
+  const { language, setLanguage, currency, setCurrency, usdToKhrRate, storeSettings, t } = useShopEngagement()
   const [currentUser, setCurrentUser] = useState<User | null>(() => authService.getStoredUser())
   const [menuTop, setMenuTop] = useState(0)
   const navigate = useNavigate()
@@ -312,7 +312,7 @@ export function MobileMenu({ isOpen, onClose }: MobileMenuProps) {
 
         {/* Drawer Footer */}
         <div className="mt-auto pt-4 text-center text-xs text-muted-foreground border-t">
-          <p className="text-[11px] font-semibold text-foreground">TYUSHOP Enterprise</p>
+          <p className="text-[11px] font-semibold text-foreground">{storeSettings.store_name || 'TYUSHOP'} Enterprise</p>
           <p className="text-[10px] mt-0.5 text-muted-foreground">{t('Multi-Vendor Marketplace Platform', 'ផ្សារទំនើបអនឡាញ')}</p>
         </div>
       </div>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import {
   SlidersHorizontal,
   Store,
@@ -17,6 +17,8 @@ import {
   HelpCircle,
   Building,
   QrCode,
+  Image as ImageIcon,
+  Upload,
 } from 'lucide-react'
 import { DashboardLayout } from '@/components/dashboard/DashboardLayout'
 import { adminNavItems } from '@/components/admin/adminNav'
@@ -28,18 +30,23 @@ import { useToast } from '@/components/ui/toast'
 import { useShopEngagement } from '@/context/ShopEngagementContext'
 import { storeSettingsService } from '@/services/storeSettings.service'
 import { api } from '@/lib/api'
+import { invalidateReadCache } from '@/lib/read-cache'
+import { mediaService } from '@/services/media.service'
 import { PaymentAccountsPanel } from '@/components/dashboard/PaymentAccountsPanel'
 
 export function AdminStoreSettingsPage() {
-  const { t } = useShopEngagement()
+  const { refreshStoreSettings, t } = useShopEngagement()
   const { toast } = useToast()
 
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [uploadingLogo, setUploadingLogo] = useState(false)
+  const logoInputRef = useRef<HTMLInputElement>(null)
 
   // Form State
   const [form, setForm] = useState({
     store_name: '',
+    store_logo_url: '',
     store_description: '',
     tax_id: '',
     brand_color: '#3b82f6',
@@ -82,6 +89,7 @@ export function AdminStoreSettingsPage() {
       const data: any = await storeSettingsService.getAdminSettings()
       setForm({
         store_name: data.store_name || 'TYUSHOP Multi-Vendor Flagship',
+        store_logo_url: data.store_logo_url || '',
         store_description: data.store_description || 'Next-Gen Universal Multi-Vendor E-Commerce Platform',
         tax_id: data.tax_id || 'KHM-VAT-9024881',
         brand_color: data.brand_color || '#3b82f6',
@@ -129,6 +137,8 @@ export function AdminStoreSettingsPage() {
     setSaving(true)
     try {
       await api.patch('/admin/store-settings', form)
+      invalidateReadCache('public:store-settings')
+      await refreshStoreSettings()
       toast({
         title: t('Settings Saved', 'បានរក្សាទុកការកំណត់ដោយជោគជ័យ'),
         description: t(
@@ -145,6 +155,31 @@ export function AdminStoreSettingsPage() {
       })
     } finally {
       setSaving(false)
+    }
+  }
+
+  const handleLogoUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+
+    setUploadingLogo(true)
+    try {
+      const uploaded = await mediaService.uploadMedia(file, 'branding')
+      setForm((current) => ({ ...current, store_logo_url: uploaded.url }))
+      toast({
+        title: t('Logo Uploaded', 'បានផ្ទុកឡូហ្គោជោគជ័យ'),
+        description: t('Review the preview, then save all changes to publish it.', 'សូមពិនិត្យមើលជាមុន រួចរក្សាទុកដើម្បីផ្សព្វផ្សាយ។'),
+        type: 'success',
+      })
+    } catch (err: any) {
+      toast({
+        title: t('Logo Upload Failed', 'ការផ្ទុកឡូហ្គោបានបរាជ័យ'),
+        description: err?.message || t('Could not upload the logo.', 'មិនអាចផ្ទុកឡូហ្គោបានទេ។'),
+        type: 'error',
+      })
+    } finally {
+      setUploadingLogo(false)
     }
   }
 
@@ -315,6 +350,56 @@ export function AdminStoreSettingsPage() {
                   className="rounded-xl h-10 text-xs font-semibold font-mono"
                 />
               </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-foreground">
+                {t('Website Logo', 'ឡូហ្គោគេហទំព័រ')}
+              </label>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <div className="flex min-w-0 flex-1 items-center gap-2">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border bg-muted/40">
+                    {form.store_logo_url ? (
+                      <img
+                        src={mediaService.resolveMediaUrl(form.store_logo_url)}
+                        alt={t('Website logo preview', 'មើលឡូហ្គោគេហទំព័រជាមុន')}
+                        className="h-full w-full object-cover"
+                        onError={(event) => { event.currentTarget.style.display = 'none' }}
+                      />
+                    ) : (
+                      <ImageIcon className="h-4 w-4 text-muted-foreground" />
+                    )}
+                  </div>
+                  <Input
+                    type="url"
+                    value={form.store_logo_url}
+                    onChange={(e) => setForm({ ...form, store_logo_url: e.target.value })}
+                    placeholder="https://.../logo.png"
+                    className="h-10 min-w-0 rounded-xl text-xs font-medium"
+                  />
+                </div>
+                <input
+                  ref={logoInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml,image/avif,image/x-icon"
+                  className="sr-only"
+                  onChange={handleLogoUpload}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={uploadingLogo}
+                  onClick={() => logoInputRef.current?.click()}
+                  className="h-10 shrink-0 gap-1.5 rounded-xl text-xs font-bold"
+                >
+                  <Upload className="h-3.5 w-3.5" />
+                  {uploadingLogo ? t('Uploading...', 'កំពុងផ្ទុក...') : t('Upload Logo', 'ផ្ទុកឡូហ្គោ')}
+                </Button>
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                {t('This logo and website name will appear in the storefront header, footer, and admin workspace.', 'ឡូហ្គោ និងឈ្មោះនេះនឹងបង្ហាញនៅ Header, Footer និងកន្លែងធ្វើការ Admin។')}
+              </p>
             </div>
 
             <div className="space-y-1.5">

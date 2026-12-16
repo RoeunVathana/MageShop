@@ -42,7 +42,7 @@ export function Header({ onToggleMobileMenu, isMobileMenuOpen }: HeaderProps) {
   const accountButtonRef = useRef<HTMLButtonElement>(null)
   const accountMenuRef = useRef<HTMLDivElement>(null)
   const navigate = useNavigate()
-  const { cartCount, favoritesCount, loyaltyPoints, t } = useShopEngagement()
+  const { cartCount, favoritesCount, loyaltyPoints, storeSettings, t } = useShopEngagement()
 
   useEffect(() => {
     const syncAuth = () => setCurrentUser(authService.getStoredUser())
@@ -147,7 +147,12 @@ export function Header({ onToggleMobileMenu, isMobileMenuOpen }: HeaderProps) {
           </Button>
 
           <Link to="/" aria-label="TYUSHOP Home" className="shrink-0 min-w-0 flex items-center transition-transform duration-200 hover:scale-[1.02] active:scale-98">
-            <Logo size="md" subtitle={t('Multi-Vendor', 'ផ្សារទំនើបអនឡាញ')} />
+            <Logo
+              size="md"
+              name={storeSettings.store_name}
+              logoUrl={storeSettings.store_logo_url}
+              subtitle={t('Multi-Vendor', 'ផ្សារទំនើបអនឡាញ')}
+            />
           </Link>
         </div>
 

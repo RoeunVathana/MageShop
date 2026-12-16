@@ -14,7 +14,7 @@ import { Logo } from '@/components/ui/logo'
 import { useShopEngagement } from '@/context/ShopEngagementContext'
 
 export function Footer() {
-  const { t } = useShopEngagement()
+  const { storeSettings, t } = useShopEngagement()
 
   return (
     <footer className="border-t border-border/70 bg-card/85 text-card-foreground backdrop-blur-xl">
@@ -76,7 +76,12 @@ export function Footer() {
         {/* Brand & Mission */}
         <div className="sm:col-span-2 lg:col-span-2 space-y-4">
           <Link to="/" aria-label="TYUSHOP Home">
-            <Logo size="md" subtitle={t('Flagship Enterprise Platform', 'ផ្សារទំនើបអនឡាញកម្ពុជា')} />
+            <Logo
+              size="md"
+              name={storeSettings.store_name}
+              logoUrl={storeSettings.store_logo_url}
+              subtitle={t('Flagship Enterprise Platform', 'ផ្សារទំនើបអនឡាញកម្ពុជា')}
+            />
           </Link>
           <p className="text-xs text-muted-foreground leading-relaxed max-w-sm">
             {t(
