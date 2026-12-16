@@ -105,6 +105,20 @@ jobs:
           current=$(git rev-parse HEAD)
           changed=$(git diff --name-only "$previous" "$current" || true)
 
+          # Install the host-level monitor and repeat-offender protection.
+          # These files are root-owned and remain active between app deploys.
+          install -o root -g root -m 700 deploy/racknerd/mageshop-monitor /usr/local/sbin/mageshop-monitor
+          install -d -o root -g root -m 700 /var/lib/mageshop-monitor
+          install -o root -g root -m 644 deploy/racknerd/mageshop-monitor.service /etc/systemd/system/mageshop-monitor.service
+          install -o root -g root -m 644 deploy/racknerd/mageshop-monitor.timer /etc/systemd/system/mageshop-monitor.timer
+          install -o root -g root -m 644 deploy/racknerd/mageshop-recidive.local /etc/fail2ban/jail.d/mageshop-recidive.local
+          fail2ban-client -t
+          systemctl daemon-reload
+          systemctl enable --now mageshop-monitor.timer
+          systemctl reload fail2ban
+          systemctl is-active --quiet mageshop-monitor.timer
+          fail2ban-client status recidive >/dev/null
+
           docker compose -f docker-compose.racknerd.yml config --quiet
 
           # The Laravel schema image is rebuilt only when its inputs changed.

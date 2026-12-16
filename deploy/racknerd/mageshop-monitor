@@ -1,0 +1,119 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+APP_DIR="/opt/mageshop"
+ENV_FILE="${APP_DIR}/deploy/racknerd/mageshop.env"
+STATE_DIR="/var/lib/mageshop-monitor"
+STATE_FILE="${STATE_DIR}/state"
+HOSTNAME_VALUE="$(hostname -s)"
+HEALTH_URL="https://api.tyushop.blog/api/v1/health/ready"
+FRONTEND_URL="https://tyushop.blog/"
+
+mkdir -p "${STATE_DIR}"
+chmod 700 "${STATE_DIR}"
+
+read_env_value() {
+  local key="$1"
+  [[ -f "${ENV_FILE}" ]] || return 0
+  awk -F= -v key="${key}" '$1 == key {
+    sub(/^[^=]*=/, "")
+    gsub(/^[[:space:]]+|[[:space:]]+$/, "")
+    if (substr($0, 1, 1) == "\"" && substr($0, length($0), 1) == "\"") {
+      $0 = substr($0, 2, length($0) - 2)
+    }
+    print
+    exit
+  }' "${ENV_FILE}"
+}
+
+send_telegram() {
+  local message="$1"
+  local enabled token chat_id
+  enabled="$(read_env_value TELEGRAM_MONITOR_ENABLED || true)"
+  [[ "${enabled,,}" != "false" ]] || return 0
+  token="$(read_env_value TELEGRAM_BOT_TOKEN || true)"
+  chat_id="$(read_env_value TELEGRAM_ADMIN_CHAT_ID || true)"
+  [[ -n "${token}" && -n "${chat_id}" ]] || return 0
+
+  curl --fail --silent --show-error --max-time 15 \
+    -X POST "https://api.telegram.org/bot${token}/sendMessage" \
+    --data-urlencode "chat_id=${chat_id}" \
+    --data-urlencode "text=${message}" \
+    -o /dev/null || logger -t mageshop-monitor "Telegram alert failed"
+}
+
+failures=()
+
+check_http() {
+  local name="$1"
+  local url="$2"
+  local expected="$3"
+  local status
+  status="$(curl --silent --show-error --location --output /dev/null \
+    --write-out '%{http_code}' --max-time 20 "${url}" 2>/dev/null || true)"
+  [[ "${status}" == "${expected}" ]] || failures+=("${name} returned ${status:-no response}")
+}
+
+check_http "website" "${FRONTEND_URL}" "200"
+check_http "API readiness" "${HEALTH_URL}" "200"
+
+for service in api frontend postgres redis; do
+  container_id="$(docker compose -f "${APP_DIR}/docker-compose.racknerd.yml" ps -q "${service}" 2>/dev/null | head -n 1)"
+  if [[ -z "${container_id}" ]]; then
+    failures+=("${service} container is missing")
+    continue
+  fi
+
+  status="$(docker inspect --format '{{.State.Status}}' "${container_id}" 2>/dev/null || true)"
+  [[ "${status}" == "running" ]] || failures+=("${service} container is ${status:-unknown}")
+
+  if [[ "${service}" == "postgres" || "${service}" == "redis" ]]; then
+    health="$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "${container_id}" 2>/dev/null || true)"
+    [[ "${health}" == "healthy" ]] || failures+=("${service} health is ${health:-unknown}")
+  fi
+done
+
+for unit in nginx docker fail2ban; do
+  systemctl is-active --quiet "${unit}" || failures+=("${unit} service is not active")
+done
+
+ufw status 2>/dev/null | grep -q '^Status: active' || failures+=("ufw is not active")
+fail2ban-client status sshd >/dev/null 2>&1 || failures+=("Fail2Ban sshd jail is unavailable")
+fail2ban-client status recidive >/dev/null 2>&1 || failures+=("Fail2Ban recidive jail is unavailable")
+
+root_used="$(df --output=pcent / | tail -n 1 | tr -dc '0-9')"
+if [[ -n "${root_used}" ]] && (( root_used >= 85 )); then
+  failures+=("root disk usage is ${root_used}%")
+fi
+
+memory_available_mb="$(free -m | awk '/^Mem:/ {print $7}')"
+if [[ -n "${memory_available_mb}" ]] && (( memory_available_mb < 256 )); then
+  failures+=("available memory is ${memory_available_mb} MB")
+fi
+
+if ((${#failures[@]} == 0)); then
+  new_state="OK"
+  details="all checks passed"
+else
+  new_state="FAIL"
+  details="$(IFS='; '; printf '%s' "${failures[*]}")"
+fi
+
+previous_state="$(cat "${STATE_FILE}" 2>/dev/null || printf 'UNKNOWN')"
+if [[ "${new_state}" != "${previous_state}" ]]; then
+  if [[ "${new_state}" == "FAIL" ]]; then
+    message="MageShop ALERT on ${HOSTNAME_VALUE}: ${details}"
+    logger -t mageshop-monitor "${message}"
+    send_telegram "${message}"
+  elif [[ "${previous_state}" == "FAIL" ]]; then
+    message="MageShop RECOVERED on ${HOSTNAME_VALUE}: all checks passed"
+    logger -t mageshop-monitor "${message}"
+    send_telegram "${message}"
+  fi
+fi
+
+printf '%s\n' "${new_state}" > "${STATE_FILE}.tmp"
+chmod 600 "${STATE_FILE}.tmp"
+mv -f "${STATE_FILE}.tmp" "${STATE_FILE}"
+logger -t mageshop-monitor "state=${new_state}; ${details}"
+[[ "${new_state}" == "OK" ]]
