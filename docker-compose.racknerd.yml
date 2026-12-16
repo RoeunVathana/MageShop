@@ -1,0 +1,102 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: mageshop-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${MAGESHOP_DB_NAME}
+      POSTGRES_USER: ${MAGESHOP_DB_USER}
+      POSTGRES_PASSWORD: ${MAGESHOP_DB_PASSWORD}
+    volumes:
+      - mageshop_postgres_data:/var/lib/postgresql/data
+    networks:
+      - mageshop
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${MAGESHOP_DB_USER} -d ${MAGESHOP_DB_NAME}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    container_name: mageshop-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - mageshop_redis_data:/data
+    networks:
+      - mageshop
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  schema:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: mageshop-schema
+    restart: "no"
+    env_file:
+      - ./deploy/racknerd/mageshop.env
+    command: ["sh", "-c", "php artisan migrate --force && php artisan optimize:clear"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - mageshop
+
+  api:
+    build:
+      context: ./nestjs-backend
+      dockerfile: Dockerfile
+    container_name: mageshop-api
+    restart: unless-stopped
+    env_file:
+      - ./deploy/racknerd/mageshop.env
+    environment:
+      NODE_ENV: production
+      PORT: 8080
+      TRUST_PROXY: "1"
+      DB_SSL: "false"
+      MEDIA_ROOT: /app/storage/app/public
+    command: ["sh", "-c", "node dist/seed.js && node dist/main.js"]
+    depends_on:
+      schema:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3002:8080"
+    volumes:
+      - mageshop_media:/app/storage/app/public
+    networks:
+      - mageshop
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL}
+        VITE_APP_URL: ${VITE_APP_URL}
+        FRONTEND_BUILD_ID: ${FRONTEND_BUILD_ID}
+    container_name: mageshop-frontend
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_started
+    ports:
+      - "127.0.0.1:5174:3000"
+    networks:
+      - mageshop
+
+networks:
+  mageshop:
+    name: mageshop_network
+
+volumes:
+  mageshop_postgres_data:
+  mageshop_redis_data:
+  mageshop_media:
