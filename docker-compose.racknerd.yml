@@ -3,6 +3,20 @@ services:
     image: postgres:16-alpine
     container_name: mageshop-postgres
     restart: unless-stopped
+    mem_limit: 256m
+    cpus: 1.0
+    command:
+      - postgres
+      - -c
+      - shared_buffers=128MB
+      - -c
+      - effective_cache_size=512MB
+      - -c
+      - work_mem=4MB
+      - -c
+      - maintenance_work_mem=64MB
+      - -c
+      - max_connections=50
     environment:
       POSTGRES_DB: ${MAGESHOP_DB_NAME}
       POSTGRES_USER: ${MAGESHOP_DB_USER}
@@ -21,7 +35,9 @@ services:
     image: redis:7-alpine
     container_name: mageshop-redis
     restart: unless-stopped
-    command: ["redis-server", "--appendonly", "yes"]
+    mem_limit: 128m
+    cpus: 0.5
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
     volumes:
       - mageshop_redis_data:/data
     networks:
@@ -38,6 +54,8 @@ services:
       dockerfile: Dockerfile
     container_name: mageshop-schema
     restart: "no"
+    mem_limit: 256m
+    cpus: 1.0
     env_file:
       - ./deploy/racknerd/mageshop.env
     command: ["sh", "-c", "php artisan migrate --force && php artisan optimize:clear"]
@@ -53,6 +71,9 @@ services:
       dockerfile: Dockerfile
     container_name: mageshop-api
     restart: unless-stopped
+    init: true
+    mem_limit: 384m
+    cpus: 1.0
     env_file:
       - ./deploy/racknerd/mageshop.env
     environment:
@@ -73,6 +94,12 @@ services:
       - mageshop_media:/app/storage/app/public
     networks:
       - mageshop
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/api/v1/health/ready | grep -q '\"status\":\"ok\"'"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
 
   frontend:
     build:
@@ -84,6 +111,9 @@ services:
         FRONTEND_BUILD_ID: ${FRONTEND_BUILD_ID}
     container_name: mageshop-frontend
     restart: unless-stopped
+    init: true
+    mem_limit: 128m
+    cpus: 0.5
     depends_on:
       api:
         condition: service_started
@@ -91,6 +121,12 @@ services:
       - "127.0.0.1:5174:3000"
     networks:
       - mageshop
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/ | grep -qi '<html'"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
 
 networks:
   mageshop:

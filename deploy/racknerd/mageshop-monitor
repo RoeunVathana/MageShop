@@ -67,7 +67,7 @@ for service in api frontend postgres redis; do
   status="$(docker inspect --format '{{.State.Status}}' "${container_id}" 2>/dev/null || true)"
   [[ "${status}" == "running" ]] || failures+=("${service} container is ${status:-unknown}")
 
-  if [[ "${service}" == "postgres" || "${service}" == "redis" ]]; then
+  if [[ "${service}" == "postgres" || "${service}" == "redis" || "${service}" == "api" || "${service}" == "frontend" ]]; then
     health="$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "${container_id}" 2>/dev/null || true)"
     [[ "${health}" == "healthy" ]] || failures+=("${service} health is ${health:-unknown}")
   fi
