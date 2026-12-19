@@ -411,7 +411,7 @@ export function SupportWidget() {
   }
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[70] flex justify-end px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:inset-x-auto sm:right-5 sm:px-0 md:bottom-5">
+    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-[70] flex justify-end px-3 pb-3 sm:inset-x-auto sm:right-5 sm:bottom-5 sm:px-0 sm:pb-0 md:bottom-5">
       <div className="pointer-events-auto flex w-full max-w-[28rem] flex-col items-end sm:w-[min(28rem,calc(100vw-2rem))]">
         {isOpen && (
             <section className="mb-3 flex h-[min(86dvh,44rem)] max-h-[calc(100dvh-4.5rem)] min-h-0 w-full flex-col overflow-hidden rounded-[1.75rem] border border-primary/20 bg-card/95 text-card-foreground shadow-[0_24px_80px_rgba(15,23,42,0.24)] backdrop-blur-xl animate-in fade-in slide-in-from-bottom-4 duration-300 sm:h-[min(82dvh,44rem)] sm:max-h-[calc(100dvh-5rem)]" aria-label={t('TYUSHOP AI support', 'ជំនួយ AI របស់ TYUSHOP')}>
