@@ -541,9 +541,9 @@ export function SupportWidget() {
           </section>
         )}
 
-        <button type="button" onClick={toggleWidget} className="group flex h-14 items-center gap-2.5 rounded-2xl bg-gradient-to-r from-primary via-blue-600 to-indigo-600 px-4 text-white shadow-[0_12px_30px_rgba(37,99,235,0.35)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_16px_36px_rgba(37,99,235,0.45)] focus:outline-none focus:ring-4 focus:ring-primary/25 sm:h-12 sm:rounded-full" aria-expanded={isOpen} aria-label={isOpen ? t('Close TYUSHOP AI Support', 'បិទជំនួយ AI របស់ TYUSHOP') : t('Open TYUSHOP AI Support', 'បើកជំនួយ AI របស់ TYUSHOP')}>
+        <button type="button" onClick={toggleWidget} className="group flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-r from-primary via-blue-600 to-indigo-600 px-0 text-white shadow-[0_12px_30px_rgba(37,99,235,0.35)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_16px_36px_rgba(37,99,235,0.45)] focus:outline-none focus:ring-4 focus:ring-primary/25 xl:h-12 xl:w-auto xl:gap-2.5 xl:px-4" aria-expanded={isOpen} aria-label={isOpen ? t('Close TYUSHOP AI Support', 'បិទជំនួយ AI របស់ TYUSHOP') : t('Open TYUSHOP AI Support', 'បើកជំនួយ AI របស់ TYUSHOP')}>
           <span className="relative flex h-8 w-8 items-center justify-center rounded-xl bg-white/15 sm:h-7 sm:w-7 sm:rounded-full"><MessageSquare className="h-5 w-5" /><span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-emerald-300 ring-2 ring-indigo-600" /></span>
-          <span className="text-sm font-black tracking-tight">{t('AI Support', 'ជំនួយ AI')}</span>
+          <span className="hidden text-sm font-black tracking-tight xl:inline">{t('AI Support', 'ជំនួយ AI')}</span>
           {isOpen ? <ChevronDown className="h-4 w-4 transition-transform group-hover:-translate-y-0.5" /> : <Sparkles className="h-4 w-4 text-amber-300 transition-transform group-hover:rotate-12" />}
         </button>
       </div>
